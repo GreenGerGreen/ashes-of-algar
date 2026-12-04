@@ -1,0 +1,1 @@
+document.addEventListener('click',function(e){const a=e.target.closest('a.home,a#readyHome,a#finishHome');if(a){e.preventDefault();if(window.parent!==window)window.parent.postMessage('algar-registry-close-v1','*');}},true);document.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.getElementById('overlay').hidden){/* keep the original gameplay controls */}});
