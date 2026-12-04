@@ -1,0 +1,137 @@
+name: Algar - install ZIP and publish
+'on':
+  push:
+    paths:
+      - algar-update.zip
+      - game/**
+      - .github/workflows/algar.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: algar-pages
+  cancel-in-progress: false
+jobs:
+  install:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.prepare.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Validate and install archive
+        run: |
+          python3 - <<'PYTHON'
+          import hashlib, json, os, re, shutil, tempfile, zipfile
+          from pathlib import Path, PurePosixPath
+
+          root = Path('game')
+          archive = Path('algar-update.zip')
+          if not archive.exists():
+              print('No pending archive.')
+              raise SystemExit(0)
+
+          def check(ok, message):
+              if not ok:
+                  raise ValueError(message)
+
+          def safe(name):
+              check(isinstance(name, str) and name and '\\' not in name, 'Invalid path')
+              p = PurePosixPath(name)
+              check(not p.is_absolute() and p.as_posix() == name and all(x not in ('..', '.', '.git', '.github') for x in p.parts), 'Unsafe path: ' + name)
+              return Path(*p.parts)
+
+          with zipfile.ZipFile(archive) as z, tempfile.TemporaryDirectory(dir='.') as tmp:
+              info = z.infolist()
+              names = [i.filename for i in info]
+              check(len(names) == len(set(names)), 'Duplicate ZIP entries')
+              check(all(not i.is_dir() and (i.external_attr >> 16 & 0o170000) != 0o120000 for i in info), 'Unsupported ZIP entry')
+              check(len(info) <= 20000 and sum(i.file_size for i in info) <= 1024**3, 'Archive exceeds deployment bounds')
+              check('manifest.json' in names and z.getinfo('manifest.json').file_size <= 4*1024**2, 'Missing or oversized manifest')
+              m = json.loads(z.read('manifest.json'))
+              check(m.get('format') == 1 and m.get('kind') in ('initial', 'patch'), 'Unsupported manifest')
+              check(isinstance(m.get('to'), str) and re.fullmatch(r'\d+(?:\.\d+)+', m['to']), 'Invalid version')
+              files, deleted = m['files'], m.get('delete', [])
+              check(isinstance(files, dict) and isinstance(deleted, list) and 'version.json' in files, 'Invalid file list')
+              for name in list(files) + deleted:
+                  safe(name)
+              check(len(set(deleted)) == len(deleted) and not set(deleted) & set(files), 'Conflicting file operations')
+              check(set(names) == {'manifest.json'} | {'game/' + name for name in files}, 'Unexpected ZIP contents')
+              check(not root.is_symlink() and (not root.exists() or root.is_dir()), 'Invalid target directory')
+              staged = Path(tmp) / 'game'
+              if m['kind'] == 'initial':
+                  check(not root.exists(), 'Initial setup already exists. Use a patch.')
+                  check(m.get('from') is None and not deleted, 'Invalid initial archive')
+                  staged.mkdir()
+              else:
+                  check(root.is_dir() and (root / 'version.json').is_file(), 'Install the initial archive first')
+                  check(not any(p.is_symlink() for p in root.rglob('*')), 'Symlinks not supported')
+                  current = json.loads((root / 'version.json').read_text())['version']
+                  check(current == m.get('from') and current != m['to'], f'Expected version {m.get("from")}, found {current}')
+                  shutil.copytree(root, staged)
+              for name in deleted:
+                  target = staged / safe(name)
+                  check(target.is_file(), 'Missing file to delete: ' + name)
+                  target.unlink()
+              for name, digest in files.items():
+                  member = z.getinfo('game/' + name)
+                  check(member.file_size <= 25*1024**2, 'Individual file exceeds 25 MiB: ' + name)
+                  data = z.read(member)
+                  check(hashlib.sha256(data).hexdigest() == digest, 'Checksum mismatch: ' + name)
+                  target = staged / safe(name)
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(data)
+              check((staged/'index.html').is_file(), 'Missing entry page')
+              check(json.loads((staged/'version.json').read_text())['version'] == m['to'], 'Version mismatch')
+              check(sum(p.stat().st_size for p in staged.rglob('*') if p.is_file()) <= 1024**3, 'Site exceeds 1 GiB')
+              if root.exists():
+                  root.rename(Path(tmp)/'previous')
+              try:
+                  staged.rename(root)
+              except Exception:
+                  if (Path(tmp)/'previous').exists():
+                      (Path(tmp)/'previous').rename(root)
+                  raise
+          archive.unlink()
+          print('Installed Algar ' + m['to'])
+          PYTHON
+      - name: Save installed files
+        id: prepare
+        run: |
+          if [ ! -f game/index.html ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- game
+          if git ls-files --error-unmatch algar-update.zip >/dev/null 2>&1; then
+            git add -A -- algar-update.zip
+          fi
+          if ! git diff --cached --quiet; then
+            VERSION=$(python3 -c 'import json; print(json.load(open("game/version.json"))["version"])')
+            git commit -m "Install Algar v$VERSION"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/configure-pages@v5
+        if: steps.prepare.outputs.ready == 'true'
+      - uses: actions/upload-pages-artifact@v4
+        if: steps.prepare.outputs.ready == 'true'
+        with:
+          path: game
+  publish:
+    needs: install
+    if: needs.install.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish game
+        id: deployment
+        uses: actions/deploy-pages@v4
