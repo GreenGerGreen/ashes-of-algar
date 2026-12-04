@@ -53,3 +53,28 @@
 .detail .archive-info .field{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:3px 0;font-size:14px;line-height:1.12;overflow-wrap:anywhere}
 .detail .archive-info .field strong{font-size:16px;color:#edcfaa;line-height:1.13}
 .detail .archive-figure{height:100%;min-height:0;margin:0;align-self:stretch}.detail .archive-figure img{padding:1px;object-fit:contain}.detail .archive-figure svg{padding:8px}.detail .archive-figure.empty{display:none}
+
+/* v0.58 — category-specific paper silhouettes and approved ink stamps */
+.tabs button,.tabs button.active{font-size:16px;white-space:nowrap}
+.record-head{top:73px;height:30px}.records{top:103px;bottom:238px}
+.decision[aria-pressed=true] span:after{content:none;display:none}
+.decision.accept[aria-pressed=true]{filter:brightness(1.42) drop-shadow(0 0 9px #88cf858c)}
+.decision.reject[aria-pressed=true]{filter:brightness(1.42) drop-shadow(0 0 9px #e67e758c)}
+.doc-nav button.marked-choice:not([data-correct]){background:radial-gradient(ellipse,#65492f,#32251e);box-shadow:inset 0 0 10px #d4a56b44}
+.paper{overflow:hidden;--paper-color:#d5b48e}
+.paper[data-kind=crystals]{clip-path:polygon(5% 0,95% 0,100% 5%,100% 95%,95% 100%,5% 100%,0 95%,0 5%)}
+.paper[data-kind=artifacts]{width:560px;height:534px;left:328px;top:118px;transform:rotate(-1.4deg);clip-path:polygon(0 0,91% 0,100% 9%,100% 100%,0 100%);background:linear-gradient(115deg,#c7c7b690,#a5a59680),url('../../assets/registry/paper.webp') center/100% 100%}
+.paper[data-kind=artifacts]:after{content:'';position:absolute;top:0;right:0;width:51px;height:49px;clip-path:polygon(0 0,100% 100%,0 100%);background:linear-gradient(135deg,#dcd4be,#a99d87);border-bottom:1px solid #857861;pointer-events:none}
+.paper[data-kind=people]{left:362px;top:115px;width:492px;height:542px;transform:rotate(1.8deg);border-color:#67745e;border-radius:4px 18px 4px 4px;background:linear-gradient(115deg,#d9d7bb88,#b5b79c77),url('../../assets/registry/paper.webp') center/100% 100%;box-shadow:4px 12px 15px #0008,inset 0 0 0 7px #c5c6a9,inset 0 0 0 9px #829077}
+.paper[data-kind=people]:before{border-left:3px double #829077}
+.paper[data-kind=people] .paper-head{color:#4b5c45}
+.paper[data-kind=people] .fields{left:10%;width:80%;top:39%;height:34%}
+.paper[data-kind=people] .field{grid-template-columns:37% 63%}
+.paper[data-kind=permits]{left:341px;top:129px;width:534px;height:512px;transform:rotate(-2deg);clip-path:polygon(0 3%,5% 0,95% 0,100% 3%,100% 97%,95% 100%,5% 100%,0 97%);background:linear-gradient(115deg,#ebd1ac88,#c69c7777),url('../../assets/registry/paper.webp') center/100% 100%}
+.paper[data-kind=permits]:before{border:3px double #9b654f}
+.paper .paper-head strong{font-size:26px}
+.paper #paperRegistrar{top:77%;width:63%;font-size:14px;line-height:1.15}
+.paper #paperStamp{width:24%;height:23%;right:6%;bottom:3%;opacity:.91;transform:rotate(-8deg)}
+.paper #paperStamp img{width:100%;height:100%;object-fit:contain;display:block}
+.paper-signature{position:absolute;left:9%;bottom:4%;width:48%;height:11%;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.paper-signature svg{width:100%;height:100%}
