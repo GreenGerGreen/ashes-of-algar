@@ -19,21 +19,51 @@
   function random(seed){let n=seed>>>0;return ()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296}}
   for(const [i,t] of targets.entries()){
     t.back=surface(t.shell,false);t.front=surface(t.shell,true);t.hw=t.shell.offsetWidth/2;t.hh=t.shell.offsetHeight/2;t.rand=random(8923+i*319);const r=t.rand;
-    t.particles=Array.from({length:9},(_,j)=>({orbit:j%3,phase:r()*tau,glowPhase:r(),period:2.6+r()*1.7,size:1.55+r()*1.0,speed:.91+r()*.18,tail:.38+r()*.19}));
+    t.particles=Array.from({length:3},(_,j)=>({orbit:j,phase:j*tau/3+r()*.5,glowPhase:j/3+r()*.12,period:3.1+r()*.9,size:1.35+r()*.55,speed:.91+r()*.18,tail:.38+r()*.19}));
     t.risers=Array.from({length:20},()=>({phase:r(),x:r(),speed:.23+r()*.18,size:.4+r()*.78,drift:(r()-.5)*17,wave:r()*tau}));
   }
   let raf=0;
-  function light(ctx,x,y,radius,alpha,color,flare=false){if(alpha<.012)return;ctx.globalAlpha=alpha;const r=radius*(flare?6.6:4.7);const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(255,251,225,1)');g.addColorStop(.13,`rgba(${color.join(',')},.97)`);g.addColorStop(.34,`rgba(${color.join(',')},.27)`);g.addColorStop(1,`rgba(${color.join(',')},0)`);ctx.fillStyle=g;ctx.fillRect(x-r,y-r,2*r,2*r);ctx.fillStyle='#fff9dc';ctx.beginPath();ctx.arc(x,y,radius*.48,0,tau);ctx.fill();if(flare){ctx.globalAlpha=alpha*.85;const k=radius*3.6;ctx.beginPath();ctx.moveTo(x,y-k);ctx.quadraticCurveTo(x+.34*radius,y-.34*radius,x+k*1.35,y);ctx.quadraticCurveTo(x+.34*radius,y+.34*radius,x,y+k);ctx.quadraticCurveTo(x-.34*radius,y+.34*radius,x-k*1.35,y);ctx.quadraticCurveTo(x-.34*radius,y-.34*radius,x,y-k);ctx.fill()}ctx.globalAlpha=1}
-  function intensity(p,time){const q=((time/p.period+p.glowPhase)%1+1)%1;return q>.82?0:Math.pow(Math.sin(Math.PI*q/.82),1.35)}
+  // A soft optical glint, not a four-point star. The long tail and the head
+  // share exactly the same envelope, so neither stays lit after the other fades.
+  function light(ctx,x,y,radius,alpha,color,angle=null){
+    if(alpha<.012)return;
+    const c=color.join(',');
+    ctx.save();ctx.translate(x,y);ctx.globalAlpha=alpha;
+    const r=radius*(angle===null?4.7:6.6);
+    const g=ctx.createRadialGradient(0,0,0,0,0,r);
+    g.addColorStop(0,'rgba(255,255,244,1)');g.addColorStop(.12,`rgba(${c},.96)`);g.addColorStop(.32,`rgba(${c},.32)`);g.addColorStop(1,`rgba(${c},0)`);
+    ctx.fillStyle=g;ctx.fillRect(-r,-r,r*2,r*2);
+    if(angle!==null){
+      ctx.rotate(angle);
+      // Small elongated reflection, with completely feathered edges.
+      ctx.save();ctx.scale(1,.27);const a=radius*5.2;
+      const beam=ctx.createRadialGradient(0,0,0,0,0,a);
+      beam.addColorStop(0,'rgba(255,255,245,.94)');beam.addColorStop(.19,'rgba(255,248,213,.79)');beam.addColorStop(.48,`rgba(${c},.24)`);beam.addColorStop(1,`rgba(${c},0)`);
+      ctx.fillStyle=beam;ctx.fillRect(-a,-a,a*2,a*2);ctx.restore();
+    }
+    ctx.fillStyle='#fffbea';ctx.globalAlpha=alpha*.94;ctx.beginPath();ctx.ellipse(0,0,radius*.60,radius*.43,0,0,tau);ctx.fill();ctx.restore();
+  }
+  function intensity(p,time){const q=((time/p.period+p.glowPhase)%1+1)%1;return q>.88?0:Math.pow(Math.sin(Math.PI*q/.88),1.65)}
   function point(t,p,time){const [rx,ry,tilt,velocity]=t.paths[p.orbit];const a=p.phase+time*velocity*p.speed;const u=Math.cos(a)*t.hw*rx,v=Math.sin(a)*t.hh*ry;return {x:t.back.w/2+u*Math.cos(tilt)-v*Math.sin(tilt),y:t.back.h/2+u*Math.sin(tilt)+v*Math.cos(tilt),front:Math.sin(a+(p.orbit===1?1.35:.25))>0}}
   function draw(now){raf=0;let alive=false;const sec=now/1000;
     for(const t of targets){const b=t.back,f=t.front; b.ctx.clearRect(0,0,b.w,b.h); f.ctx.clearRect(0,0,f.w,f.h);if(!t.active)continue;alive=true;const c=t.color.join(',');
-      for(const p of t.particles){let prev=point(t,p,sec-p.tail);const steps=30;for(let j=1;j<=steps;j++){const v=j/steps,tm=sec-p.tail*(1-v),pt=point(t,p,tm),alpha=intensity(p,tm)*Math.pow(v,2.5)*.8;if(prev.front===pt.front&&alpha>.008){const ctx=pt.front?f.ctx:b.ctx;ctx.lineCap='round';ctx.strokeStyle=`rgba(${c},${alpha*.23})`;ctx.lineWidth=3.8*v;ctx.beginPath();ctx.moveTo(prev.x,prev.y);ctx.lineTo(pt.x,pt.y);ctx.stroke();ctx.strokeStyle=`rgba(255,242,192,${alpha})`;ctx.lineWidth=.2+1.05*v;ctx.stroke()}prev=pt}const pt=point(t,p,sec),fade=intensity(p,sec);light(pt.front?f.ctx:b.ctx,pt.x,pt.y,p.size*(.65+.65*fade),fade,t.color,true)}
+      for(const p of t.particles){
+        const fade=intensity(p,sec);
+        if(fade<.012)continue;
+        let prev=point(t,p,sec-p.tail);const steps=30;
+        for(let j=1;j<=steps;j++){
+          const v=j/steps,tm=sec-p.tail*(1-v),pt=point(t,p,tm),alpha=fade*Math.pow(v,2.5)*.8;
+          if(prev.front===pt.front&&alpha>.008){const ctx=pt.front?f.ctx:b.ctx;ctx.lineCap='round';ctx.strokeStyle=`rgba(${c},${alpha*.23})`;ctx.lineWidth=3.8*v;ctx.beginPath();ctx.moveTo(prev.x,prev.y);ctx.lineTo(pt.x,pt.y);ctx.stroke();ctx.strokeStyle=`rgba(255,242,192,${alpha})`;ctx.lineWidth=.2+1.05*v;ctx.stroke()}
+          prev=pt;
+        }
+        const pt=point(t,p,sec),before=point(t,p,sec-.012),angle=Math.atan2(pt.y-before.y,pt.x-before.x);
+        light(pt.front?f.ctx:b.ctx,pt.x,pt.y,p.size*(.6+.75*fade),fade,t.color,angle);
+      }
       for(const p of t.risers){const q=(p.phase+sec*p.speed)%1,fade=Math.sin(q*Math.PI)**1.5,x=24+p.x*(b.w-48)+p.drift*q+Math.sin(q*5+p.wave)*3,y=b.h-12-q*(b.h-23);light(f.ctx,x,y,p.size*(.65+.4*fade),fade*.65,t.color)}
     }
     if(alive&&!document.hidden&&!reduced.matches)raf=requestAnimationFrame(draw);
   }
-  function sync(){const send=targets[2].button;if(send.querySelector('br'))send.querySelector('br').replaceWith(document.createTextNode(' '));let active=false;const visible=!game.inert&&!document.hidden;for(const t of targets){t.active=visible&&!t.button.disabled&&(t.name==='submit'?t.button.textContent.includes('Отправить'):t.button.getAttribute('aria-pressed')==='true');t.shell.classList.toggle('fx-active',t.active);active ||= t.active;if(!t.active)for(const l of [t.back,t.front])l.ctx.clearRect(0,0,l.w,l.h)}if(active&&!raf&&!reduced.matches)raf=requestAnimationFrame(draw);else if(!active&&raf){cancelAnimationFrame(raf);raf=0}}
+  function sync(){const send=targets[2].button;if(send.querySelector('br'))send.querySelector('br').replaceWith(document.createTextNode(' '));let active=false;const visible=!game.inert&&!document.hidden;const ready=!send.disabled&&send.textContent.includes('Отправить');game.classList.toggle('packet-ready',ready);for(const t of targets){t.active=visible&&!t.button.disabled&&(t.name==='submit'?t.button.textContent.includes('Отправить'):t.button.getAttribute('aria-pressed')==='true');t.shell.classList.toggle('fx-active',t.active);active ||= t.active;if(!t.active)for(const l of [t.back,t.front])l.ctx.clearRect(0,0,l.w,l.h)}if(active&&!raf&&!reduced.matches)raf=requestAnimationFrame(draw);else if(!active&&raf){cancelAnimationFrame(raf);raf=0}}
   const watcher=new MutationObserver(sync);for(const t of targets)watcher.observe(t.button,{attributes:true,attributeFilter:['disabled','aria-pressed'],childList:true});watcher.observe(game,{attributes:true,attributeFilter:['inert']});document.addEventListener('visibilitychange',sync);if(reduced.addEventListener)reduced.addEventListener('change',sync);sync();
   // Quiet, original UI audio; unlocked only by a real click/tap. No sound for disabled controls.
   const AC=window.AudioContext||window.webkitAudioContext;let audio;

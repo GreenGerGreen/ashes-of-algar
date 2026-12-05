@@ -42,3 +42,60 @@ button:focus-visible,a:focus-visible{outline:none;--rim-filter:brightness(1.65) 
 .paper .paper-signature{left:8%;top:451px;width:73%;height:86px;background-size:contain;background-position:left center}.paper .paper-signature img{opacity:0}
 .paper[data-kind=crystals] .paper-signature{background-image:url('../../assets/registry/design/ink63-crystals.svg')}.paper[data-kind=artifacts] .paper-signature{background-image:url('../../assets/registry/design/ink63-artifacts.svg')}.paper[data-kind=people] .paper-signature{background-image:url('../../assets/registry/design/ink63-people.svg')}.paper[data-kind=permits] .paper-signature{background-image:url('../../assets/registry/design/ink63-permits.svg')}
 .paper #paperStamp{z-index:3}.modal{padding-top:32px}.spark-layer{inset:-28px -24px;width:calc(100% + 48px);height:calc(100% + 56px)}
+
+
+/* v0.64 — continuous double rail and an integrated centrepiece.
+   All coordinates are in CSS pixels: the crest has its two rail endpoints
+   at y=15.5 and 19.5, matching the top rail at y=0.5 and 4.5. */
+.task-note::before,.registry::before,.detail::before,.modal::before{
+  background:linear-gradient(#b78a54,#b78a54) left top/calc(50% - 60px) 1px no-repeat,
+             linear-gradient(#b78a54,#b78a54) right top/calc(50% - 60px) 1px no-repeat,
+             linear-gradient(#8e653d,#8e653d) left 4px top 4px/calc(50% - 64px) 1px no-repeat,
+             linear-gradient(#8e653d,#8e653d) right 4px top 4px/calc(50% - 64px) 1px no-repeat;
+  background-origin:border-box;
+}
+.frame-crest,.detail>.frame-crest,.modal>.frame-crest{
+  width:128px;height:32px;top:-15px;
+  background:url('../../assets/registry/design/crest64.svg') center/128px 32px no-repeat;
+}
+/* Marking a document colours its body, independently of the current selection.
+   The current document has a much brighter rim, distinct text and a green-black
+   fill when still unanswered. No additional decision dot or check before grading. */
+.doc-nav button.marked-choice:not(.current):not([data-correct]){
+  --fill:linear-gradient(180deg,#9a7045,#80582f 53%,#644523);
+  color:#fff0d3;text-shadow:0 1px 2px #38231688;
+}
+.doc-nav button.marked-choice:not([data-correct]) .doc-num{color:#ffe0a6}
+.doc-nav button.current{
+  --fill:linear-gradient(180deg,#3b5549,#263b31 55%,#202e28);
+  --rim-filter:brightness(1.95) drop-shadow(0 0 4px #ffe0a8c9) drop-shadow(0 0 8px #f9b86a55);
+  color:#fff8e4;text-shadow:0 0 6px #ffe0a855;
+}
+.doc-nav button.current.marked-choice:not([data-correct]){
+  --fill:linear-gradient(180deg,#a87845,#895f34 52%,#6a4828);
+}
+.doc-nav button.current .doc-num{color:#fff5cb;font-weight:bold}
+.doc-nav button.current .doc-owner{font-weight:bold}
+/* Keep the selected surface gently illuminated as well as the surrounding rim. */
+.fx-active .decision::before,.fx-active #submitBatch::before{
+  animation:fill64 3.1s ease-in-out infinite;
+}
+.fx-active .decision.accept{--fill:radial-gradient(ellipse at 50% 40%,#416947,#254333 55%,#16271d)}
+.fx-active .decision.reject{--fill:radial-gradient(ellipse at 50% 40%,#764437,#482923 55%,#281a17)}
+.fx-active #submitBatch{--fill:radial-gradient(ellipse at 50% 40%,#426b42,#274733 55%,#1b2b20)}
+@keyframes fill64{0%,100%{filter:brightness(1)}50%{filter:brightness(1.16)}}
+/* Once the packet is ready, keep the choice visible but at half effect strength.
+   Only the ready-to-submit control retains the full glint, trails and halo. */
+#game.packet-ready .decision-shell.fx-active>.spark-layer{opacity:.5}
+#game.packet-ready .decision-shell.fx-active::before{animation:halo64-half 3.2s ease-in-out infinite}
+#game.packet-ready .decision-shell.fx-active .decision{
+  --rim-filter:brightness(1.35) drop-shadow(0 0 2px #ffce7b99);
+  animation:selection64-half 2.8s ease-in-out infinite;
+}
+#game.packet-ready .accept-shell.fx-active .decision{--fill:radial-gradient(ellipse at 50% 40%,#35583d,#20392b 55%,#15231b)}
+#game.packet-ready .reject-shell.fx-active .decision{--fill:radial-gradient(ellipse at 50% 40%,#65392e,#3e2520 55%,#261817)}
+#game.packet-ready .decision-shell.fx-active .decision::before{animation:fill64-half 3.1s ease-in-out infinite}
+@keyframes halo64-half{0%,100%{opacity:.22}50%{opacity:.5}}
+@keyframes selection64-half{0%,100%{filter:drop-shadow(0 0 1.5px rgba(var(--glow),.165))}50%{filter:drop-shadow(0 0 5px rgba(var(--glow),.335))}}
+@keyframes fill64-half{0%,100%{filter:brightness(1)}50%{filter:brightness(1.08)}}
+@media(prefers-reduced-motion:reduce){.fx-active .decision::before,.fx-active #submitBatch::before,#game.packet-ready .decision-shell.fx-active .decision,#game.packet-ready .decision-shell.fx-active .decision::before,#game.packet-ready .decision-shell.fx-active::before{animation:none}}
