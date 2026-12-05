@@ -110,25 +110,33 @@ button:focus-visible,a:focus-visible{outline:none;--rim-filter:brightness(1.65) 
 /* v0.66: real image layer, independent from the old type-specific background. */
 .paper>.paper-surface{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;z-index:-1;pointer-events:none;user-select:none;-webkit-user-drag:none}
 
-/* v0.67: original portrait aspect ratio, separate ink, compact reflow. */
-.registry-heading{top:32px;gap:0}.registry-heading strong{font-size:35px;letter-spacing:.5px}.registry-heading::after{margin-top:11px}
-.paper,.paper[data-kind]{--paper-ratio:.63;left:610px;top:104px;width:calc(568px * var(--paper-ratio));height:568px;transform:translateX(-50%)!important;overflow:hidden}
+/* v0.68: approved printed artwork; each sheet retains its native aspect ratio. */
+.registry-heading{top:11px;width:255px;gap:0}.registry-heading strong{font-size:30px;letter-spacing:.35px}.registry-heading::after{margin-top:7px;width:220px}
+.paper,.paper[data-kind]{--paper-ratio:.63;--paper-angle:0deg;left:610px;top:56px;width:calc(620px * var(--paper-ratio));height:620px;transform:translateX(-50%) rotate(var(--paper-angle))!important;transform-origin:50% 50%;overflow:hidden}
 .paper>.paper-surface{object-fit:contain;inset:0;width:100%;height:100%}
-.paper-head{top:21px;left:8%;right:8%;gap:6px}
-.paper-head .paper-ornament{width:100%;height:28px;object-fit:contain;mix-blend-mode:multiply}
-.paper-head span{font-size:10.4px;line-height:1.18;letter-spacing:.05px;max-width:95%}
-.paper-head strong{font-size:22px;letter-spacing:.12px;line-height:1.12}
-.paper[data-kind=artifacts] .paper-head strong{font-size:20px}
-.paper-sub{top:115px;left:8%;width:84%;font-size:16px;line-height:1.15}
-.paper-id{top:151px;left:8%;width:84%;font-size:20px;padding-bottom:8px}
-.paper #paperEmblem{left:8%;top:190px;width:24%;height:194px}
+/* The original compass ornament is printed directly on the image. No duplicate icon. */
+.paper-head{top:13%;left:8%;right:8%;gap:5px}
+.paper-head span{font-size:11px;line-height:1.16;letter-spacing:.08px;max-width:96%}
+.paper-head strong{font-size:24px;letter-spacing:.1px;line-height:1.1}
+.paper[data-kind=artifacts] .paper-head strong{font-size:22px}
+.paper-sub{top:154px;left:8%;width:84%;font-size:17px;line-height:1.16}
+.paper-id{top:187px;left:8%;width:84%;font-size:21px;padding-bottom:7px}
+.paper #paperEmblem{left:8%;top:232px;width:24%;height:209px}
 .paper #paperEmblem img,.paper #paperEmblem svg{padding:4px}
-.paper .fields{left:35%;right:7%;top:190px;height:228px;grid-template-rows:repeat(5,minmax(0,1fr))}
-.paper .field{font-size:12px;grid-template-columns:45% 55%;line-height:1.14;gap:0;padding:2px 0}
-.paper .field strong{font-size:14px;line-height:1.12;overflow-wrap:normal;word-break:normal;hyphens:auto}
+.paper .fields{left:35%;right:7%;top:232px;height:228px;grid-template-rows:repeat(5,minmax(0,1fr))}
+.paper .field{font-size:13px;grid-template-columns:45% 55%;line-height:1.14;gap:0;padding:2px 0}
+.paper .field strong{font-size:15px;line-height:1.12;overflow-wrap:anywhere;word-break:normal;hyphens:auto}
 .paper[data-kind=people] .fields{left:9%;right:9%}
-.paper[data-kind=people] .field{font-size:14px;grid-template-columns:39% 61%}
-.paper[data-kind=people] .field strong{font-size:15px}
-.paper #paperRegistrar{top:431px;left:8%;width:81%;font-size:11.5px}
-.paper .paper-signature{left:9%;top:458px;width:76%;height:78px;background-size:contain;background-position:left center}
-.paper #paperStamp{width:100px;height:100px;right:8%;bottom:23px}
+.paper[data-kind=people] .field{font-size:15px;grid-template-columns:39% 61%}
+.paper[data-kind=people] .field strong{font-size:16px}
+.paper #paperRegistrar{top:477px;left:8%;width:83%;font-size:12px}
+.paper .paper-signature{left:9%;top:505px;width:76%;height:85px;background-size:contain;background-position:left center}
+.paper #paperStamp{width:112px;height:112px;right:8%;bottom:23px}
+.review-note{top:681px;height:18px}.doc-controls{top:700px;height:29px}
+.accept-shell,.reject-shell{top:737px;height:43px}.batch{top:791px;height:47px}
+/* Restore warm document selection. Only the metal edge breathes, not the text. */
+.doc-nav button.current{--fill:linear-gradient(180deg,#714924,#39291d 55%,#33251b);--rim-filter:brightness(1.7) drop-shadow(0 0 4px #ffbd60aa);color:#fff0c8;text-shadow:0 0 6px #ffbd6066}
+.doc-nav button.current.marked-choice:not([data-correct]){--fill:linear-gradient(180deg,#a87845,#895f34 52%,#6a4828)}
+.doc-nav button.current::after{animation:doc-rim68 2.25s ease-in-out infinite}
+@keyframes doc-rim68{0%,100%{filter:brightness(1.35) drop-shadow(0 0 2px #f4c47e88)}50%{filter:brightness(2.15) drop-shadow(0 0 5px #ffe0a8e8) drop-shadow(0 0 9px #f9b86a66)}}
+@media(prefers-reduced-motion:reduce){.doc-nav button.current::after{animation:none}}
