@@ -23,3 +23,22 @@
 .batch button::after,.decision::after{border-width:15px 28px}.batch button::before,.decision::before{clip-path:polygon(18px 0,calc(100% - 18px) 0,calc(100% - 8px) 8px,100% 50%,calc(100% - 8px) calc(100% - 8px),calc(100% - 18px) 100%,18px 100%,8px calc(100% - 8px),0 50%,8px 8px)}
 /* Keyboard focus uses the metal rim rather than a second square outline. */
 button:focus-visible,a:focus-visible{outline:none;--rim-filter:brightness(1.65) drop-shadow(0 0 5px #ffcf84cc);color:#fff4d8}.record:focus-visible{outline:2px solid #e8ba7a;outline-offset:-2px}
+
+/* 0.63: layout from the annotated screenshot; ornaments share one continuous rail. */
+.toolbar{top:145px;left:15px;width:280px;height:auto;display:flex;flex-direction:column;gap:5px}
+.toolbar>*{flex:none;height:34px;width:100%;font-size:16px}
+.task-note{top:235px;height:592px;padding:22px 15px 15px}.task-note h3{text-align:center;font-size:21px}.task-note .rule-line{margin:4px 5px 8px}
+.doc-nav{gap:5px}.doc-nav button{height:46px;font-size:15px}
+.doc-controls{top:681px;height:30px}
+.accept-shell,.reject-shell{top:724px;height:43px}.accept-shell{left:327px;width:270px}.reject-shell{left:611px;width:273px}
+.batch{top:778px;left:327px;width:557px;height:47px}.batch button{font-size:18px;padding:4px 23px}.decision{font-size:19px}.decision.accept span::before,.decision.reject span::before{font-size:25px}
+.batch button::after,.decision::after{border-width:10px 24px}.batch button::before,.decision::before{clip-path:polygon(15px 0,calc(100% - 15px) 0,calc(100% - 8px) 5px,100% 50%,calc(100% - 8px) calc(100% - 5px),calc(100% - 15px) 100%,15px 100%,8px calc(100% - 5px),0 50%,8px 5px)}
+.task-note,.registry,.detail,.modal{border-top-color:transparent;box-shadow:0 6px 16px #000a,inset 0 0 24px #0005}
+.task-note::before,.registry::before,.detail::before,.modal::before{content:'';position:absolute;inset:0;pointer-events:none;border:3px double #956d42;border-top:0;border-radius:4px;z-index:-1;background:linear-gradient(90deg,#ba8a50,#d0a76e) left top/ calc(50% - 63px) 1px no-repeat,linear-gradient(90deg,#d0a76e,#ba8a50) right top/calc(50% - 63px) 1px no-repeat,linear-gradient(90deg,#805a35,#ad7d45) left 4px top 4px/calc(50% - 63px) 1px no-repeat,linear-gradient(90deg,#ad7d45,#805a35) right 4px top 4px/calc(50% - 63px) 1px no-repeat}
+.frame-crest,.detail>.frame-crest,.modal>.frame-crest{background:url('../../assets/registry/design/crest63.svg') center/100% 100% no-repeat;width:128px;height:27px;top:-13px}
+.detail{bottom:9px;left:9px;right:9px;height:215px;border-bottom:0;border-radius:4px 4px 0 0;padding:16px 16px 12px;grid-template-rows:minmax(0,1fr)}
+.detail::before{border-bottom:0;border-radius:4px 4px 0 0}.detail>.frame-corner.bl,.detail>.frame-corner.br{display:none}
+.archive-figure{height:100%;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center}.archive-figure svg,.archive-figure img{height:100%;max-height:100%;min-height:0;min-width:0;max-width:100%;padding:5px}.archive-figure.empty{display:none}
+.paper .paper-signature{left:8%;top:451px;width:73%;height:86px;background-size:contain;background-position:left center}.paper .paper-signature img{opacity:0}
+.paper[data-kind=crystals] .paper-signature{background-image:url('../../assets/registry/design/ink63-crystals.svg')}.paper[data-kind=artifacts] .paper-signature{background-image:url('../../assets/registry/design/ink63-artifacts.svg')}.paper[data-kind=people] .paper-signature{background-image:url('../../assets/registry/design/ink63-people.svg')}.paper[data-kind=permits] .paper-signature{background-image:url('../../assets/registry/design/ink63-permits.svg')}
+.paper #paperStamp{z-index:3}.modal{padding-top:32px}.spark-layer{inset:-28px -24px;width:calc(100% + 48px);height:calc(100% + 56px)}
