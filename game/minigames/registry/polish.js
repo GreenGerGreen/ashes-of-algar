@@ -19,8 +19,8 @@
   function random(seed){let n=seed>>>0;return ()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296}}
   for(const [i,t] of targets.entries()){
     t.back=surface(t.shell,false);t.front=surface(t.shell,true);t.hw=t.shell.offsetWidth/2;t.hh=t.shell.offsetHeight/2;t.rand=random(8923+i*319);const r=t.rand;
-    t.particles=Array.from({length:3},(_,j)=>({orbit:j,phase:j*tau/3+r()*.5,glowPhase:j/3+r()*.12,period:3.1+r()*.9,size:1.35+r()*.55,speed:.91+r()*.18,tail:.38+r()*.19}));
-    t.risers=Array.from({length:20},()=>({phase:r(),x:r(),speed:.23+r()*.18,size:.4+r()*.78,drift:(r()-.5)*17,wave:r()*tau}));
+    t.particles=Array.from({length:t.name==='submit'?3:0},(_,j)=>({orbit:j,phase:j*tau/3+r()*.5,glowPhase:j/3+r()*.12,period:3.1+r()*.9,size:1.35+r()*.55,speed:.91+r()*.18,tail:.38+r()*.19}));
+    t.risers=Array.from({length:20},()=>({phase:r(),x:r(),speed:.23+r()*.18,size:.52+r()*1.04,drift:(r()-.5)*17,wave:r()*tau}));
   }
   let raf=0;
   // A soft optical glint, not a four-point star. The long tail and the head
@@ -59,7 +59,7 @@
         const pt=point(t,p,sec),before=point(t,p,sec-.012),angle=Math.atan2(pt.y-before.y,pt.x-before.x);
         light(pt.front?f.ctx:b.ctx,pt.x,pt.y,p.size*(.6+.75*fade),fade,t.color,angle);
       }
-      for(const p of t.risers){const q=(p.phase+sec*p.speed)%1,fade=Math.sin(q*Math.PI)**1.5,x=24+p.x*(b.w-48)+p.drift*q+Math.sin(q*5+p.wave)*3,y=b.h-12-q*(b.h-23);light(f.ctx,x,y,p.size*(.65+.4*fade),fade*.65,t.color)}
+      for(const p of t.risers){const q=(p.phase+sec*p.speed)%1,fade=Math.sin(q*Math.PI)**1.5,x=24+p.x*(b.w-48)+p.drift*q+Math.sin(q*5+p.wave)*3,y=b.h-12-q*(b.h-23);light(f.ctx,x,y,p.size*(.65+.4*fade),Math.min(1,fade*.98),t.color)}
     }
     if(alive&&!document.hidden&&!reduced.matches)raf=requestAnimationFrame(draw);
   }

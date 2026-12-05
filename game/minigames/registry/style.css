@@ -140,3 +140,32 @@ button:focus-visible,a:focus-visible{outline:none;--rim-filter:brightness(1.65) 
 .doc-nav button.current::after{animation:doc-rim68 2.25s ease-in-out infinite}
 @keyframes doc-rim68{0%,100%{filter:brightness(1.35) drop-shadow(0 0 2px #f4c47e88)}50%{filter:brightness(2.15) drop-shadow(0 0 5px #ffe0a8e8) drop-shadow(0 0 9px #f9b86a66)}}
 @media(prefers-reduced-motion:reduce){.doc-nav button.current::after{animation:none}}
+
+
+/* v0.69 — larger sheets, stronger optical states. Layout is unchanged outside the central stack. */
+.paper,.paper[data-kind]{left:618px;top:40px;transform:translateX(-50%) rotate(var(--paper-angle)) scale(1.09)!important;transform-origin:50% 50%}
+.review-note{top:694px;height:17px;font-size:12px}
+.doc-controls{top:713px;height:26px}
+.accept-shell,.reject-shell{top:746px;height:43px}
+.batch{top:800px;height:43px}
+/* Distinct gold pulse, restricted to the metal rim. */
+.doc-nav button.current::after{animation:doc-rim69 1.8s ease-in-out infinite}
+@keyframes doc-rim69{0%,100%{filter:brightness(1.65) drop-shadow(0 0 2px #ffc56caa)}50%{filter:brightness(2.8) drop-shadow(0 0 4px #fff0b8) drop-shadow(0 0 10px #ffba43d9)}}
+/* Stronger green/red fill. No orbital particles on decisions; their rising embers are retained. */
+.fx-active .decision.accept{--fill:radial-gradient(ellipse at 50% 40%,#4e905b,#315b3c 59%,#1b3726);--rim-filter:brightness(1.9) drop-shadow(0 0 4px #b1f49c)}
+.fx-active .decision.reject{--fill:radial-gradient(ellipse at 50% 40%,#a45b48,#69372e 59%,#3b211c);--rim-filter:brightness(1.9) drop-shadow(0 0 4px #ffc0a0)}
+.fx-active .decision::before{animation:fill69 2.8s ease-in-out infinite}
+.fx-active .decision.accept span::before{color:#d5ffc0;text-shadow:0 0 9px #8df187}
+.fx-active .decision.reject span::before{color:#ffd0bc;text-shadow:0 0 9px #ff7655}
+@keyframes fill69{0%,100%{filter:brightness(1)}50%{filter:brightness(1.19)}}
+/* The ready-to-send control has the strongest green illumination and retains three comets. */
+.batch.fx-active{--glow:142,244,117}
+.batch.fx-active::before{background:radial-gradient(ellipse,rgba(131,245,105,.42),rgba(92,197,75,.12) 48%,transparent 73%);animation:send-halo69 2.4s ease-in-out infinite}
+.batch.fx-active #submitBatch{--fill:radial-gradient(ellipse at 50% 38%,#559e58,#2e633d 55%,#1b3723);--rim-filter:brightness(2.05) drop-shadow(0 0 4px #c4ffac) drop-shadow(0 0 9px #82f46e88);color:#f3ffe2;text-shadow:0 0 5px #b9ff9f66;animation:send69 2.4s ease-in-out infinite}
+.batch.fx-active #submitBatch::before{animation:fill69 2.4s ease-in-out infinite}
+@keyframes send-halo69{0%,100%{opacity:.64}50%{opacity:1}}
+@keyframes send69{0%,100%{filter:drop-shadow(0 0 4px #70dc6077)}50%{filter:drop-shadow(0 0 10px #93f87da0)}}
+/* Keep the selected verdict clear, but less luminous than the ready-to-send action. */
+#game.packet-ready .accept-shell.fx-active .decision{--fill:radial-gradient(ellipse at 50% 40%,#40734b,#2a4c34 59%,#1b3022);--rim-filter:brightness(1.55) drop-shadow(0 0 3px #a5e78d99)}
+#game.packet-ready .reject-shell.fx-active .decision{--fill:radial-gradient(ellipse at 50% 40%,#864b3b,#542f27 59%,#342019);--rim-filter:brightness(1.55) drop-shadow(0 0 3px #f4a58c99)}
+@media(prefers-reduced-motion:reduce){.doc-nav button.current::after,.fx-active .decision::before,.batch.fx-active::before,.batch.fx-active #submitBatch,.batch.fx-active #submitBatch::before{animation:none!important}}
