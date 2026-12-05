@@ -211,3 +211,23 @@ button:focus-visible,a:focus-visible{outline:none;--rim-filter:brightness(1.65) 
 .doc-controls button:hover svg{stroke:#fff2cf}
 .review-note{left:330px;top:725px;width:550px;height:17px;font-size:12px}
 @media(prefers-reduced-motion:reduce){.doc-nav button.current::after{animation:none!important}}
+
+/* v0.73: original textile insignia, reference-inspired compact title, common alignment rails. */
+.banner{left:91px;top:31px;width:128px;height:114px;object-fit:contain;filter:drop-shadow(0 3px 4px #0009);z-index:0}
+.registry-heading{left:14px;top:5px;width:282px;gap:0;align-items:center;text-align:center;z-index:2;pointer-events:none}
+.registry-heading .heading-ornament{width:274px;height:24px;object-fit:contain;filter:none}
+.registry-heading strong{font-family:Georgia,'Times New Roman',serif;font-size:33px;line-height:1.04;font-weight:normal;letter-spacing:1px;color:#e3b27e;text-shadow:0 1px 3px #150b08,0 0 7px #140b0b;}
+.registry-heading .heading-under{display:block;width:144px;height:10px;object-fit:contain;margin-top:1px;pointer-events:none}
+.registry-heading::after{display:none}
+/* Exact shared bottom edge, at 843 design pixels. */
+#game{--bottom-rail:843px;--registry-top:43px}
+.registry-caption{position:absolute;left:902px;top:9px;width:619px;height:19px;text-align:center;font-size:14px;line-height:19px;letter-spacing:.25px;color:#dec29c;text-shadow:0 1px 4px #000;white-space:nowrap;pointer-events:none}
+.registry{top:var(--registry-top);height:calc(var(--bottom-rail) - var(--registry-top))}
+.task-note{height:calc(var(--bottom-rail) - 263px)}
+.paper,.paper[data-kind]{left:599px;top:39px}
+.doc-controls{top:calc(39px + 675.8px / 2 - 25px)}
+.review-note{top:718px;height:12px;font-size:11px}
+.accept-shell,.reject-shell{top:732px;height:49px}
+.batch{top:788px;height:calc(var(--bottom-rail) - 788px)}
+.batch button{font-size:19px;padding:4px 23px}
+.decision{font-size:21px}
