@@ -169,3 +169,14 @@ button:focus-visible,a:focus-visible{outline:none;--rim-filter:brightness(1.65) 
 #game.packet-ready .accept-shell.fx-active .decision{--fill:radial-gradient(ellipse at 50% 40%,#40734b,#2a4c34 59%,#1b3022);--rim-filter:brightness(1.55) drop-shadow(0 0 3px #a5e78d99)}
 #game.packet-ready .reject-shell.fx-active .decision{--fill:radial-gradient(ellipse at 50% 40%,#864b3b,#542f27 59%,#342019);--rim-filter:brightness(1.55) drop-shadow(0 0 3px #f4a58c99)}
 @media(prefers-reduced-motion:reduce){.doc-nav button.current::after,.fx-active .decision::before,.batch.fx-active::before,.batch.fx-active #submitBatch,.batch.fx-active #submitBatch::before{animation:none!important}}
+
+/* v0.71: native paper raster + separately traced printed ornament, no extra paper scaling/filter. */
+.paper,.paper[data-kind]{left:626px;top:12px;width:calc(675.8px * var(--paper-ratio));height:675.8px;transform:translateX(-50%) rotate(var(--paper-angle))!important;filter:none!important;overflow:hidden}
+.paper>.paper-surface,.paper>.paper-ink{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;user-select:none;-webkit-user-drag:none;filter:none;image-rendering:auto}
+.paper>.paper-ink{z-index:-1}
+.paper-head{top:13%;gap:5.45px}
+.paper-head span{font-size:11.99px}.paper-head strong{font-size:26.16px}.paper[data-kind=artifacts] .paper-head strong{font-size:23.98px}
+.paper-sub{top:167.86px;font-size:18.53px}.paper-id{top:203.83px;font-size:22.89px;padding-bottom:7.63px}
+.paper #paperEmblem{top:252.88px;height:227.81px}.paper #paperEmblem img,.paper #paperEmblem svg{padding:4.36px}
+.paper .fields{top:252.88px;height:248.52px}.paper .field{font-size:14.17px;padding:2.18px 0}.paper .field strong{font-size:16.35px}.paper[data-kind=people] .field{font-size:16.35px}.paper[data-kind=people] .field strong{font-size:17.44px}
+.paper #paperRegistrar{top:519.93px;font-size:13.08px}.paper .paper-signature{top:550.45px;height:92.65px}.paper #paperStamp{width:122.08px;height:122.08px;bottom:25.07px}
