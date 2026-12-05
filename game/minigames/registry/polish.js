@@ -20,6 +20,12 @@
   for(const [i,t] of targets.entries()){
     t.back=surface(t.shell,false);t.front=surface(t.shell,true);t.hw=t.shell.offsetWidth/2;t.hh=t.shell.offsetHeight/2;t.rand=random(8923+i*319);const r=t.rand;
     t.particles=Array.from({length:t.name==='submit'?3:0},(_,j)=>({orbit:j,phase:j*tau/3+r()*.5,glowPhase:j/3+r()*.12,period:3.1+r()*.9,size:1.35+r()*.55,speed:.91+r()*.18,tail:.38+r()*.19}));
+    if(t.name==='submit'){
+      const x=24,y=28,w=t.shell.offsetWidth,h=t.shell.offsetHeight;
+      const vertices=[[x+15,y+1],[x+w-15,y+1],[x+w-8,y+5],[x+w-1,y+h/2],[x+w-8,y+h-5],[x+w-15,y+h-1],[x+15,y+h-1],[x+8,y+h-5],[x+1,y+h/2],[x+8,y+5]];
+      let distance=0;t.borderSegments=vertices.map((a,i)=>{const b=vertices[(i+1)%vertices.length],len=Math.hypot(b[0]-a[0],b[1]-a[1]);const segment={a,b,start:distance,len};distance+=len;return segment});t.borderLength=distance;
+      for(let j=0;j<2;j++)t.particles.push({border:true,phase:j/2,glowPhase:j/2,period:3.8,size:3.45,tail:.53});
+    }
     t.risers=Array.from({length:20},()=>({phase:r(),x:r(),speed:.23+r()*.18,size:.52+r()*1.04,drift:(r()-.5)*17,wave:r()*tau}));
   }
   let raf=0;
@@ -44,7 +50,7 @@
     ctx.fillStyle='#fffbea';ctx.globalAlpha=alpha*.94;ctx.beginPath();ctx.ellipse(0,0,radius*.60,radius*.43,0,0,tau);ctx.fill();ctx.restore();
   }
   function intensity(p,time){const q=((time/p.period+p.glowPhase)%1+1)%1;return q>.88?0:Math.pow(Math.sin(Math.PI*q/.88),1.65)}
-  function point(t,p,time){const [rx,ry,tilt,velocity]=t.paths[p.orbit];const a=p.phase+time*velocity*p.speed;const u=Math.cos(a)*t.hw*rx,v=Math.sin(a)*t.hh*ry;return {x:t.back.w/2+u*Math.cos(tilt)-v*Math.sin(tilt),y:t.back.h/2+u*Math.sin(tilt)+v*Math.cos(tilt),front:Math.sin(a+(p.orbit===1?1.35:.25))>0}}
+  function point(t,p,time){if(p.border){const d=(((time/4.5+p.phase)%1+1)%1)*t.borderLength;const s=t.borderSegments.find(s=>d<s.start+s.len)||t.borderSegments[0];const u=(d-s.start)/s.len;return{x:s.a[0]+(s.b[0]-s.a[0])*u,y:s.a[1]+(s.b[1]-s.a[1])*u,front:true};}const [rx,ry,tilt,velocity]=t.paths[p.orbit];const a=p.phase+time*velocity*p.speed;const u=Math.cos(a)*t.hw*rx,v=Math.sin(a)*t.hh*ry;return {x:t.back.w/2+u*Math.cos(tilt)-v*Math.sin(tilt),y:t.back.h/2+u*Math.sin(tilt)+v*Math.cos(tilt),front:Math.sin(a+(p.orbit===1?1.35:.25))>0}}
   function draw(now){raf=0;let alive=false;const sec=now/1000;
     for(const t of targets){const b=t.back,f=t.front; b.ctx.clearRect(0,0,b.w,b.h); f.ctx.clearRect(0,0,f.w,f.h);if(!t.active)continue;alive=true;const c=t.color.join(',');
       for(const p of t.particles){
@@ -53,7 +59,7 @@
         let prev=point(t,p,sec-p.tail);const steps=30;
         for(let j=1;j<=steps;j++){
           const v=j/steps,tm=sec-p.tail*(1-v),pt=point(t,p,tm),alpha=fade*Math.pow(v,2.5)*.8;
-          if(prev.front===pt.front&&alpha>.008){const ctx=pt.front?f.ctx:b.ctx;ctx.lineCap='round';ctx.strokeStyle=`rgba(${c},${alpha*.23})`;ctx.lineWidth=3.8*v;ctx.beginPath();ctx.moveTo(prev.x,prev.y);ctx.lineTo(pt.x,pt.y);ctx.stroke();ctx.strokeStyle=`rgba(255,242,192,${alpha})`;ctx.lineWidth=.2+1.05*v;ctx.stroke()}
+          if(prev.front===pt.front&&alpha>.008){const ctx=pt.front?f.ctx:b.ctx;ctx.lineCap='round';ctx.strokeStyle=`rgba(${c},${alpha*.23})`;ctx.lineWidth=3.8*v*(p.border?2:1);ctx.beginPath();ctx.moveTo(prev.x,prev.y);ctx.lineTo(pt.x,pt.y);ctx.stroke();ctx.strokeStyle=`rgba(255,242,192,${alpha})`;ctx.lineWidth=(.2+1.05*v)*(p.border?2:1);ctx.stroke()}
           prev=pt;
         }
         const pt=point(t,p,sec),before=point(t,p,sec-.012),angle=Math.atan2(pt.y-before.y,pt.x-before.x);
