@@ -231,3 +231,40 @@ button:focus-visible,a:focus-visible{outline:none;--rim-filter:brightness(1.65) 
 .batch{top:788px;height:calc(var(--bottom-rail) - 788px)}
 .batch button{font-size:19px;padding:4px 23px}
 .decision{font-size:21px}
+
+
+/* v0.74: restored banner presence, stronger current-document pulse, inline inactive-send hint,
+   and border comets reserved only for the dispatch control. */
+.banner-shell{position:absolute;left:34px;top:0;width:182px;height:150px;pointer-events:none;z-index:0;overflow:visible}
+.banner-shell::before{content:'';position:absolute;left:44px;top:0;width:86px;height:46px;background:linear-gradient(180deg,#7d3a48,#5b2233 58%,#421423);clip-path:polygon(12% 0,88% 0,83% 100%,17% 100%);box-shadow:0 0 0 1px #97684e inset,0 6px 10px #0008;opacity:.96}
+.banner-shell .banner{position:absolute;left:0;top:7px;width:182px;height:146px;object-fit:contain;filter:drop-shadow(0 3px 4px #0009)}
+.banner{position:static!important}
+.registry-heading{left:64px;top:7px;width:300px;align-items:flex-start;text-align:left}
+.registry-heading .heading-ornament{width:286px;height:28px}
+.registry-heading strong{font-size:35px;line-height:1.01;letter-spacing:.7px}
+.registry-heading .heading-under{width:138px;height:10px;margin:1px 0 0 88px;opacity:.92}
+.registry-caption{top:18px}
+.doc-nav button.current{position:relative;box-shadow:inset 0 0 0 1px #edcb97,inset 0 0 0 3px #68431f,0 0 0 1px #e8c18c44;animation:doc-double74 1.75s ease-in-out infinite}
+.doc-nav button.current::after{animation:doc-rim74 1.55s ease-in-out infinite;transform-origin:center center}
+@keyframes doc-double74{0%,100%{box-shadow:inset 0 0 0 1px #e6bc80,inset 0 0 0 3px #6f4922,0 0 0 1px #d6a56b22}50%{box-shadow:inset 0 0 0 1px #fff0c8,inset 0 0 0 4px #8a5a2a,0 0 0 2px #ffe2ab88,0 0 8px #ffcf7f55}}
+@keyframes doc-rim74{0%,100%{transform:scale(1,1);filter:brightness(1.55) drop-shadow(0 0 3px #f0bf79aa)}50%{transform:scale(1.055,1.19);filter:brightness(2.55) drop-shadow(0 0 7px #ffe8ae) drop-shadow(0 0 12px #ffbf5577)}}
+.mini-toast{position:absolute;left:327px;top:745px;width:557px;min-height:40px;padding:9px 16px;display:grid;place-items:center;text-align:center;font-size:15px;line-height:1.2;color:#f5e5c7;background:linear-gradient(180deg,#2a201c,#171314 70%,#120f10);border:1px solid #a97d49;border-radius:8px;box-shadow:0 10px 20px #000a,inset 0 0 0 2px #241a16,inset 0 0 0 3px #745333;opacity:0;transform:translateY(10px) scale(.98);pointer-events:none;z-index:30}
+.mini-toast.show{animation:mini-toast74 2.85s ease forwards}
+@keyframes mini-toast74{0%{opacity:0;transform:translateY(10px) scale(.98)}12%,78%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-3px) scale(.995)}}
+.batch{overflow:visible;isolation:isolate}
+.batch.fx-active{--glow:142,244,117}
+.batch.fx-active::before{background:radial-gradient(ellipse,rgba(135,255,119,.52),rgba(99,208,82,.14) 49%,transparent 74%);animation:send-halo74 2.1s ease-in-out infinite}
+.batch.fx-active #submitBatch{--fill:radial-gradient(ellipse at 50% 38%,#63b365,#347346 57%,#1c3d28);--rim-filter:brightness(2.18) drop-shadow(0 0 5px #d6ffb6) drop-shadow(0 0 12px #84f46ecc);color:#f6ffe9;text-shadow:0 0 6px #d0ffb255;animation:send74 2.1s ease-in-out infinite}
+.batch.fx-active #submitBatch::before{animation:fill74 2.1s ease-in-out infinite}
+@keyframes send-halo74{0%,100%{opacity:.68}50%{opacity:1}}
+@keyframes send74{0%,100%{filter:drop-shadow(0 0 5px #78e06777)}50%{filter:drop-shadow(0 0 12px #abff93c7)}}
+@keyframes fill74{0%,100%{filter:brightness(1)}50%{filter:brightness(1.24)}}
+.border-comet{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:4}
+.border-comet::before,.border-comet::after{content:'';position:absolute;inset:0;offset-path:path('M 24 7 H 533 A 10 10 0 0 1 543 17 V 40 A 10 10 0 0 1 533 50 H 24 A 10 10 0 0 1 14 40 V 17 A 10 10 0 0 1 24 7 Z');offset-rotate:auto 0deg;will-change:offset-distance}
+.border-comet::before{width:56px;height:10px;background:linear-gradient(90deg,rgba(151,255,160,0),rgba(191,255,193,.2) 34%,rgba(226,255,215,.9) 83%,rgba(255,255,255,1));border-radius:999px;filter:drop-shadow(0 0 3px #96ff8a) drop-shadow(0 0 8px #60d956)}
+.border-comet::after{width:11px;height:11px;background:radial-gradient(circle,#ffffff 0 16%,#f7ffcf 28%,#bfff9f 53%,rgba(167,255,137,.3) 70%,rgba(167,255,137,0) 100%);border-radius:50%;filter:drop-shadow(0 0 4px #b7ff8d) drop-shadow(0 0 9px #7ef360)}
+.batch.fx-active .border-comet{opacity:1}
+.batch.fx-active .comet-a::before,.batch.fx-active .comet-a::after{animation:comet-path74 5.8s linear infinite}
+.batch.fx-active .comet-b::before,.batch.fx-active .comet-b::after{animation:comet-path74 5.8s linear infinite -2.9s}
+@keyframes comet-path74{from{offset-distance:0%}to{offset-distance:100%}}
+@media(prefers-reduced-motion:reduce){.doc-nav button.current,.doc-nav button.current::after,.mini-toast.show,.batch.fx-active::before,.batch.fx-active #submitBatch,.batch.fx-active #submitBatch::before,.batch.fx-active .comet-a::before,.batch.fx-active .comet-a::after,.batch.fx-active .comet-b::before,.batch.fx-active .comet-b::after{animation:none!important}.border-comet{display:none}}
