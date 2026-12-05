@@ -109,3 +109,26 @@ button:focus-visible,a:focus-visible{outline:none;--rim-filter:brightness(1.65) 
 
 /* v0.66: real image layer, independent from the old type-specific background. */
 .paper>.paper-surface{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;z-index:-1;pointer-events:none;user-select:none;-webkit-user-drag:none}
+
+/* v0.67: original portrait aspect ratio, separate ink, compact reflow. */
+.registry-heading{top:32px;gap:0}.registry-heading strong{font-size:35px;letter-spacing:.5px}.registry-heading::after{margin-top:11px}
+.paper,.paper[data-kind]{--paper-ratio:.63;left:610px;top:104px;width:calc(568px * var(--paper-ratio));height:568px;transform:translateX(-50%)!important;overflow:hidden}
+.paper>.paper-surface{object-fit:contain;inset:0;width:100%;height:100%}
+.paper-head{top:21px;left:8%;right:8%;gap:6px}
+.paper-head .paper-ornament{width:100%;height:28px;object-fit:contain;mix-blend-mode:multiply}
+.paper-head span{font-size:10.4px;line-height:1.18;letter-spacing:.05px;max-width:95%}
+.paper-head strong{font-size:22px;letter-spacing:.12px;line-height:1.12}
+.paper[data-kind=artifacts] .paper-head strong{font-size:20px}
+.paper-sub{top:115px;left:8%;width:84%;font-size:16px;line-height:1.15}
+.paper-id{top:151px;left:8%;width:84%;font-size:20px;padding-bottom:8px}
+.paper #paperEmblem{left:8%;top:190px;width:24%;height:194px}
+.paper #paperEmblem img,.paper #paperEmblem svg{padding:4px}
+.paper .fields{left:35%;right:7%;top:190px;height:228px;grid-template-rows:repeat(5,minmax(0,1fr))}
+.paper .field{font-size:12px;grid-template-columns:45% 55%;line-height:1.14;gap:0;padding:2px 0}
+.paper .field strong{font-size:14px;line-height:1.12;overflow-wrap:normal;word-break:normal;hyphens:auto}
+.paper[data-kind=people] .fields{left:9%;right:9%}
+.paper[data-kind=people] .field{font-size:14px;grid-template-columns:39% 61%}
+.paper[data-kind=people] .field strong{font-size:15px}
+.paper #paperRegistrar{top:431px;left:8%;width:81%;font-size:11.5px}
+.paper .paper-signature{left:9%;top:458px;width:76%;height:78px;background-size:contain;background-position:left center}
+.paper #paperStamp{width:100px;height:100px;right:8%;bottom:23px}
