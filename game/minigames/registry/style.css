@@ -180,3 +180,34 @@ button:focus-visible,a:focus-visible{outline:none;--rim-filter:brightness(1.65) 
 .paper #paperEmblem{top:252.88px;height:227.81px}.paper #paperEmblem img,.paper #paperEmblem svg{padding:4.36px}
 .paper .fields{top:252.88px;height:248.52px}.paper .field{font-size:14.17px;padding:2.18px 0}.paper .field strong{font-size:16.35px}.paper[data-kind=people] .field{font-size:16.35px}.paper[data-kind=people] .field strong{font-size:17.44px}
 .paper #paperRegistrar{top:519.93px;font-size:13.08px}.paper .paper-signature{top:550.45px;height:92.65px}.paper #paperStamp{width:122.08px;height:122.08px;bottom:25.07px}
+
+/* v0.72: centered paper and side navigation; vertical left header. */
+.banner{left:92px;top:-8px;width:126px;height:151px;filter:drop-shadow(0 3px 4px #0009);z-index:0}
+.registry-heading{left:14px;top:17px;width:282px;align-items:center;text-align:center;gap:4px;z-index:2;pointer-events:none}
+.registry-heading .heading-ornament{display:block;width:264px;height:auto;object-fit:contain;filter:drop-shadow(0 1px 2px #0f0905)}
+.registry-heading strong{font-size:27px;line-height:1.2;letter-spacing:.1px;text-shadow:0 1px 3px #10090a,0 0 6px #10090a,0 0 12px #10090a;white-space:nowrap}
+.registry-heading::after{content:'';display:block;width:138px;height:8px;margin:2px 0 0;background:linear-gradient(90deg,transparent,#c19560,transparent) center/100% 1px no-repeat}
+.toolbar{top:150px;left:15px;width:280px;gap:6px;z-index:2}
+.toolbar>*{height:45px;font-size:19px;gap:10px}
+.toolbar svg{width:21px;height:21px;flex:none;fill:none;stroke:#e6be83;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.task-note{top:263px;height:580px;padding:20px 15px 14px}
+.doc-nav{gap:4px}.doc-nav button{height:42px;font-size:15px}
+/* The painted rim expands and fades independently of the button content. */
+.doc-nav button.current::after{animation:doc-rim72 1.65s ease-in-out infinite;transform-origin:center;z-index:0}
+.doc-nav button.current .doc-num,.doc-nav button.current .doc-owner,.doc-nav button.current .doc-result{position:relative;z-index:1}
+@keyframes doc-rim72{0%,100%{transform:scale(1,1);filter:brightness(1.45) drop-shadow(0 0 2px #e6b369aa)}50%{transform:scale(1.045,1.16);filter:brightness(2.4) drop-shadow(0 0 6px #ffdb8b) drop-shadow(0 0 10px #ffbf5577)}}
+.paper,.paper[data-kind]{left:599px;top:45px}
+.paper-head{top:13%;gap:15px}
+.paper-head span{font-size:9.5px;line-height:1.14;letter-spacing:.2px}
+.paper-head strong{font-size:26px;line-height:1.12}
+.paper-sub{top:151px;line-height:1.15}
+.paper-id{top:183px}
+/* Prev/next are independent hit targets on either side of the physical sheet. */
+.doc-controls{left:304px;top:358px;width:590px;height:50px;pointer-events:none;z-index:5}
+.doc-controls button{width:50px;height:50px;min-width:50px;flex:none;padding:9px;pointer-events:auto}
+.doc-controls button::before{inset:2px;clip-path:polygon(25% 0,75% 0,100% 25%,100% 75%,75% 100%,25% 100%,0 75%,0 25%)}
+.doc-controls button::after{border-width:10px 12px}
+.doc-controls svg{width:28px;height:28px;fill:none;stroke:#eac18a;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 1px #000)}
+.doc-controls button:hover svg{stroke:#fff2cf}
+.review-note{left:330px;top:725px;width:550px;height:17px;font-size:12px}
+@media(prefers-reduced-motion:reduce){.doc-nav button.current::after{animation:none!important}}
