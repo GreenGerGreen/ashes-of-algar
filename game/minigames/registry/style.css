@@ -99,3 +99,10 @@ button:focus-visible,a:focus-visible{outline:none;--rim-filter:brightness(1.65) 
 @keyframes selection64-half{0%,100%{filter:drop-shadow(0 0 1.5px rgba(var(--glow),.165))}50%{filter:drop-shadow(0 0 5px rgba(var(--glow),.335))}}
 @keyframes fill64-half{0%,100%{filter:brightness(1)}50%{filter:brightness(1.08)}}
 @media(prefers-reduced-motion:reduce){.fx-active .decision::before,.fx-active #submitBatch::before,#game.packet-ready .decision-shell.fx-active .decision,#game.packet-ready .decision-shell.fx-active .decision::before,#game.packet-ready .decision-shell.fx-active::before{animation:none}}
+
+/* v0.65: independent paper silhouettes and the approved #16 letterhead. */
+.paper,.paper[data-kind]{background-color:transparent!important;background-image:var(--paper65,url('../../assets/registry/paper65/paper-05.webp'))!important;background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important;border:0!important;box-shadow:none!important;filter:drop-shadow(3px 8px 8px #0008);border-radius:0!important}
+.paper-head{top:17px;gap:6px}
+.paper-head .paper-ornament{display:block;width:258px;height:53px;object-fit:fill;flex:none;pointer-events:none;mix-blend-mode:multiply}
+.paper-head svg{display:none}
+.paper #paperStamp{right:7.5%;bottom:22px}
