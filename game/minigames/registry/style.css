@@ -278,3 +278,7 @@ button:focus-visible,a:focus-visible{outline:none;--rim-filter:brightness(1.65) 
 .paper[data-kind=artifacts] .paper-signature{background-image:url('../../assets/registry/design/ink76-artifacts.png?v=076')}
 .paper[data-kind=people] .paper-signature{background-image:url('../../assets/registry/design/ink76-people.png?v=076')}
 .paper[data-kind=permits] .paper-signature{background-image:url('../../assets/registry/design/ink76-permits.png?v=076')}
+
+/* v0.77: approved department ink impressions, localized arc text separate from the transparent artwork. */
+.paper #paperStamp .stamp77{display:block;width:100%;height:100%;overflow:visible}
+.paper #paperStamp{mix-blend-mode:multiply;opacity:.94}
