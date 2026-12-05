@@ -268,3 +268,13 @@ button:focus-visible,a:focus-visible{outline:none;--rim-filter:brightness(1.65) 
 .mini-toast{position:absolute;left:327px;top:669px;width:557px;min-height:46px;padding:9px 16px;display:grid;place-items:center;text-align:center;font-size:16px;line-height:1.25;color:#f5e5c7;background:linear-gradient(180deg,#30241d,#171314);border:3px double #b78a54;border-radius:4px;box-shadow:0 6px 18px #000b;z-index:30;pointer-events:none;opacity:1}
 .mini-toast.show{animation:hint75 .2s ease-out both}@keyframes hint75{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.doc-nav button.current::after,.doc-nav button.current .doc-rim-echo,.mini-toast.show{animation:none!important}.doc-nav button.current .doc-rim-echo{transform:scale(1.035,1.15);opacity:.75}}
+
+/* v0.76: single continuous original banner; new approved ink signatures. */
+.banner-shell::before{display:none!important;content:none!important}
+.banner-shell .banner{top:0;width:98px;height:auto;object-fit:contain;filter:none}
+.paper .paper-signature{left:auto;right:24%;top:568px;width:40%;height:51px;background-size:contain;background-position:right center;background-repeat:no-repeat;mix-blend-mode:multiply;opacity:.88;z-index:1;pointer-events:none}
+.paper .paper-signature img{opacity:0}
+.paper[data-kind=crystals] .paper-signature{background-image:url('../../assets/registry/design/ink76-crystals.png?v=076')}
+.paper[data-kind=artifacts] .paper-signature{background-image:url('../../assets/registry/design/ink76-artifacts.png?v=076')}
+.paper[data-kind=people] .paper-signature{background-image:url('../../assets/registry/design/ink76-people.png?v=076')}
+.paper[data-kind=permits] .paper-signature{background-image:url('../../assets/registry/design/ink76-permits.png?v=076')}
