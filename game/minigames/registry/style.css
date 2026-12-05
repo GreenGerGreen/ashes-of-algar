@@ -126,3 +126,68 @@
 
 /* Continuous slim metal rails underneath the cropped filigree; avoid gaps at nine-slice joins. */
 .registry,.task-note,.detail,.modal{box-shadow:0 6px 15px #000b,inset 0 0 0 1px #b88a54,inset 0 0 0 4px #251b17,inset 0 0 0 5px #8f633d,inset 0 0 30px #08080b99}.doc-nav button{height:40px}.doc-nav{gap:4px}.task-note{padding-bottom:18px}.task-note .rule-line{margin-bottom:5px}.decision[aria-pressed=true]:not(:disabled) .choice-fx{opacity:1}.choice-fx .orbit-a{animation-duration:4.2s}
+
+
+/* v0.61 polish: simpler document sheets, partial department stamps, refined signature area, and richer selected-button orbits. */
+.signature-check,.seal-check,.seal-result,.status-top,#docNumber,#progress{display:none!important}
+.toolbar{left:22px;right:auto;top:8px;gap:8px}
+.batch p:empty{display:none}
+.batch{grid-template-columns:1fr;align-items:center;padding-inline:16px}
+.batch button{justify-self:start;min-width:390px}
+
+.paper,.paper[data-kind],.paper[data-kind=crystals],.paper[data-kind=artifacts],.paper[data-kind=people],.paper[data-kind=permits]{
+  left:341px;top:104px;width:540px;height:564px;transform:rotate(-.85deg)!important;
+  background:#d7c09c center/100% 100% no-repeat!important;
+  border:0!important;clip-path:none!important;border-radius:0!important;
+  box-shadow:0 18px 30px rgba(0,0,0,.42), 0 0 0 1px rgba(122,88,50,.35), inset 0 0 65px rgba(93,60,27,.08)!important;
+  overflow:hidden;color:#352416;
+}
+.paper::before,.paper::after{display:none!important}
+.paper[data-kind=crystals]{background-image:url('../../assets/registry/design/paper-crystals.webp')!important}
+.paper[data-kind=artifacts]{background-image:url('../../assets/registry/design/paper-artifacts.webp')!important}
+.paper[data-kind=people]{background-image:url('../../assets/registry/design/paper-people.webp')!important}
+.paper[data-kind=permits]{background-image:url('../../assets/registry/design/paper-permits.webp')!important}
+.paper-head{top:3.2%;left:5%;width:90%;gap:3px;color:#513628;text-shadow:none}
+.paper-head svg{width:42px;height:42px;filter:drop-shadow(0 1px 0 rgba(255,255,255,.3))}
+.paper-head span{font-size:11px;letter-spacing:.08em}
+.paper-head strong{font-size:30px;letter-spacing:.03em}
+.paper-sub{top:23%;font-size:18px;color:#553b2d}
+.paper-id{top:29.7%;font-size:22px;color:#4b3326}
+.paper .fields{top:39%;left:37%;width:56%;height:33%}
+.paper .field{font-size:14px;color:#4a3326;border-bottom:1px solid rgba(112,79,51,.34)}
+.paper .field strong{font-size:16px;color:#382216}
+.paper #paperEmblem{top:40%;left:8%;width:24%;height:31%;border:1px solid rgba(134,93,60,.42)!important;outline:1px solid rgba(182,140,96,.36);outline-offset:-7px;background:rgba(255,247,232,.16)!important;box-shadow:none!important}
+.crystal-scheme{padding:7px;filter:sepia(.16) saturate(.86) contrast(1.03)}
+.paper #paperRegistrar{position:absolute;left:8.5%;top:auto;bottom:8.5%;width:61%;padding-top:0;border-top:0;font-size:13px;line-height:1.25;color:#53382a;z-index:3}
+.paper .paper-signature,#paperSignature{position:absolute;left:8%;bottom:6.2%;width:62%;height:14%;z-index:2;pointer-events:none;opacity:.97;filter:contrast(1.05) saturate(.82)}
+.paper .paper-signature svg,#paperSignature svg,.paper .paper-signature img,#paperSignature img{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 1px 0 rgba(255,255,255,.18))}
+.paper #paperStamp{position:absolute;right:5.5%;bottom:4.2%;width:32%;height:22%;opacity:.62;mix-blend-mode:multiply;filter:grayscale(.1) sepia(.36) saturate(.9) contrast(1.02);transform:rotate(-10deg);z-index:4}
+.paper #paperStamp svg,.paper #paperStamp img{width:100%;height:100%;object-fit:contain;display:block;opacity:.9}
+.paper #paperStamp::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 65% 45%,rgba(255,255,255,.07),transparent 34%),radial-gradient(circle at 18% 70%,rgba(255,255,255,.05),transparent 18%),radial-gradient(circle at 78% 80%,rgba(255,255,255,.08),transparent 16%),radial-gradient(circle at 33% 26%,transparent 0 9%,rgba(255,255,255,.11) 10% 12%,transparent 13%),linear-gradient(0deg,rgba(255,255,255,.04),rgba(255,255,255,.02));mix-blend-mode:screen;mask-image:radial-gradient(circle at 50% 50%,#000 0 58%,transparent 83%);-webkit-mask-image:radial-gradient(circle at 50% 50%,#000 0 58%,transparent 83%);pointer-events:none}
+
+/* Refined selected decision effect: several orbit layers, some sparks in front, some behind. */
+.decision{overflow:visible;isolation:isolate;transform:translateZ(0)}
+.decision::before,.decision::after{transition:opacity .25s ease, filter .25s ease}
+.decision span{z-index:3;position:absolute;inset:0;pointer-events:none}
+.decision .choice-fx{position:absolute;inset:-28px -26px;z-index:1;pointer-events:none;opacity:0;transition:opacity .28s ease;mix-blend-mode:screen}
+.decision[aria-pressed=true]:not(:disabled) .choice-fx{opacity:1}
+.decision .choice-fx::before,.decision .choice-fx::after{content:'';position:absolute;left:3%;top:7%;width:94%;height:86%;background:url('../../assets/registry/design/orbit-gold.png') center/100% 100% no-repeat;opacity:.8;filter:drop-shadow(0 0 5px rgba(var(--fx-rgb),.54));animation:orbit-deep-a 4.9s linear infinite}
+.decision .choice-fx::after{left:7%;top:12%;width:86%;height:74%;background-image:url('../../assets/registry/design/orbit-faint.png');opacity:.65;animation:orbit-deep-b 5.6s linear infinite reverse}
+.choice-fx .orbit{z-index:1;opacity:.72;animation-timing-function:linear}
+.choice-fx .orbit-a{animation-duration:4.0s}
+.choice-fx .orbit-b{animation-duration:5.3s}
+.choice-fx .sparks{position:absolute;inset:-8px;z-index:4}
+.choice-fx .sparks::before{content:'';position:absolute;left:10%;top:20%;width:80%;height:60%;background:url('../../assets/registry/design/orbit-gold.png') center/100% 100% no-repeat;opacity:.28;filter:blur(.35px) drop-shadow(0 0 7px rgba(var(--fx-rgb),.45));animation:orbit-deep-c 6.7s linear infinite}
+.sparks b{width:3px;height:3px;border-radius:50%;background:radial-gradient(circle,#fffbe0 0 35%,rgba(var(--fx-rgb),.95) 36% 60%,transparent 61%);box-shadow:0 0 5px rgba(var(--fx-rgb),.75),0 0 10px rgba(var(--fx-rgb),.38);animation:spark61 2.9s ease-in-out infinite;opacity:0}
+.sparks b:nth-child(3n){width:2px;height:2px}
+.sparks b:nth-child(4n){width:4px;height:4px}
+.decision[aria-pressed=true]::after{animation:painted-rim 2.6s ease-in-out infinite;filter:brightness(1.45) drop-shadow(0 0 7px var(--rim)) drop-shadow(0 0 18px rgba(var(--fx-rgb),.26))}
+.decision.accept[aria-pressed=true] span,.decision.reject[aria-pressed=true] span{text-shadow:0 0 11px rgba(var(--fx-rgb),.52)}
+.toolbar button,.toolbar a,.doc-controls button,.batch button,.tabs button,.doc-nav button{transition:transform .14s ease, filter .14s ease}
+.toolbar button.ui-clicked,.toolbar a.ui-clicked,.doc-controls button.ui-clicked,.batch button.ui-clicked,.tabs button.ui-clicked,.doc-nav button.ui-clicked,.decision.ui-clicked{transform:translateY(1px) scale(.992);filter:brightness(1.08)}
+
+@keyframes orbit-deep-a{0%{transform:rotate(0deg) scale(1.02,.9)}50%{transform:rotate(180deg) scale(.95,1.08)}100%{transform:rotate(360deg) scale(1.02,.9)}}
+@keyframes orbit-deep-b{0%{transform:rotate(0deg) scale(.92,1.06)}50%{transform:rotate(180deg) scale(1.07,.85)}100%{transform:rotate(360deg) scale(.92,1.06)}}
+@keyframes orbit-deep-c{0%{transform:rotate(0deg) scale(1,.95)}50%{transform:rotate(-180deg) scale(.93,1.06)}100%{transform:rotate(-360deg) scale(1,.95)}}
+@keyframes spark61{0%,100%{opacity:0;transform:translate3d(0,5px,0) scale(.45)}22%{opacity:.15}40%{opacity:1;transform:translate3d(-1px,-3px,0) scale(1)}66%{opacity:.7;transform:translate3d(2px,-9px,0) scale(.85)}85%{opacity:0;transform:translate3d(2px,-13px,0) scale(.3)}}
+@media(prefers-reduced-motion:reduce){.decision .choice-fx::before,.decision .choice-fx::after,.choice-fx .sparks::before,.choice-fx .orbit,.sparks b{animation:none!important}.sparks b{opacity:.6}}
