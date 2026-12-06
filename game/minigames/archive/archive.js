@@ -6,8 +6,8 @@ const sharp=document.createElement('canvas');
 sharp.width=W*S; sharp.height=H*S;
 let g=sharp.getContext('2d',{willReadFrequently:true});
 const still=document.createElement('canvas');still.width=W;still.height=H;const stillCtx=still.getContext('2d');
-const soft=document.createElement('canvas');soft.width=W/2;soft.height=H/2;const softCtx=soft.getContext('2d',{willReadFrequently:true});
-let baseDirty=true,wasAnimated=false,lastLens=null;
+const soft=document.createElement('canvas');soft.width=620;soft.height=349;const softCtx=soft.getContext('2d',{willReadFrequently:true});
+let baseDirty=true,lastLens=null;
 const art={};
 
 // Coordinates from the author's marked 648 × 364 reference. The artwork is one immutable layer.
@@ -34,7 +34,8 @@ const titles={
 let records=[],target=null,targetSource=null,selected=-1,current=-1,page=0,mode='desk',pixels=null,frame=0,toastTimer=0,ready=false,completed=false,clearSight=false;
 let lens={x:W*.52,y:H*.53};
 let flipping=null; const leafCache=new Map();
-const turnCanvas=document.createElement('canvas');turnCanvas.width=W;turnCanvas.height=H;const turnCtx=turnCanvas.getContext('2d',{willReadFrequently:true});
+const TX=254,TY=45,TW=1140,TH=800;const turnCanvas=$('turnLayer');turnCanvas.width=TW;turnCanvas.height=TH;const turnCtx=turnCanvas.getContext('2d');
+const turnSample=document.createElement('canvas');turnSample.width=240;turnSample.height=160;const turnSampleCtx=turnSample.getContext('2d',{willReadFrequently:true});
 const FW=1250,FH=FW*977/1610,FX=(W-FW)/2,FY=93,PW=470,PH=624,RIGHT=W/2+29,LEFT=W/2-29-PW,PY=FY+57;
 let pointer=null,grabX=0,grabY=0,downX=0,downY=0,startedOnGlass=false,dragged=false,deskLens=null;
 
@@ -169,11 +170,11 @@ function drawDocument(entry,isLetter,onLeaf=false){
  }g.restore();
 }
 // Cache the defocused still scene once. Sliding-window box passes approximate optical blur without CSS recompositing on each drag.
-function blurStill(){const ww=soft.width,hh=soft.height;softCtx.drawImage(still,0,0,ww,hh);const im=softCtx.getImageData(0,0,ww,hh),a=im.data,b=new Uint8ClampedArray(a.length);function pass(src,dst,horizontal){const outer=horizontal?hh:ww,inner=horizontal?ww:hh,step=horizontal?4:ww*4,r=4;for(let j=0;j<outer;j++){const base=horizontal?j*ww*4:j*4;for(let c=0;c<3;c++){let sum=0;for(let k=-r;k<=r;k++)sum+=src[base+Math.max(0,k)*step+c];for(let i=0;i<inner;i++){dst[base+i*step+c]=sum/(2*r+1);sum+=src[base+Math.min(inner-1,i+r+1)*step+c]-src[base+Math.max(0,i-r)*step+c];}}}for(let i=3;i<dst.length;i+=4)dst[i]=255;}for(let k=0;k<3;k++){pass(a,b,true);pass(b,a,false);}softCtx.putImageData(im,0,0);}
+function blurStill(){const ww=soft.width,hh=soft.height;softCtx.drawImage(still,0,0,ww,hh);const im=softCtx.getImageData(0,0,ww,hh),a=im.data,b=new Uint8ClampedArray(a.length);function pass(src,dst,horizontal){const outer=horizontal?hh:ww,inner=horizontal?ww:hh,step=horizontal?4:ww*4,r=3;for(let j=0;j<outer;j++){const base=horizontal?j*ww*4:j*4;for(let c=0;c<3;c++){let sum=0;for(let k=-r;k<=r;k++)sum+=src[base+Math.max(0,k)*step+c];for(let i=0;i<inner;i++){dst[base+i*step+c]=sum/(2*r+1);sum+=src[base+Math.min(inner-1,i+r+1)*step+c]-src[base+Math.max(0,i-r)*step+c];}}}for(let i=3;i<dst.length;i+=4)dst[i]=255;}for(let k=0;k<3;k++){pass(a,b,true);pass(b,a,false);}softCtx.putImageData(im,0,0);}
 function rebuild(){
   g.setTransform(S,0,0,S,0,0);g.clearRect(0,0,W,H);
   if(mode==='desk')drawDesk();else drawInspect();
-  pixels=g.getImageData(0,0,W*S,H*S).data;
+  if(!flipping)pixels=g.getImageData(0,0,W*S,H*S).data;
   stillCtx.drawImage(sharp,0,0,W,H);blurStill();baseDirty=true;
   requestDraw();
 }
@@ -193,20 +194,19 @@ function shardPath(scale=1){ ctx.beginPath(); vertices.forEach(([x,y],i)=>{const
 function paintTurn(now){
  const f=flipping;if(!f)return null;
  const raw=Math.min(1,Math.max(0,(now-f.start)/f.duration));
- if(raw>=1){page=f.to;flipping=null;updateUI();rebuild();return null;}
- const t0=raw*raw*raw*(raw*(raw*6-15)+10),p=f.to>f.from?t0:1-t0;
+ if(raw>=1){page=f.to;flipping=null;turnCanvas.hidden=true;turnCtx.clearRect(TX,TY,TW,TH);updateUI();rebuild();return null;}
+ const t0=raw*raw*(3-2*raw),p=f.to>f.from?t0:1-t0;
  const entry=records[current].pages[Math.min(f.from,f.to)],box=leafBox(entry),width=box.w,front=leaf(entry,false),back=leaf(entry,true),c=turnCtx;
  const baseAngle=Math.PI*p,curve=Math.sin(baseAngle),hinge=box.right+(box.left+width-box.right)*p;
- c.setTransform(1,0,0,1,0,0);c.drawImage(still,0,0,W,H);
+ c.setTransform(1,0,0,1,-TX,-TY);c.clearRect(TX,TY,TW,TH);
  // The lifted page casts a soft shadow on the paper beneath it.
- c.save();c.globalAlpha=.20*curve;c.fillStyle='#160c07';c.shadowColor='#000';c.shadowBlur=30*curve+2;
- c.fillRect(Math.min(hinge,hinge+width*Math.cos(baseAngle)),PY+13,Math.max(4,Math.abs(width*Math.cos(baseAngle))),PH-10);c.restore();
- const strips=48;
- function point(u){const angle=baseAngle+.48*curve*Math.sin(u*Math.PI);const z=u*width*Math.sin(angle);return {x:hinge+u*width*Math.cos(angle),y:PY-z*.19,scale:1+z*.00024,z};}
+ c.save();c.globalAlpha=.16*curve;const shadowLeft=Math.min(hinge,hinge+width*Math.cos(baseAngle))-18,shadowWidth=Math.max(36,Math.abs(width*Math.cos(baseAngle))+36);const shade=c.createLinearGradient(shadowLeft,0,shadowLeft+shadowWidth,0);shade.addColorStop(0,'#160c0700');shade.addColorStop(.14,'#160c07');shade.addColorStop(.86,'#160c07');shade.addColorStop(1,'#160c0700');c.fillStyle=shade;c.fillRect(shadowLeft,PY+10,shadowWidth,PH-4);c.restore();
+ const strips=32;
+ function point(u){const angle=baseAngle+.28*curve*Math.sin(u*Math.PI);const z=u*width*Math.sin(angle);return {x:hinge+u*width*Math.cos(angle),y:PY-z*.12,scale:1+z*.00013,z};}
  const parts=[];for(let i=0;i<strips;i++){const a=point(i/strips),b=point((i+1)/strips);parts.push({i,a,b,z:(a.z+b.z)/2});}
  parts.sort((a,b)=>a.z-b.z);
  for(const {i,a,b} of parts){const dx=b.x-a.x;if(Math.abs(dx)<.1)continue;const face=dx>0?front:back,hh=PH*(a.scale+b.scale)/2,yy=(a.y+b.y)/2-(hh-PH)/2;
-  c.save();c.translate(a.x,yy);c.scale(dx<0?-1:1,1);const dw=Math.abs(dx)+.7,sw=face.width/strips;
+  c.save();c.translate(a.x,yy);c.scale(dx<0?-1:1,1);const dw=Math.abs(dx)+.45,sw=face.width/strips;
   c.drawImage(face,i*sw,0,sw,face.height,0,0,dw,hh);
   c.restore();
  }
@@ -218,15 +218,17 @@ function render(){
   // CSS blur on a separate background canvas works in Safari as well as Chromium.
   // The lens is a transparent foreground canvas; its live sample is never blurred.
   vctx.imageSmoothingEnabled=true;vctx.imageSmoothingQuality='high';
-  if(animated){if(!wasAnimated)vision.classList.add('turning');vctx.drawImage(animated,0,0,W,H);wasAnimated=true;}
-  else if(baseDirty||wasAnimated){vision.classList.remove('turning');vctx.drawImage(clearSight?still:soft,0,0,W,H);if(!clearSight){vctx.fillStyle='rgba(22,12,10,.10)';vctx.fillRect(0,0,W,H);}baseDirty=false;wasAnimated=false;}
+  turnCanvas.hidden=!animated;
+  if(baseDirty){vctx.drawImage(clearSight?still:soft,0,0,W,H);if(!clearSight){vctx.fillStyle='rgba(22,12,10,.10)';vctx.fillRect(0,0,W,H);}baseDirty=false;}
   if(lastLens){ctx.clearRect(lastLens.x-RX-30,lastLens.y-RY-30,RX*2+60,RY*2+60);lastLens=null;}ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
   if(flipping)requestDraw();
   if(clearSight)return;
   lastLens={...lens};
   ctx.save(); shardPath(); ctx.shadowColor='#060404cc'; ctx.shadowBlur=16; ctx.shadowOffsetY=5; ctx.fillStyle='#171113'; ctx.fill(); ctx.restore();
   const ox=animated?Math.max(0,Math.min(W-240,Math.floor(lens.x)-120)):0,oy=animated?Math.max(0,Math.min(H-160,Math.floor(lens.y)-80)):0;
-  const sample=animated?turnCtx.getImageData(ox,oy,240,160).data:pixels,ss=animated?1:S,sw=animated?240:W*S,maxx=sw-1,maxy=(animated?160:H*S)-1;
+  // Read just the magnified patch, with the moving sheet over the cached sharp spread.
+  if(animated){turnSampleCtx.drawImage(still,ox,oy,240,160,0,0,240,160);turnSampleCtx.drawImage(turnCanvas,TX-ox,TY-oy);}
+  const sample=animated?turnSampleCtx.getImageData(0,0,240,160).data:pixels,ss=animated?1:S,sw=animated?240:W*S,maxx=sw-1,maxy=(animated?160:H*S)-1;
   for(let i=0;i<dxs.length;i++){
     const px=Math.max(0,Math.min(maxx-1,(lens.x+dxs[i]-ox)*ss)), py=Math.max(0,Math.min(maxy-1,(lens.y+dys[i]-oy)*ss));
     const ix=px|0, iy=py|0, fx=px-ix, fy=py-iy, p=(iy*sw+ix)*4, q=p+4, z=p+sw*4, u=z+4, j=i*4;
@@ -240,11 +242,25 @@ function render(){
 }
 function requestDraw(){ if(!frame) frame=requestAnimationFrame(render); }
 
-function pick(x,y){let best=-1,dist=Infinity;records.forEach((r,i)=>{const a=r.slot;if(r.type==='visible')return;const rad=-a.a*Math.PI/180,dx=x-a.x,dy=y-a.y,xx=dx*Math.cos(rad)-dy*Math.sin(rad),yy=dx*Math.sin(rad)+dy*Math.cos(rad);const d=(xx/(a.w*.55))**2+(yy/(a.h*.48))**2;if(d<1.15&&d<dist){best=i;dist=d;}});return best;}
+function pick(x,y){let best=-1,dist=Infinity;records.forEach((r,i)=>{const a=r.slot;if(r.type==='visible')return;const rad=-a.a*Math.PI/180,dx=x-a.x,dy=y-a.y,xx=dx*Math.cos(rad)-dy*Math.sin(rad),yy=dx*Math.sin(rad)+dy*Math.cos(rad);const d=(xx/(a.w*.55))**2+(yy/(a.h*.42))**2;if(Math.abs(xx)<=a.w*.55&&Math.abs(yy)<=a.h*.42&&d<dist){best=i;dist=d;}});return best;}
 function selectedRecord(){ return selected>=0?records[selected]:null; }
-function actionConfig(rec){if(!rec||rec.type==='visible')return null;return {text:{folder:'Открыть папку с документами',hidden:'Осмотреть бланк',envelope:'Изучить конверт'}[rec.type]};}
+function actionConfig(rec){if(!rec||rec.type==='visible')return null;return {text:{folder:'Открыть папку',hidden:'Осмотреть бланк',envelope:'Изучить конверт'}[rec.type]};}
 function lensSource(x,y){const xx=x-lens.x,yy=y-lens.y,rad=(xx/RX)**2+(yy/RY)**2,k=.225+.13*rad;return [lens.x+xx*k+.013*yy,lens.y+yy*k-.012*xx];}
-function selectAtLens(){ if(mode!=='desk') return; const next=pick(lens.x,lens.y);if(next!==selected){selected=next;updateUI();} requestDraw(); }
+function positionAction(){
+ const wrap=$('actionWrap');if(!wrap.classList.contains('shown'))return;
+ const edge=W*.105,center=Math.max(edge+W*.025,Math.min(W-edge,lens.x));
+ const gap=clearSight?20:RY+14;
+ let top=lens.y-gap;const below=top<100;
+ if(below)top=Math.min(H-80,lens.y+gap);
+ wrap.style.left=(100*center/W)+'%';wrap.style.top=(100*top/H)+'%';wrap.classList.toggle('below',below);
+}
+function showAction(act,rec){const wrap=$('actionWrap'),btn=$('openFolder');
+ if(!act){wrap.classList.remove('shown');btn.disabled=true;wrap.setAttribute('aria-hidden','true');return;}
+ btn.disabled=false;btn.textContent=act.text;wrap.setAttribute('aria-hidden','false');
+ if(btn.dataset.type!==rec.type){btn.dataset.type=rec.type;$('actionArt').src=rec.type==='hidden'?'preview-hidden89.webp':'preview-'+rec.type+'85.webp';}
+ wrap.classList.add('shown');positionAction();
+}
+function selectAtLens(){ if(mode!=='desk') return; const next=pick(lens.x,lens.y);if(next!==selected){selected=next;updateUI();}else positionAction(); requestDraw(); }
 function move(x,y){ lens.x=Math.max(0,Math.min(W,x)); lens.y=Math.max(0,Math.min(H,y)); if(mode==='desk') selectAtLens(); else requestDraw(); }
 
 function updateUI(){
@@ -258,15 +274,14 @@ function updateUI(){
   $('pageLabel').textContent=many?`${page+1}/${records[current].pages.length}`:'';
   $('prevPage').disabled=!!flipping||!many||page===0; $('nextPage').disabled=!!flipping||!many||page>=records[current].pages.length-1;
   const act=!inspecting&&mode==='desk'?actionConfig(rec):null;
-  $('actionWrap').hidden=!act;
-  if(act){const btn=$('openFolder');btn.disabled=false;btn.textContent=act.text;if(btn.dataset.type!==rec.type){btn.dataset.type=rec.type;$('actionArt').src='preview-'+rec.type+'85.webp';}}
+  showAction(act,rec);
 
 }
 function openEntry(i=selected){ if(mode!=='desk'||i<0||records[i].type==='visible') return; leafCache.clear();deskLens={...lens};current=i; page=0; mode='inspect'; lens={x:records[i].type==='folder'?W*.70:W*.5,y:H*.38}; $('hint').hidden=true; updateUI(); rebuild(); }
 function toDesk(){ if(flipping)return;leafCache.clear();scene.style.visibility='visible';vision.style.visibility='visible';$('lighting').hidden=false; mode='desk'; current=-1; page=0;if(deskLens)lens={...deskLens}; selected=pick(lens.x,lens.y); updateUI(); rebuild(); }
-function turn(delta){if(flipping||mode!=='inspect')return;const rec=records[current];if(!rec||rec.type!=='folder')return;const n=page+delta;if(n<0||n>=rec.pages.length)return;flipping={from:page,to:n,start:Infinity,duration:matchMedia('(prefers-reduced-motion: reduce)').matches?1:1150};updateUI();rebuild();flipping.start=performance.now();requestDraw();}
+function turn(delta){if(flipping||mode!=='inspect')return;const rec=records[current];if(!rec||rec.type!=='folder')return;const n=page+delta;if(n<0||n>=rec.pages.length)return;flipping={from:page,to:n,start:Infinity,duration:matchMedia('(prefers-reduced-motion: reduce)').matches?1:760};updateUI();rebuild();flipping.start=performance.now();requestDraw();}
 function hint(s){ clearTimeout(toastTimer); $('hint').textContent=s; $('hint').hidden=false; toastTimer=setTimeout(()=>$('hint').hidden=true,5200); }
-function verify(){if(flipping)return; mode='verify';$('leave').hidden=true;$('actionWrap').hidden=true; $('clearSight').hidden=true; scene.style.visibility='hidden';vision.style.visibility='hidden';$('lighting').hidden=true; $('controls').hidden=true; $('hint').hidden=true; $('verifyPrompt').textContent='Вы покинули архив. Укажите номер кристалла владельца: '+target.name+'.'; $('verification').hidden=false; $('code').value=''; $('result').textContent=''; $('code').focus(); }
+function verify(){if(flipping)return; mode='verify';$('leave').hidden=true;showAction(null,null); $('clearSight').hidden=true; scene.style.visibility='hidden';vision.style.visibility='hidden';$('lighting').hidden=true; $('controls').hidden=true; $('hint').hidden=true; $('verifyPrompt').textContent='Вы покинули архив. Укажите номер кристалла владельца: '+target.name+'.'; $('verification').hidden=false; $('code').value=''; $('result').textContent=''; $('code').focus(); }
 function close(){ if(window.parent!==window) window.parent.postMessage('algar-archive-close-v1',location.origin); else location.href='../../index.html'; }
 function position(e){ const r=scene.getBoundingClientRect(); return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]; }
 function insideShard(x,y){ let px=(x-lens.x)/RX, py=(y-lens.y)/RY, hit=false; for(let i=0,j=vertices.length-1;i<vertices.length;j=i++){ const [a,b]=vertices[i], [c,d]=vertices[j]; if((b>py)!==(d>py)&&px<(c-a)*(py-b)/(d-b)+a) hit=!hit; } return hit; }
@@ -278,7 +293,7 @@ scene.addEventListener('pointerup',e=>{if(pointer!==e.pointerId)return;const [x,
 scene.addEventListener('pointercancel',()=>pointer=null); scene.addEventListener('lostpointercapture',()=>pointer=null);
 scene.addEventListener('keydown',e=>{ if(!ready||mode==='verify') return; const d=e.shiftKey?40:12, steps={ArrowLeft:[-d,0],ArrowRight:[d,0],ArrowUp:[0,-d],ArrowDown:[0,d]}; if(steps[e.key]){ e.preventDefault(); move(lens.x+steps[e.key][0],lens.y+steps[e.key][1]); } else if(e.key==='Enter'){ e.preventDefault(); const rec=selectedRecord(); if(mode==='desk'&&rec) openEntry(selected); } else if(e.key==='Escape'&&mode==='inspect') toDesk(); });
 
-$('clearSight').onclick=()=>{ if(!ready||mode==='verify') return; clearSight=!clearSight;baseDirty=true; $('archive').classList.toggle('clear-sight',clearSight); $('clearSight').setAttribute('aria-pressed',String(clearSight)); $('clearSight').textContent=clearSight?'Вернуть размытие':'Прозреть'; $('hint').hidden=true; requestDraw(); };
+$('clearSight').onclick=()=>{ if(!ready||mode==='verify') return; clearSight=!clearSight;baseDirty=true; $('archive').classList.toggle('clear-sight',clearSight); $('clearSight').setAttribute('aria-pressed',String(clearSight)); $('clearSight').textContent=clearSight?'Вернуть размытие':'Прозреть'; $('hint').hidden=true;positionAction();requestDraw(); };
 $('openFolder').onclick=()=>openEntry(); $('backDesk').onclick=toDesk; $('prevPage').onclick=()=>turn(-1); $('nextPage').onclick=()=>turn(1); $('leave').onclick=verify; $('exit').onclick=close; $('finish').onclick=close; $('restart').onclick=newRound; $('returnDesk').onclick=()=>{ $('verification').hidden=true; $('controls').hidden=false; toDesk(); };
 $('help').onclick=()=>hint('Осматривайте архив через осколок. Коснитесь имени внутри стекла, чтобы открыть предмет. Папки открываются кнопкой «Открыть папку с документами», торчащие бланки — кнопкой «Осмотреть бланк», конверты — кнопкой «Изучить конверт». Полностью видимые бланки читаются прямо на столе. В папке лежат четыре документа одного человека. Запомните четыре цифры номера РК.');
 $('code').addEventListener('input',()=>{ $('code').value=$('code').value.replace(/\D/g,'').slice(0,4); });

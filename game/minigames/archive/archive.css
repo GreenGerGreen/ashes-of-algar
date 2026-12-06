@@ -49,3 +49,20 @@
 .lamp-glow,.candle-glow,.candle-flame{will-change:opacity,transform;}
 .candle-flame,#archive:not(.clear-sight) .candle-flame{filter:none;}
 #scene{touch-action:none;}
+
+/* v0.89 — compact lens-relative interaction, clean paper miniature, isolated turn layer. */
+#archive:not(.clear-sight) #lighting{filter:blur(.48cqw);}
+#archive:not(.clear-sight) .candle-flame{filter:blur(.22cqw);}
+#turnLayer{position:absolute;left:15.412621%;top:4.849138%;width:69.174757%;height:86.206897%;pointer-events:none;}
+#archive:not(.clear-sight) #turnLayer{filter:blur(.53cqw) brightness(.90);}
+#archive.clear-sight #turnLayer{filter:none;}
+.top .task{flex:0 1 28.5cqw;max-width:28.5cqw;min-width:0;gap:.22cqw;padding:.45cqw .8cqw;}
+.top .task span{font-size:1.10cqw;line-height:1.23;overflow-wrap:normal;}
+#actionWrap{position:absolute;top:50%;left:50%;margin:0;min-height:0;width:17.2cqw;transform:translate(-50%,-100%);opacity:0;visibility:hidden;transition:opacity 115ms ease,visibility 0s linear 115ms;z-index:4;}
+#actionWrap.shown{opacity:1;visibility:visible;transition:opacity 115ms ease,visibility 0s;}
+#actionWrap.below{transform:translate(-50%,0);}
+#actionWrap #openFolder{width:100%;min-width:0;height:3.3cqw;padding:.35cqw .7cqw;font-size:1.17cqw;pointer-events:none;}
+#actionWrap.shown #openFolder{pointer-events:auto;}
+#actionWrap #actionArt,#actionWrap:has(#openFolder[data-type="envelope"]) #actionArt{left:-3.2cqw;bottom:0;width:3.85cqw;height:4.15cqw;object-fit:contain;object-position:center bottom;}
+#actionWrap:has(#openFolder[data-type="hidden"]) #actionArt{width:3.25cqw;height:4.15cqw;left:-2.7cqw;transform:rotate(-8deg);}
+@media(prefers-reduced-motion:reduce){#actionWrap{transition:none!important}}
