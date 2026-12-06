@@ -24,12 +24,12 @@
 }
 #docNumber, #progress, .doc-num, .paper-id, .record span:nth-child(2),
 .result-number, .summary-row strong, .field strong, #paperFields .field strong {
-  font-family: var(--digits-font);
+  font-family:var(--algar-text-font);
   font-variant-numeric: lining-nums tabular-nums;
   letter-spacing:.02em;
 }
 .record-head span:nth-child(2), #paperId {
-  font-family: var(--digits-font);
+  font-family:var(--algar-text-font);
   font-variant-numeric: lining-nums tabular-nums;
 }
 

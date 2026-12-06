@@ -1,112 +1,20 @@
 (()=>{
-  function enhanceSwitch(){
-    const btn=document.getElementById('p-switch');
-    if(!btn || btn.dataset.swipeEnhanced==='1') return;
-    btn.dataset.swipeEnhanced='1';
-    btn.innerHTML=''
-      +'<span class="switch-swipe-shell" aria-hidden="true">'
-      +  '<span class="switch-rail switch-rail-left"></span>'
-      +  '<span class="switch-arrow-stack">'
-      +    '<svg class="switch-chevron" viewBox="0 0 24 16" focusable="false" aria-hidden="true"><path d="M4 12 12 4l8 8"/></svg>'
-      +    '<svg class="switch-chevron" viewBox="0 0 24 16" focusable="false" aria-hidden="true"><path d="M4 12 12 4l8 8"/></svg>'
-      +    '<svg class="switch-chevron" viewBox="0 0 24 16" focusable="false" aria-hidden="true"><path d="M4 12 12 4l8 8"/></svg>'
-      +  '</span>'
-      +  '<span class="switch-rail switch-rail-right"></span>'
-      +'</span>';
-
-    const thresholdPx=34;
-    const minDominance=1.18;
-    let pointer=null;
-    let allowClick=false;
-
-    function syncDirection(){
-      const pressed=btn.getAttribute('aria-pressed')==='true';
-      const dir=pressed?'down':'up';
-      btn.dataset.swipeDirection=dir;
-      if(!pointer) btn.classList.remove('is-swipe-armed','swipe-ready');
-    }
-
-    function clearState(){
-      pointer=null;
-      btn.classList.remove('is-swipe-armed','swipe-ready');
-      btn.style.removeProperty('--swipe-dy');
-      try{ if(btn.hasPointerCapture?.(pointer?.id)) btn.releasePointerCapture(pointer.id); }catch(_){ }
-    }
-
-    function evaluateGesture(dx,dy){
-      const dir=btn.dataset.swipeDirection||'up';
-      const absX=Math.abs(dx), absY=Math.abs(dy);
-      if(absY < thresholdPx || absY < absX*minDominance) return false;
-      return dir==='up' ? dy <= -thresholdPx : dy >= thresholdPx;
-    }
-
-    btn.addEventListener('click',e=>{
-      if(allowClick){ allowClick=false; return; }
-      e.preventDefault();
-      e.stopImmediatePropagation();
-    },true);
-
-    btn.addEventListener('keydown',e=>{
-      if(e.key!=='Enter' && e.key!==' ') return;
-      e.preventDefault();
-      allowClick=true;
-      btn.classList.add('swipe-fired');
-      setTimeout(()=>btn.classList.remove('swipe-fired'),380);
-      btn.click();
-    });
-
-    btn.addEventListener('pointerdown',e=>{
-      if(btn.hidden || e.button>0) return;
-      pointer={id:e.pointerId,startX:e.clientX,startY:e.clientY,lastX:e.clientX,lastY:e.clientY};
-      btn.classList.add('is-swipe-armed');
-      try{ btn.setPointerCapture?.(e.pointerId); }catch(_){ }
-      e.preventDefault();
-    });
-
-    btn.addEventListener('pointermove',e=>{
-      if(!pointer || e.pointerId!==pointer.id) return;
-      pointer.lastX=e.clientX;
-      pointer.lastY=e.clientY;
-      const dx=e.clientX-pointer.startX;
-      const dy=e.clientY-pointer.startY;
-      btn.style.setProperty('--swipe-dy', String(dy));
-      btn.classList.toggle('swipe-ready', evaluateGesture(dx,dy));
-      e.preventDefault();
-    });
-
-    function endPointer(e){
-      if(!pointer || e.pointerId!==pointer.id) return;
-      const dx=(e.clientX||pointer.lastX)-pointer.startX;
-      const dy=(e.clientY||pointer.lastY)-pointer.startY;
-      const ok=e.type==='pointerup' && evaluateGesture(dx,dy);
-      const releaseId=pointer.id;
-      pointer=null;
-      btn.classList.remove('is-swipe-armed','swipe-ready');
-      btn.style.removeProperty('--swipe-dy');
-      try{ btn.releasePointerCapture?.(releaseId); }catch(_){ }
-      if(ok){
-        allowClick=true;
-        btn.classList.add('swipe-fired');
-        setTimeout(()=>btn.classList.remove('swipe-fired'),420);
-        btn.click();
-      }
-      e.preventDefault();
-    }
-
-    btn.addEventListener('pointerup',endPointer);
-    btn.addEventListener('pointercancel',endPointer);
-    btn.addEventListener('lostpointercapture',()=>{
-      if(pointer){
-        pointer=null;
-        btn.classList.remove('is-swipe-armed','swipe-ready');
-        btn.style.removeProperty('--swipe-dy');
-      }
-    });
-
-    new MutationObserver(syncDirection).observe(btn,{attributes:true,attributeFilter:['aria-pressed','hidden']});
-    syncDirection();
-  }
-
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',enhanceSwitch,{once:true});
-  else enhanceSwitch();
+ 'use strict';
+ const btn=document.getElementById('p-switch');if(!btn)return;
+ const glyph=(dir)=>`<g class="chevron-${dir}" ${dir==='down'?'transform="translate(0 16) scale(1 -1)"':''}><path class="chevron-outline" d="M1 12 12 1 23 12 21 15 12 7 3 15Z"/><path class="chevron-gold" d="M2.4 12 12 2.4 21.6 12 20.7 13.2 12 5.4 3.3 13.2Z"/><path class="chevron-highlight" d="M4 10.9 12 2.4 20 10.9 12 4.2Z"/></g>`;
+ const chevron=`<svg class="switch-chevron" viewBox="0 0 24 16" focusable="false" aria-hidden="true">${glyph('up')}${glyph('down')}</svg>`;
+ btn.innerHTML=`<span class="switch-swipe-shell" aria-hidden="true"><span class="switch-rail switch-rail-left"></span><span class="switch-arrow-stack">${chevron.repeat(3)}</span><span class="switch-rail switch-rail-right"></span></span>`;
+ const stack=btn.querySelector('.switch-arrow-stack');let timer=0,pointer=null,allowClick=false;
+ const direction=()=>btn.getAttribute('aria-pressed')==='true'?'down':'up';
+ function syncDirection(){const dir=direction();clearTimeout(timer);if(btn.hidden||btn.dataset.swipeDirection===dir){btn.dataset.swipeDirection=dir;stack.classList.remove('is-fading');return;}stack.classList.add('is-fading');timer=setTimeout(()=>{btn.dataset.swipeDirection=direction();stack.classList.remove('is-fading');},110);}
+ const threshold=()=>Math.min(34,Math.max(14,btn.getBoundingClientRect().height*.30));
+ function valid(dx,dy,dir){return Math.abs(dy)>=threshold()&&Math.abs(dy)>=Math.abs(dx)*1.18&&(dir==='up'?dy<0:dy>0);}
+ function activate(){if(btn.hidden)return;allowClick=true;try{btn.click();}finally{allowClick=false;}}
+ btn.addEventListener('click',e=>{if(allowClick)return;e.preventDefault();e.stopImmediatePropagation();},true);
+ btn.addEventListener('keydown',e=>{if(!['Enter',' '].includes(e.key)||e.repeat)return;e.preventDefault();e.stopPropagation();activate();});
+ btn.addEventListener('pointerdown',e=>{if(btn.hidden||e.button>0||pointer)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY,dir:direction()};btn.classList.add('is-swipe-armed');try{btn.setPointerCapture(e.pointerId)}catch{}e.preventDefault();});
+ btn.addEventListener('pointermove',e=>{if(!pointer||e.pointerId!==pointer.id)return;btn.classList.toggle('swipe-ready',valid(e.clientX-pointer.x,e.clientY-pointer.y,pointer.dir));e.preventDefault();});
+ function end(e){if(!pointer||e.pointerId!==pointer.id)return;const p=pointer;pointer=null;btn.classList.remove('is-swipe-armed','swipe-ready');try{btn.releasePointerCapture(p.id)}catch{}if(e.type==='pointerup'&&p.dir===direction()&&valid(e.clientX-p.x,e.clientY-p.y,p.dir))activate();e.preventDefault();}
+ btn.addEventListener('pointerup',end);btn.addEventListener('pointercancel',end);btn.addEventListener('lostpointercapture',()=>{pointer=null;btn.classList.remove('is-swipe-armed','swipe-ready');});
+ new MutationObserver(syncDirection).observe(btn,{attributes:true,attributeFilter:['aria-pressed','hidden']});syncDirection();
 })();

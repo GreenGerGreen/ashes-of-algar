@@ -1,140 +1,37 @@
-/* v1.17 — swipe-driven light control for the interrogation switch. */
-#p-switch{
-  width:min(8.2cqw,78px);
-  height:min(15.6cqw,148px);
-  padding:0;
-  border:0;
-  background:transparent;
-  overflow:visible;
-  touch-action:none;
-  isolation:isolate;
-  display:grid;
-  place-items:center;
-  user-select:none;
-  -webkit-user-select:none;
-}
-#p-switch[hidden]{display:none !important;}
-#p-switch .switch-ring,
-#p-switch .switch-icon{display:none !important;}
-#p-switch .switch-swipe-shell{
-  position:relative;
-  width:100%;
-  height:100%;
-  display:block;
-  border-radius:999px;
-  pointer-events:none;
-}
-#p-switch .switch-swipe-shell::before{
-  content:'';
-  position:absolute;
-  inset:5% 12%;
-  border-radius:999px;
-  background:linear-gradient(180deg,rgba(35,24,18,.16),rgba(10,7,7,.02) 16%,rgba(8,5,5,.02) 84%,rgba(35,24,18,.16));
-  opacity:.58;
-}
-#p-switch .switch-rail{
-  position:absolute;
-  top:11%;
-  bottom:11%;
-  width:min(.82cqw,9px);
-  border-radius:999px;
-  background:linear-gradient(180deg,rgba(252,223,170,0) 0%,rgba(252,223,170,.82) 17%,rgba(255,235,198,.96) 50%,rgba(252,223,170,.82) 83%,rgba(252,223,170,0) 100%);
-  box-shadow:0 0 0 1px rgba(255,235,198,.12),0 0 12px rgba(247,195,108,.18);
-}
-#p-switch .switch-rail::before{
-  content:'';
-  position:absolute;
-  top:-10%;
-  bottom:-10%;
-  width:210%;
-  filter:blur(12px);
-  opacity:.78;
-}
-#p-switch .switch-rail-left{left:26%;}
-#p-switch .switch-rail-left::before{
-  right:36%;
-  background:linear-gradient(90deg,rgba(248,204,120,.45) 0%,rgba(248,204,120,.22) 52%,rgba(248,204,120,0) 100%);
-}
-#p-switch .switch-rail-right{right:26%;}
-#p-switch .switch-rail-right::before{
-  left:36%;
-  background:linear-gradient(90deg,rgba(248,204,120,0) 0%,rgba(248,204,120,.22) 48%,rgba(248,204,120,.45) 100%);
-}
-#p-switch .switch-arrow-stack{
-  position:absolute;
-  inset:15% 31%;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  gap:min(.95cqw,9px);
-}
-#p-switch .switch-chevron{
-  width:min(2.2cqw,22px);
-  height:min(1.55cqw,16px);
-  display:block;
-  stroke:#f3c884;
-  stroke-width:2.8;
-  stroke-linecap:round;
-  stroke-linejoin:round;
-  fill:none;
-  filter:drop-shadow(0 0 3px rgba(247,197,111,.45));
-  opacity:.78;
-  transform-origin:center;
-}
-#p-switch[data-swipe-direction="up"] .switch-chevron{
-  animation:switch-chevron-up 1.35s ease-in-out infinite;
-}
-#p-switch[data-swipe-direction="down"] .switch-chevron{
-  transform:rotate(180deg);
-  animation:switch-chevron-down 1.35s ease-in-out infinite;
-}
-#p-switch .switch-chevron:nth-child(2){animation-delay:.14s;}
-#p-switch .switch-chevron:nth-child(3){animation-delay:.28s;}
-#p-switch:not(.is-swipe-armed) .switch-rail,
-#p-switch:not(.is-swipe-armed) .switch-chevron{transition:filter .18s ease,opacity .18s ease,transform .18s ease;}
-#p-switch.is-swipe-armed .switch-rail{
-  filter:brightness(1.12);
-}
-#p-switch.is-swipe-armed .switch-chevron{
-  opacity:.96;
-  filter:drop-shadow(0 0 5px rgba(255,214,135,.66));
-}
-#p-switch.swipe-ready .switch-rail,
-#p-switch.swipe-ready .switch-chevron,
-#p-switch.swipe-fired .switch-rail,
-#p-switch.swipe-fired .switch-chevron{
-  filter:brightness(1.2);
-}
-#p-switch.swipe-fired .switch-swipe-shell::after{
-  content:'';
-  position:absolute;
-  left:16%;
-  right:16%;
-  top:44%;
-  height:12%;
-  border-radius:999px;
-  background:radial-gradient(circle,rgba(255,231,188,.92) 0%,rgba(245,190,106,.8) 34%,rgba(245,190,106,.22) 62%,rgba(245,190,106,0) 100%);
-  filter:blur(6px);
-  animation:switch-flash .42s ease-out both;
-}
-#p-switch:focus-visible{outline:none;}
-#p-switch:focus-visible .switch-swipe-shell{
-  filter:drop-shadow(0 0 8px rgba(247,197,111,.32));
-}
-
-@keyframes switch-chevron-up{
-  0%,100%{opacity:.34;transform:translateY(6px) scale(.94);}
-  45%{opacity:1;transform:translateY(-3px) scale(1.02);}
-  70%{opacity:.78;transform:translateY(-1px) scale(1);}
-}
-@keyframes switch-chevron-down{
-  0%,100%{opacity:.34;transform:rotate(180deg) translateY(6px) scale(.94);}
-  45%{opacity:1;transform:rotate(180deg) translateY(-3px) scale(1.02);}
-  70%{opacity:.78;transform:rotate(180deg) translateY(-1px) scale(1);}
-}
-@keyframes switch-flash{
-  0%{opacity:0;transform:scaleX(.4) scaleY(.65);}
-  25%{opacity:.95;transform:scaleX(1.25) scaleY(1);}
-  100%{opacity:0;transform:scaleX(1.85) scaleY(1.28);}
-}
+/* v1.18: a fine, open pair of light rails. No enclosing circle or fill. */
+#p-switch {width:6.1cqw;height:11.4cqw;padding:0;border:0;background:transparent;overflow:visible;touch-action:none;isolation:isolate;display:grid;place-items:center;user-select:none;-webkit-user-select:none;}
+#p-switch[hidden]{display:none!important}
+#p-switch .switch-ring,#p-switch .switch-icon{display:none!important}
+#p-switch .switch-swipe-shell{position:relative;width:100%;height:100%;display:block;pointer-events:none;}
+#p-switch .switch-rail{position:absolute;top:10%;bottom:10%;width:clamp(1px,.105cqw,1.5px);background:none;}
+#p-switch .switch-rail::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 0%,#edc68d 20%,#fff0c9 50%,#edc68d 80%,transparent 100%);clip-path:polygon(50% 0,100% 20%,100% 80%,50% 100%,0 80%,0 20%);}
+#p-switch .switch-rail-left{left:25%}
+#p-switch .switch-rail-right{right:25%}
+#p-switch .switch-rail::before{content:'';position:absolute;top:0;bottom:0;width:1.05cqw;pointer-events:none;mask-image:linear-gradient(180deg,transparent,#000 22%,#000 78%,transparent);-webkit-mask-image:linear-gradient(180deg,transparent,#000 22%,#000 78%,transparent);}
+#p-switch .switch-rail-left::before{right:100%;background:linear-gradient(90deg,transparent,#dca15e12 45%,#f2c48466 100%);}
+#p-switch .switch-rail-right::before{left:100%;background:linear-gradient(270deg,transparent,#dca15e12 45%,#f2c48466 100%);}
+#p-switch .switch-arrow-stack{position:absolute;inset:15% 29%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.45cqw;opacity:1;transition:opacity .16s ease-out;}
+#p-switch .switch-arrow-stack.is-fading{opacity:0;transition-duration:.10s;}
+#p-switch svg.switch-chevron{display:block;width:1.8cqw;height:1.2cqw;flex:none;transform:none!important;fill:none;stroke:none;filter:none;opacity:.8;overflow:visible;}
+#p-switch .switch-chevron .chevron-outline{fill:#4a2d1f;stroke:#ad7848;stroke-width:.7;stroke-linejoin:round;}
+#p-switch .switch-chevron .chevron-gold{fill:#f4d09a;stroke:none;}
+#p-switch .switch-chevron .chevron-highlight{fill:#fff0c6;stroke:none;opacity:.82;}
+#p-switch[data-swipe-direction="up"] .chevron-down,#p-switch[data-swipe-direction="down"] .chevron-up{display:none;}
+#stage:not(.still) #p-switch .switch-chevron{animation:algar-swipe-wave 1.25s ease-in-out infinite;}
+#stage:not(.still) #p-switch[data-swipe-direction="up"] .switch-chevron:nth-child(1),#stage:not(.still) #p-switch[data-swipe-direction="down"] .switch-chevron:nth-child(3){animation-delay:.28s;}
+#stage:not(.still) #p-switch .switch-chevron:nth-child(2){animation-delay:.14s;}
+#stage:not(.still) #p-switch[data-swipe-direction="up"] .switch-chevron:nth-child(3),#stage:not(.still) #p-switch[data-swipe-direction="down"] .switch-chevron:nth-child(1){animation-delay:0s;}
+@keyframes algar-swipe-wave{0%,100%{opacity:.34;filter:drop-shadow(0 0 .1cqw #e3b46b33)}42%{opacity:1;filter:drop-shadow(0 0 .25cqw #f7d399b3)}70%{opacity:.72;filter:drop-shadow(0 0 .14cqw #e3b46b66)}}
+#p-switch.swipe-ready .switch-arrow-stack{filter:brightness(1.25)}
+#p-switch:focus-visible{outline:1px solid #d6ad75;outline-offset:3px;}
+@media(prefers-reduced-motion:reduce){#stage:not(.still) #p-switch .switch-chevron{animation:none;}#p-switch .switch-arrow-stack{transition:none;}}
+/* Same diamond and hand glyph as the other visible interaction points. */
+#p-chair.p-look{display:flex;width:4.9cqw;height:4.9cqw;padding:.35cqw;}
+#p-chair[hidden],#p-chair .chair-tag{display:none!important;}
+#p-chair .look-mark{width:4.2cqw;height:4.2cqw;}
+#p-chair svg{width:72%;height:72%;stroke-width:1.65;}
+#stage:not(.still) #p-chair:not([hidden]) .look-diamond::after{animation:algar-chair-echo 2.4s ease-in-out infinite!important;}
+@keyframes algar-chair-echo{0%,100%{transform:scale(1.04);opacity:.85}50%{transform:scale(1.32);opacity:.32}}
+@media(prefers-reduced-motion:reduce){#stage:not(.still) #p-chair:not([hidden]) .look-diamond::after{animation:none!important;}}
+/* The note remains a usable (unlit) hotspot after being put back. */
+.p-look[data-look="note"].note-read .note-outer-ring{display:none!important;animation:none!important;box-shadow:none!important;}
