@@ -283,7 +283,7 @@ function turn(delta){if(flipping||mode!=='inspect')return;const rec=records[curr
 function hint(s){ clearTimeout(toastTimer); $('hint').textContent=s; $('hint').hidden=false; toastTimer=setTimeout(()=>$('hint').hidden=true,5200); }
 
 // Registry polish.js particle renderer, adapted to the verdict banner.
-let verdictTimer=0, verdictRAF=0;
+let verdictRAF=0;
 const verdictMotion=matchMedia('(prefers-reduced-motion: reduce)');
 function stopVerdictFX(){if(verdictRAF)cancelAnimationFrame(verdictRAF);verdictRAF=0;for(const id of ['verdictBack','verdictFront']){const c=$(id);if(c)c.getContext('2d').clearRect(0,0,c.width,c.height);}}
 function startVerdictFX(ok){
@@ -329,10 +329,10 @@ function startVerdictFX(ok){
  verdictRAF=requestAnimationFrame(draw);
 }
 
-function resetVerification(){ stopVerdictFX(); clearTimeout(verdictTimer); verdictTimer=0; $('result').textContent=''; $('result').className=''; $('result').hidden=true; $('finalState').hidden=true; $('resultBanner').dataset.state=''; $('resultBannerMain').textContent=''; $('resultBannerSub').textContent=''; $('codeForm').hidden=false; $('returnDesk').hidden=false; $('submitCode').textContent='Подтвердить'; }
-function showVerdict(ok){ clearTimeout(verdictTimer); $('codeForm').hidden=true; $('returnDesk').hidden=true; $('finalState').hidden=false; $('resultBanner').dataset.state=ok?'success':'error'; $('resultBannerMain').textContent=ok?'УСПЕХ':'ПОРАЖЕНИЕ'; $('resultBannerSub').textContent=ok?'Код документа принят':'Номер не совпал'; $('submitCode').textContent=ok?'Код документа принят':'Номер не совпал'; startVerdictFX(ok); verdictTimer=setTimeout(()=>{ stopVerdictFX(); if(ok) close(); else { resetVerification(); $('code').value=''; $('code').focus(); } }, ok?1800:1700); }
+function resetVerification(){ stopVerdictFX(); $('verification').classList.remove('verdict-visible'); $('result').textContent=''; $('result').className=''; $('result').hidden=true; $('finalState').hidden=true; $('resultBanner').dataset.state=''; $('resultBannerMain').textContent=''; $('resultBannerSub').textContent=''; $('codeForm').hidden=false; $('returnDesk').hidden=false; $('submitCode').textContent='Подтвердить'; }
+function showVerdict(ok){ $('codeForm').hidden=true; $('returnDesk').hidden=true; $('finalState').hidden=false; $('resultBanner').dataset.state=ok?'success':'error'; $('resultBannerMain').textContent=ok?'УСПЕХ':'НЕ ВЕРНО'; $('resultBannerSub').textContent=ok?'Код документа принят':'Номер не совпал'; $('submitCode').textContent=ok?'Код документа принят':'Номер не совпал'; $('verification').classList.add('verdict-visible'); $('verification').focus({preventScroll:true}); startVerdictFX(ok); }
 function verify(){if(flipping)return; mode='verify';$('leave').hidden=true;showAction(null,null); $('clearSight').hidden=true; scene.style.visibility='hidden';vision.style.visibility='hidden';$('lighting').hidden=true; $('controls').hidden=true; $('hint').hidden=true; $('verifyPrompt').textContent='Вы покинули архив. Укажите номер кристалла владельца: '+target.name+'.'; $('verification').hidden=false; $('code').value=''; resetVerification(); $('code').focus(); }
-function close(){ clearTimeout(verdictTimer); stopVerdictFX(); if(window.parent!==window) window.parent.postMessage('algar-archive-close-v1',location.origin); else location.href='../../index.html'; }
+function close(){ stopVerdictFX(); if(window.parent!==window) window.parent.postMessage('algar-archive-close-v1',location.origin); else location.href='../../index.html'; }
 function position(e){ const r=scene.getBoundingClientRect(); return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]; }
 function insideShard(x,y){ let px=(x-lens.x)/RX, py=(y-lens.y)/RY, hit=false; for(let i=0,j=vertices.length-1;i<vertices.length;j=i++){ const [a,b]=vertices[i], [c,d]=vertices[j]; if((b>py)!==(d>py)&&px<(c-a)*(py-b)/(d-b)+a) hit=!hit; } return hit; }
 
@@ -347,6 +347,13 @@ $('clearSight').onclick=()=>{ if(!ready||mode==='verify') return; clearSight=!cl
 $('openFolder').onclick=()=>openEntry(); $('backDesk').onclick=toDesk; $('prevPage').onclick=()=>turn(-1); $('nextPage').onclick=()=>turn(1); $('leave').onclick=verify; $('exit').onclick=close; $('finish').onclick=close; $('restart').onclick=newRound; $('returnDesk').onclick=()=>{ $('verification').hidden=true; $('controls').hidden=false; resetVerification(); toDesk(); };
 $('help').onclick=()=>hint('Осматривайте архив через осколок. Коснитесь имени внутри стекла, чтобы открыть предмет. Папки открываются кнопкой «Открыть папку с документами», торчащие бланки — кнопкой «Осмотреть бланк», конверты — кнопкой «Изучить конверт». Полностью видимые бланки читаются прямо на столе. В папке лежат четыре документа одного человека. Запомните четыре цифры номера РК.');
 $('code').addEventListener('input',()=>{ $('code').value=$('code').value.replace(/\D/g,'').slice(0,4); });
+function dismissVerdict(){if(mode!=='verify'||$('finalState').hidden)return;const ok=$('resultBanner').dataset.state==='success';if(ok){close();}else{resetVerification();$('code').value='';$('code').focus();}}
+$('verification').addEventListener('click',()=>{if(!$('finalState').hidden)dismissVerdict();});
+$('verification').addEventListener('keydown',e=>{if(!$('finalState').hidden&&['Enter',' ','Escape'].includes(e.key)){e.preventDefault();if(!e.repeat)dismissVerdict();}});
+function syncVerdictFX(){if($('finalState').hidden||document.hidden||verdictMotion.matches){stopVerdictFX();return;}startVerdictFX($('resultBanner').dataset.state==='success');}
+document.addEventListener('visibilitychange',syncVerdictFX);
+if(verdictMotion.addEventListener)verdictMotion.addEventListener('change',syncVerdictFX);
+window.addEventListener('resize',()=>{if(!$('finalState').hidden&&!document.hidden)syncVerdictFX();});
 $('codeForm').onsubmit=e=>{ e.preventDefault(); if(completed||mode!=='verify') return; if($('code').value===target.id){ completed=true; showVerdict(true); } else { showVerdict(false); } };
 
 (async()=>{ try{
