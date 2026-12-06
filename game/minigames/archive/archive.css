@@ -14,3 +14,14 @@
 #actionWrap #actionArt{position:absolute;left:-4.7cqw;bottom:-.2cqw;width:5.7cqw;height:6.6cqw;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 .15cqw .22cqw #000c);pointer-events:none;z-index:0}
 #actionWrap #openFolder{position:relative;z-index:1;pointer-events:auto;margin:0;width:24cqw;min-width:24cqw;padding:.5cqw 1.4cqw}
 #actionWrap:has(#openFolder[data-type="envelope"]) #actionArt{width:6.1cqw;height:5.4cqw;left:-5.05cqw;bottom:.15cqw}
+
+/* v0.86: contextual action in the upper left; folder operations centred below. */
+#actionWrap{position:absolute;top:11.2%;left:2%;margin:0 0 0 4.7cqw;z-index:4;min-height:4.15cqw;}
+#actionWrap #openFolder,.top #leave{background:transparent url('action83.svg') center/100% 100% no-repeat!important;border:0!important;box-shadow:none!important;border-radius:0!important;clip-path:polygon(5% 0,95% 0,100% 24%,100% 76%,95% 100%,5% 100%,0 76%,0 24%);}
+#actionWrap #openFolder{height:4.15cqw;font-size:1.28cqw;}
+.top #leave{width:17.2cqw;min-width:17.2cqw;height:3.2cqw;margin:0;padding:0 .8cqw;font-size:1.20cqw;white-space:nowrap;}
+.top .task{max-width:49%;min-width:0;}
+#controls{justify-content:center;bottom:2.1%;gap:.65cqw;}
+#controls #prevPage,#controls #nextPage{font-size:1.23cqw;min-width:0;height:3.5cqw;padding:0 1.5cqw;}
+#controls #backDesk{height:3.5cqw;font-size:1.23cqw;}
+#controls #pageLabel{font-size:1.36cqw;min-width:3.1cqw;text-align:center;padding:.5cqw .65cqw;}
