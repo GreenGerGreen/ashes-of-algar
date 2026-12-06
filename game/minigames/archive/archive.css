@@ -130,3 +130,71 @@
 .help-card p{font-size:1.4cqw;line-height:1.48;margin:0 0 1.1cqw;text-align:left;color:#e3c9a5;}
 .help-card .help-goal{margin:1.2cqw 0 0;padding-top:1.15cqw;border-top:1px solid #8e6c46;color:#f1d6a5;}
 #archive #helpClose{position:absolute;right:.85cqw;top:.85cqw;width:2.5cqw;height:2.5cqw;min-height:0;padding:0;border:1px solid #ad8658;border-radius:50%;background:radial-gradient(ellipse,#443126,#191211);font-size:2cqw;line-height:1;color:#ebd1a9;}
+
+
+/* v0.99: sharper registry-like vector buttons, centered item miniatures, refined code panel. */
+#archive #controls button,
+#archive #actionWrap #openFolder,
+#archive .top #deskActions button,
+#archive #verification button{
+  position:relative;
+  overflow:hidden;
+  background:linear-gradient(180deg,#3b2a1f 0%,#241813 52%,#2d1d16 100%)!important;
+  border:1px solid #b78d5a!important;
+  border-radius:0!important;
+  clip-path:polygon(4.5% 0,95.5% 0,100% 24%,100% 76%,95.5% 100%,4.5% 100%,0 76%,0 24%);
+  box-shadow:inset 0 0 0 1px rgba(244,221,177,.22),inset 0 .08cqw 0 rgba(255,238,207,.30),0 .18cqw .48cqw rgba(0,0,0,.44)!important;
+  text-shadow:0 .12cqw .22cqw #000;
+  background-image:linear-gradient(180deg,#3b2a1f 0%,#241813 52%,#2d1d16 100%)!important;
+}
+#archive #controls button::before,
+#archive #actionWrap #openFolder::before,
+#archive .top #deskActions button::before,
+#archive #verification button::before{
+  content:"";
+  position:absolute;
+  inset:.12cqw .48cqw;
+  border-top:1px solid rgba(241,214,167,.36);
+  border-bottom:1px solid rgba(111,71,41,.76);
+  opacity:.8;
+  pointer-events:none;
+}
+#archive .top #deskActions #exit{color:#dbc3a0;opacity:.68;}
+#archive .top #deskActions #deskMenu,
+#archive .top #deskActions #leave{width:10.9cqw;}
+#archive #verification #submitCode,
+#archive #verification #returnDesk,
+#archive #verification #abandonTask{
+  height:3.9cqw;
+  min-height:3.9cqw;
+  font-size:1.25cqw;
+  letter-spacing:.01em;
+}
+#archive #verification #submitCode{color:#efd6b2;}
+#archive #verification #abandonTask{
+  background:linear-gradient(180deg,#412220 0%,#271314 54%,#351818 100%)!important;
+  border-color:#9e5952!important;
+  color:#ffd1ca;
+}
+#archive #verification #abandonTask::before{border-top-color:rgba(255,205,198,.28);border-bottom-color:rgba(92,36,35,.78);}
+#archive #verification .verify-actions{width:min(74%,29.5cqw);gap:1cqw;margin-top:1.15cqw;}
+#archive .verify-card{width:44.5%;padding:2.5cqw 2.7cqw 2.35cqw;}
+#archive #returnDesk .back-arrow{width:2.15cqw;height:1.75cqw;color:#d7b07c;filter:drop-shadow(0 .08cqw .12cqw #000);}
+#archive #returnDesk{gap:.8cqw;}
+#archive #actionWrap{width:18.8cqw;min-height:5.8cqw;}
+#archive #actionWrap #actionArt,
+#archive #actionWrap:has(#openFolder[data-type="envelope"]) #actionArt{
+  left:50%;
+  bottom:1.35cqw;
+  width:5.95cqw;
+  height:5.4cqw;
+  transform:translateX(-50%);
+  object-fit:contain;
+  object-position:center bottom;
+  filter:drop-shadow(0 .12cqw .22cqw rgba(0,0,0,.8));
+}
+#archive #actionWrap:has(#openFolder[data-type="folder"]) #actionArt{width:6.5cqw;height:5.85cqw;bottom:1.2cqw;}
+#archive #actionWrap:has(#openFolder[data-type="hidden"]) #actionArt{width:4.75cqw;height:5.2cqw;bottom:1.38cqw;transform:translateX(-50%) rotate(-8deg);}
+#archive #actionWrap:has(#openFolder[data-type="envelope"]) #actionArt{width:6.25cqw;height:4.7cqw;bottom:1.55cqw;}
+#archive #actionWrap #openFolder{height:3.4cqw;font-size:1.19cqw;z-index:2;}
+#archive #helpClose{display:grid;place-items:center;line-height:1;}

@@ -31,7 +31,7 @@ const titles={
   letter:['СЛУЖЕБНОЕ ПИСЬМО','архивная сопроводительная записка','АР-']
 };
 
-let records=[],target=null,targetSource=null,selected=-1,current=-1,page=0,mode='desk',pixels=null,frame=0,toastTimer=0,ready=false,completed=false,clearSight=false;
+let records=[],target=null,targetSource=null,task=null,selected=-1,current=-1,page=0,mode='desk',pixels=null,frame=0,toastTimer=0,ready=false,completed=false,clearSight=false;
 let lens={x:W*.52,y:H*.53};
 let flipping=null; const leafCache=new Map();
 const TX=254,TY=45,TW=1140,TH=800;const turnCanvas=$('turnLayer');turnCanvas.width=TW;turnCanvas.height=TH;const turnCtx=turnCanvas.getContext('2d');
@@ -67,17 +67,45 @@ function createPerson(name,used,idx){
 function createFolderRecord(slot,p){const papers=shuffle([5,6,7,8,9]);return {slot,type:'folder',name:p.name,person:p,pages:pageKinds.map((kind,i)=>({r:p,kind,paper:papers[i]}))};}
 function createDocRecord(slot,p){return {slot,type:slot.type,name:p.name,person:p,entry:{r:p,kind:slot.kind,paper:randInt(5,9)}};}
 function createEnvelopeRecord(slot,p){return {slot,type:'envelope',name:p.name,person:p,entry:{r:p,kind:'letter',subject:slot.kind,paper:randInt(5,9)}};}
+
+function makeTask(kind,source){
+  const person=source.person;
+  if(kind==='crystal-folder') return {kind,source,person,prefix:'РК-',digits:person.id,title:'Регистрационный номер',label:'Введите только четыре цифры после РК-',prompt:'Укажите номер кристалла владельца: '+person.name+'.',objective:'Найти свидетельство о регистрации кристалла. Владелец: '+person.name+'. Запомнить регистрационный номер.'};
+  if(kind==='personal-folder') return {kind,source,person,prefix:'Л-',digits:person.personal,title:'Номер личного дела',label:'Введите только четыре цифры после Л-',prompt:'Укажите номер личного дела: '+person.name+'.',objective:'Найти личное дело. Владелец: '+person.name+'. Запомнить номер личного дела.'};
+  return {kind:'letter-crystal',source,person,prefix:'РК-',digits:person.id,title:'Номер кристалла в извещении',label:'Введите только четыре цифры после РК-',prompt:'Укажите номер кристалла из извещения для: '+person.name+'.',objective:'Найти извещение ОРиЛМ о перерегистрации кристалла. Адресат: '+person.name+'. Запомнить номер кристалла из письма.'};
+}
+function buildTaskPool(){
+  const tasks=[];
+  records.forEach(r=>{
+    if(r.type==='folder'){
+      tasks.push(makeTask('crystal-folder',r));
+      tasks.push(makeTask('personal-folder',r));
+    }else if(r.type==='envelope' && r.entry.subject==='crystals'){
+      tasks.push(makeTask('letter-crystal',r));
+    }
+  });
+  return tasks;
+}
+function applyTaskText(){
+  if(!task) return;
+  $('objective').textContent=task.objective;
+  $('verifyTitle').textContent=task.title;
+  $('verifyPrompt').textContent=task.prompt;
+  $('verifyLabel').textContent=task.label;
+  $('codePrefix').textContent=task.prefix;
+}
 function newRound(){
   flipping=null;leafCache.clear();
   scene.style.visibility='visible';vision.style.visibility='visible';$('lighting').hidden=false;
   const names=shuffle(pool), used=new Set();
   records=slotDefs.map((slot,idx)=>{ const p=createPerson(names[idx],used,idx); return slot.type==='folder'?createFolderRecord(slot,p):slot.type==='envelope'?createEnvelopeRecord(slot,p):createDocRecord(slot,p); });
-  const candidates=records.filter(r=>r.type==='folder'||r.slot.kind==='crystals'); targetSource=candidates[randInt(0,candidates.length-1)];target=targetSource.person;
+  const taskPool=buildTaskPool(); task=taskPool[randInt(0,taskPool.length-1)]; targetSource=task.source; target=task.person;
   selected=-1; current=-1; page=0; mode='desk'; completed=false; clearSight=false;
   lens={x:W*.51,y:H*.52};
   $('archive').classList.remove('clear-sight'); $('clearSight').setAttribute('aria-pressed','false'); $('clearSight').textContent='Прозреть';
   $('verification').hidden=true; $('controls').hidden=false; $('code').value=''; resetVerification();
   $('restart').hidden=true; $('finish').hidden=true;
+  applyTaskText();
   updateUI(); rebuild();
 }
 
@@ -265,7 +293,7 @@ function move(x,y){ lens.x=Math.max(0,Math.min(W,x)); lens.y=Math.max(0,Math.min
 
 function updateUI(){
   $('clearSight').hidden=mode==='verify';$('deskActions').hidden=mode==='verify';$('leave').hidden=mode==='verify';$('exit').disabled=true;
-  $('objective').textContent=(targetSource.type==='envelope'?'Найти извещение ОРиЛМ о перерегистрации кристалла':'Найти свидетельство о регистрации кристалла')+'. Владелец: '+target.name+'. Запомнить регистрационный номер.';
+  if(task) $('objective').textContent=task.objective;
   const inspecting=mode==='inspect';
   const rec=selectedRecord();
   $('backDesk').hidden=!inspecting;$('backDesk').textContent=inspecting&&records[current]?.type==='folder'?'Закрыть папку':'‹ К столу';$('backDesk').disabled=!!flipping;$('leave').disabled=!!flipping;
@@ -373,7 +401,7 @@ function startVerdictFX(ok){
 
 function resetVerification(){ stopVerdictFX(); $('verification').classList.remove('verdict-visible'); $('result').textContent=''; $('result').className=''; $('result').hidden=true; $('finalState').hidden=true; $('resultBanner').dataset.state=''; $('resultBannerMain').textContent=''; $('resultBannerSub').textContent=''; $('codeForm').hidden=false; $('returnDesk').hidden=false; $('abandonTask').hidden=false; $('continueBtn').dataset.outcome=''; $('submitCode').textContent='Подтвердить код'; }
 function showVerdict(ok){ $('codeForm').hidden=true; $('returnDesk').hidden=true; $('abandonTask').hidden=true; $('finalState').hidden=false; $('resultBanner').dataset.state=ok?'success':'error'; $('resultBannerMain').textContent=ok?'УСПЕХ':'НЕ ВЕРНО'; $('resultBannerSub').textContent=ok?'Код документа принят':'Номер не совпал'; $('continueBtn').dataset.outcome=ok?'success':'error'; $('submitCode').textContent=ok?'Код документа принят':'Номер не совпал'; $('verification').classList.add('verdict-visible'); $('continueBtn').focus({preventScroll:true}); startVerdictFX(ok); }
-function verify(){if(flipping)return; mode='verify';$('deskActions').hidden=true;$('leave').hidden=true;showAction(null,null); $('clearSight').hidden=true; scene.style.visibility='hidden';vision.style.visibility='hidden';$('lighting').hidden=true; $('controls').hidden=true; $('hint').hidden=true; $('verifyPrompt').textContent='Укажите номер кристалла владельца: '+target.name+'.'; $('verification').hidden=false; $('code').value=''; resetVerification(); $('code').focus(); }
+function verify(){if(flipping)return; mode='verify';$('deskActions').hidden=true;$('leave').hidden=true;showAction(null,null); $('clearSight').hidden=true; scene.style.visibility='hidden';vision.style.visibility='hidden';$('lighting').hidden=true; $('controls').hidden=true; $('hint').hidden=true; $('verification').hidden=false; $('code').value=''; resetVerification(); applyTaskText(); $('code').focus(); }
 function close(){ stopVerdictFX(); if(window.parent!==window) window.parent.postMessage('algar-archive-close-v1',location.origin); else location.href='../../index.html'; }
 function position(e){ const r=scene.getBoundingClientRect(); return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]; }
 function insideShard(x,y){ let px=(x-lens.x)/RX, py=(y-lens.y)/RY, hit=false; for(let i=0,j=vertices.length-1;i<vertices.length;j=i++){ const [a,b]=vertices[i], [c,d]=vertices[j]; if((b>py)!==(d>py)&&px<(c-a)*(py-b)/(d-b)+a) hit=!hit; } return hit; }
@@ -396,7 +424,7 @@ document.addEventListener('visibilitychange',syncVerdictFX);
 if(verdictMotion.addEventListener)verdictMotion.addEventListener('change',syncVerdictFX);
 window.addEventListener('resize',()=>{if(!$('finalState').hidden&&!document.hidden)syncVerdictFX();});
 $('verification').addEventListener('keydown',e=>{if(!$('finalState').hidden&&['Enter',' ','Escape'].includes(e.key)){e.preventDefault();if(!e.repeat)$('continueBtn').click();}});
-$('codeForm').onsubmit=e=>{ e.preventDefault(); if(completed||mode!=='verify') return; if($('code').value===target.id){ completed=true; showVerdict(true); } else { showVerdict(false); } };
+$('codeForm').onsubmit=e=>{ e.preventDefault(); if(completed||mode!=='verify') return; const answer=(task&&task.digits)||target.id; if($('code').value===answer){ completed=true; showVerdict(true); } else { showVerdict(false); } };
 
 (async()=>{ try{
   await Promise.all([
