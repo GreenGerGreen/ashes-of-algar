@@ -1,0 +1,37 @@
+/* Permanent shared document footer. All four document categories use the same anchors.
+   Do not modify these positions when redesigning a document body.
+   The signer is a single printed line; the ink stamp may overlap it. */
+.paper > #paperRegistrar {
+  position:absolute !important;
+  left:8% !important; right:8% !important;
+  top:auto !important; bottom:25px !important;
+  width:auto !important; height:15px !important;
+  margin:0 !important; padding:0 !important;
+  font-size:12px !important; line-height:15px !important;
+  white-space:nowrap !important; overflow:visible !important;
+  overflow-wrap:normal !important; word-break:normal !important;
+  text-overflow:clip !important; text-align:left !important;
+  z-index:2 !important;
+}
+.paper > #paperSignature {
+  position:absolute !important;
+  left:8% !important; right:auto !important;
+  top:auto !important; bottom:58px !important;
+  width:55% !important; height:49px !important;
+  margin:0 !important; padding:0 !important;
+  background-position:left center !important;
+  background-size:contain !important;
+  background-repeat:no-repeat !important;
+  z-index:1 !important; pointer-events:none;
+}
+.paper > #paperStamp {
+  position:absolute !important;
+  left:auto !important; right:8% !important;
+  top:auto !important; bottom:25.07px !important;
+  width:122.08px !important; height:122.08px !important;
+  margin:0 !important; padding:0 !important;
+  transform:rotate(-10deg) !important;
+  transform-origin:center !important;
+  z-index:3 !important; mix-blend-mode:multiply;
+  pointer-events:none;
+}
