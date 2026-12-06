@@ -63,9 +63,17 @@ jobs:
               check(set(names) == {'manifest.json'} | {'game/' + name for name in files}, 'Unexpected ZIP contents')
               check(not root.is_symlink() and (not root.exists() or root.is_dir()), 'Invalid target directory')
               staged = Path(tmp) / 'game'
+              beta_action = m.get('beta_action')
+              check(beta_action in (None, 'snapshot', 'reset', 'remove'), 'Invalid beta action')
+              channel = m.get('channel')
+              check(channel in (None, 'stable', 'beta'), 'Invalid patch channel')
+              if channel == 'beta':
+                  check(m['kind'] == 'patch' and beta_action is None, 'Beta-only patch cannot change branch lifecycle')
+                  check(all(name == 'version.json' or name.startswith('beta/') for name in files) and all(name.startswith('beta/') for name in deleted), 'Beta-only patch cannot modify the main game')
+                  check('beta/version.json' in files, 'Missing beta revision metadata')
               if m['kind'] == 'initial':
                   check(not root.exists(), 'Initial setup already exists. Use a patch.')
-                  check(m.get('from') is None and not deleted, 'Invalid initial archive')
+                  check(m.get('from') is None and not deleted and beta_action is None, 'Invalid initial archive')
                   staged.mkdir()
               else:
                   check(root.is_dir() and (root / 'version.json').is_file(), 'Install the initial archive first')
@@ -73,6 +81,33 @@ jobs:
                   current = json.loads((root / 'version.json').read_text())['version']
                   check(current == m.get('from') and current != m['to'], f'Expected version {m.get("from")}, found {current}')
                   shutil.copytree(root, staged)
+              # Explicit, versioned operations only. No ZIP-provided program is executed.
+              beta = staged / 'beta'
+              if beta_action in ('snapshot', 'reset'):
+                  check(m['kind'] == 'patch', 'Beta requires an installed game')
+                  check('beta/index.html' in files and 'beta/game.js' in files and 'beta/version.json' in files, 'Missing isolated beta entry files')
+                  check(not any(name.startswith('beta/') for name in deleted), 'Conflicting beta deletion')
+                  if beta_action == 'snapshot':
+                      check(not beta.exists(), 'Beta already exists; use an explicit reset')
+                  elif beta.exists():
+                      check(beta.is_dir(), 'Invalid beta directory')
+                      shutil.rmtree(beta)
+                  beta.mkdir()
+                  for item in staged.iterdir():
+                      if item.name == 'beta':
+                          continue
+                      if item.is_dir():
+                          shutil.copytree(item, beta / item.name)
+                      elif item.is_file():
+                          shutil.copy2(item, beta / item.name)
+              elif beta_action == 'remove':
+                  check(not any(name == 'beta' or name.startswith('beta/') for name in list(files) + deleted), 'Conflicting beta removal')
+                  if beta.exists():
+                      check(beta.is_dir(), 'Invalid beta directory')
+                      shutil.rmtree(beta)
+              # Ordinary patches cannot silently create a partial beta tree.
+              if beta_action is None and any(name.startswith('beta/') for name in files):
+                  check((beta / 'index.html').is_file(), 'Initialize beta first')
               for name in deleted:
                   target = staged / safe(name)
                   check(target.is_file(), 'Missing file to delete: ' + name)
@@ -87,6 +122,9 @@ jobs:
                   target.write_bytes(data)
               check((staged/'index.html').is_file(), 'Missing entry page')
               check(json.loads((staged/'version.json').read_text())['version'] == m['to'], 'Version mismatch')
+              if beta_action in ('snapshot', 'reset'):
+                  check(all((beta / name).is_file() for name in ('index.html','game.js','version.json','story-bootstrap.js','story-bridge.js','story-structure.js')), 'Incomplete beta snapshot')
+                  check((beta / 'assets').is_dir() and (beta / 'minigames').is_dir(), 'Incomplete beta assets')
               check(sum(p.stat().st_size for p in staged.rglob('*') if p.is_file()) <= 1024**3, 'Site exceeds 1 GiB')
               if root.exists():
                   root.rename(Path(tmp)/'previous')
