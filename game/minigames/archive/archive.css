@@ -207,3 +207,13 @@
  filter:drop-shadow(0 .15cqw .22cqw #0009);
 }
 #archive #actionWrap #openFolder{width:100%;height:100%;min-height:0;min-width:0;margin:0;padding:0 2.2cqw;font-size:1.19cqw;z-index:2;display:flex;align-items:center;justify-content:center;text-align:center;}
+
+/* v1.03 — balanced label in the free area, compact equal side margins. */
+#archive #actionWrap{width:18.9cqw;}
+#archive #actionWrap #openFolder{padding:0 1.05cqw 0 calc(var(--item-width)*.6666667 + 1.05cqw);font-size:1.19cqw;text-align:center;justify-content:center;align-items:center;}
+/* Long localized labels fit without touching the button rim. */
+#archive .top #deskActions #exit{font-size:1.10cqw;white-space:normal;line-height:1.1;}
+#archive .top #deskActions #deskMenu,#archive .top #deskActions #leave{font-size:1.12cqw;}
+#archive #controls button{white-space:normal;line-height:1.15;}
+#archive #verification #returnDesk{font-size:1.20cqw;white-space:normal;}
+#archive #actionWrap #openFolder{white-space:normal;line-height:1.12;}

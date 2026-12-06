@@ -1,4 +1,5 @@
 (()=>{'use strict';
+const {lang,tr}=window.archiveLocale;
 const W=1648,H=928,S=2;
 const $=id=>document.getElementById(id);
 const scene=$('scene'),ctx=scene.getContext('2d'),vision=$('visionBase'),vctx=vision.getContext('2d',{alpha:false});
@@ -20,15 +21,15 @@ const slots=[
  [145.7,108.6,-9,48,'visible','crystals'],[478.5,39.6,5,59,'visible','devices'],[514.8,201,12,56,'visible','crystals'],[186.8,250.7,-13,51,'visible','permits']
 ];
 const slotDefs=slots.map(([x,y,a,w,type,kind])=>({x:x*K,y:y*KY,a,w:w*K,h:22*KY,type,kind,full:type==='visible'}));
-const pool=['Арвин Талер','Невира Холст','Тален Ривар','Острина Дейр','Валис Норвен','Серина Корвел','Лорен Кайст','Мирена Вестор','Фарен Солвер','Элвира Нейст','Дален Тиррос','Ренна Вальт','Истар Левен','Верена Сарвель','Кайлар Торм','Эврен Дорвал','Малена Кердис','Ровен Селтис','Нарис Вейл','Терис Фаллен','Салвена Ордал','Мерик Кальвен','Калир Венн','Дэрина Ларвес','Сарвен Ольт','Тевира Ренс','Эрлан Моррис','Ариена Норрис','Феллар Тарвен','Велин Доркас','Эйра Торвел','Рован Селтис','Илвен Раст','Мелара Сорн','Варен Кальт','Ливена Рейст','Тарен Фолвис','Норин Далест','Давен Вейр','Керина Алвис','Гален Ровест','Лея Тарвис','Элвар Нест','Марион Дорн','Савир Релст','Кайра Норст','Рианель Корсис','Тарис Вейн','Элмарис Росвен','Риванна Мейрвен','Велсина Браск'];
-const types=['Линкор','Вокалан','Инфокор','Велкор','Астелан','Резонар','Нексор','Орикон','Эхорон'];
+const pool=[tr('Арвин Талер'),tr('Невира Холст'),tr('Тален Ривар'),tr('Острина Дейр'),tr('Валис Норвен'),tr('Серина Корвел'),tr('Лорен Кайст'),tr('Мирена Вестор'),tr('Фарен Солвер'),tr('Элвира Нейст'),tr('Дален Тиррос'),tr('Ренна Вальт'),tr('Истар Левен'),tr('Верена Сарвель'),tr('Кайлар Торм'),tr('Эврен Дорвал'),tr('Малена Кердис'),tr('Ровен Селтис'),tr('Нарис Вейл'),tr('Терис Фаллен'),tr('Салвена Ордал'),tr('Мерик Кальвен'),tr('Калир Венн'),tr('Дэрина Ларвес'),tr('Сарвен Ольт'),tr('Тевира Ренс'),tr('Эрлан Моррис'),tr('Ариена Норрис'),tr('Феллар Тарвен'),tr('Велин Доркас'),tr('Эйра Торвел'),tr('Рован Селтис'),tr('Илвен Раст'),tr('Мелара Сорн'),tr('Варен Кальт'),tr('Ливена Рейст'),tr('Тарен Фолвис'),tr('Норин Далест'),tr('Давен Вейр'),tr('Керина Алвис'),tr('Гален Ровест'),tr('Лея Тарвис'),tr('Элвар Нест'),tr('Марион Дорн'),tr('Савир Релст'),tr('Кайра Норст'),tr('Рианель Корсис'),tr('Тарис Вейн'),tr('Элмарис Росвен'),tr('Риванна Мейрвен'),tr('Велсина Браск')];
+const types=[tr('Линкор'),tr('Вокалан'),tr('Инфокор'),tr('Велкор'),tr('Астелан'),tr('Резонар'),tr('Нексор'),tr('Орикон'),tr('Эхорон')];
 const pageKinds=['devices','people','crystals','permits'];
 const titles={
-  devices:['ТЕХНИЧЕСКИЙ ПАСПОРТ','магического устройства','МУ-'],
-  people:['ЛИЧНОЕ ДЕЛО','Регистрационная карточка лица','Л-'],
-  crystals:['СВИДЕТЕЛЬСТВО','о регистрации магического кристалла','РК-'],
-  permits:['РАЗРЕШЕНИЕ','на магическую деятельность','РМ-'],
-  letter:['СЛУЖЕБНОЕ ПИСЬМО','архивная сопроводительная записка','АР-']
+  devices:[tr('ТЕХНИЧЕСКИЙ ПАСПОРТ'),tr('магического устройства'),tr('МУ-')],
+  people:[tr('ЛИЧНОЕ ДЕЛО'),tr('Регистрационная карточка лица'),tr('Л-')],
+  crystals:[tr('СВИДЕТЕЛЬСТВО'),tr('о регистрации магического кристалла'),tr('РК-')],
+  permits:[tr('РАЗРЕШЕНИЕ'),tr('на магическую деятельность'),tr('РМ-')],
+  letter:[tr('СЛУЖЕБНОЕ ПИСЬМО'),tr('архивная сопроводительная записка'),tr('АР-')]
 };
 
 let records=[],target=null,targetSource=null,task=null,selected=-1,current=-1,page=0,mode='desk',pixels=null,frame=0,toastTimer=0,ready=false,completed=false,clearSight=false;
@@ -57,10 +58,10 @@ function createPerson(name,used,idx){
     device:number(used),
     type:types[idx%types.length],
     paper:5+(idx%5),
-    category:['Гражданское лицо','Лицензированный мастер','Временный допуск','Складской куратор'][idx%4],
-    dept:['Алгар','ККМН-2','Алгар · мастерские','ККМН-2 · приёмная'][idx%4],
-    deviceName:['Кристальный фонарь','Резонатор','Эхостат','Генорезонатор','Архивный сканер'][idx%5],
-    permitKind:['Материалы','Служебный доступ','Личный допуск','Архивное разрешение'][idx%4]
+    category:[tr('Гражданское лицо'),tr('Лицензированный мастер'),tr('Временный допуск'),tr('Складской куратор')][idx%4],
+    dept:[tr('Алгар'),tr('ККМН-2'),tr('Алгар · мастерские'),tr('ККМН-2 · приёмная')][idx%4],
+    deviceName:[tr('Кристальный фонарь'),tr('Резонатор'),tr('Эхостат'),tr('Генорезонатор'),tr('Архивный сканер')][idx%5],
+    permitKind:[tr('Материалы'),tr('Служебный доступ'),tr('Личный допуск'),tr('Архивное разрешение')][idx%4]
   };
 }
 
@@ -70,15 +71,15 @@ function createEnvelopeRecord(slot,p){return {slot,type:'envelope',name:p.name,p
 
 // Select the type first; each of the five types has the same chance.
 const taskTypes={
- 'crystal-folder':{field:'id',prefix:'РК-',title:'Регистрационный номер',prompt:'Укажите номер кристалла владельца: ',objective:'Найти свидетельство о регистрации кристалла. Владелец: ',instruction:'Запомнить регистрационный номер.'},
- 'personal-folder':{field:'personal',prefix:'Л-',title:'Номер личного дела',prompt:'Укажите номер личного дела: ',objective:'Найти личное дело. Имя: ',instruction:'Запомнить номер личного дела.'},
- 'letter-crystal':{field:'id',prefix:'РК-',title:'Номер кристалла в извещении',prompt:'Укажите номер кристалла из извещения для: ',objective:'Найти извещение ОРиЛМ о перерегистрации кристалла. Адресат: ',instruction:'Запомнить номер кристалла из письма.'},
- 'technical-device':{field:'device',prefix:'МУ-',title:'Технический номер магического устройства',prompt:'Укажите технический номер магического устройства владельца: ',objective:'Найти технический паспорт магического устройства. Владелец: ',instruction:'Запомнить технический номер устройства.'},
- 'magic-permit':{field:'permit',prefix:'РМ-',title:'Номер разрешения на магическую деятельность',prompt:'Укажите номер разрешения на магическую деятельность: ',objective:'Найти разрешение на магическую деятельность. Владелец: ',instruction:'Запомнить номер разрешения.'}
+ 'crystal-folder':{field:'id',prefix:tr('РК-'),title:tr('Регистрационный номер'),prompt:tr('Укажите номер кристалла владельца: '),objective:tr('Найти свидетельство о регистрации кристалла. Владелец: '),instruction:tr('Запомнить регистрационный номер.')},
+ 'personal-folder':{field:'personal',prefix:tr('Л-'),title:tr('Номер личного дела'),prompt:tr('Укажите номер личного дела: '),objective:tr('Найти личное дело. Имя: '),instruction:tr('Запомнить номер личного дела.')},
+ 'letter-crystal':{field:'id',prefix:tr('РК-'),title:tr('Номер кристалла в извещении'),prompt:tr('Укажите номер кристалла из извещения для: '),objective:tr('Найти извещение ОРиЛМ о перерегистрации кристалла. Адресат: '),instruction:tr('Запомнить номер кристалла из письма.')},
+ 'technical-device':{field:'device',prefix:tr('МУ-'),title:tr('Технический номер магического устройства'),prompt:tr('Укажите технический номер магического устройства владельца: '),objective:tr('Найти технический паспорт магического устройства. Владелец: '),instruction:tr('Запомнить технический номер устройства.')},
+ 'magic-permit':{field:'permit',prefix:tr('РМ-'),title:tr('Номер разрешения на магическую деятельность'),prompt:tr('Укажите номер разрешения на магическую деятельность: '),objective:tr('Найти разрешение на магическую деятельность. Владелец: '),instruction:tr('Запомнить номер разрешения.')}
 };
 function makeTask(kind,source){
  const person=source.person,t=taskTypes[kind];
- return {kind,source,person,prefix:t.prefix,digits:person[t.field],title:t.title,label:'Введите только четыре цифры после '+t.prefix,prompt:t.prompt+person.name+'.',objective:t.objective+person.name+'. '+t.instruction};
+ return {kind,source,person,prefix:t.prefix,digits:person[t.field],title:t.title,label:tr('Введите только четыре цифры после ')+t.prefix,prompt:t.prompt+person.name+'.',objective:t.objective+person.name+'. '+t.instruction};
 }
 function buildTaskPool(){
  const tasks=[];
@@ -116,7 +117,7 @@ function newRound(){
   task=chooseTask(); targetSource=task.source; target=task.person;
   selected=-1; current=-1; page=0; mode='desk'; completed=false; clearSight=false;
   lens={x:W*.51,y:H*.52};
-  $('archive').classList.remove('clear-sight'); $('clearSight').setAttribute('aria-pressed','false'); $('clearSight').textContent='Прозреть';
+  $('archive').classList.remove('clear-sight'); $('clearSight').setAttribute('aria-pressed','false'); $('clearSight').textContent=tr('Прозреть');
   $('verification').hidden=true; $('controls').hidden=false; $('code').value=''; resetVerification();
   $('restart').hidden=true; $('finish').hidden=true;
   applyTaskText();
@@ -125,21 +126,21 @@ function newRound(){
 
 // Only ink is added to the existing painted slips; no rectangular overlays, no extra clips.
 function drawName(record){const {x,y,w,a}=record.slot;g.save();g.translate(x,y);g.rotate(a*Math.PI/180);g.globalCompositeOperation='multiply';g.globalAlpha=.88;
- const prefix=record.type==='envelope'?'Для: ':'';fitText(prefix+record.name,0,0,record.type==='envelope'?11.8:12.6,w-5,'#40281a','center',record.type==='envelope'?'Georgia':'Georgia');g.restore();}
-function codeOf(r,kind){return (kind==='crystals'?'РК-'+r.id:kind==='devices'?'МУ-'+r.device:kind==='people'?'Л-'+r.personal:'РМ-'+r.permit);}
+ const prefix=record.type==='envelope'?tr('Для: '):'';fitText(prefix+record.name,0,0,record.type==='envelope'?11.8:12.6,w-5,'#40281a','center',record.type==='envelope'?'Georgia':'Georgia');g.restore();}
+function codeOf(r,kind){return (kind==='crystals'?tr('РК-')+r.id:kind==='devices'?tr('МУ-')+r.device:kind==='people'?tr('Л-')+r.personal:tr('РМ-')+r.permit);}
 function drawVisible(record){const {x,y,w,a}=record.slot,r=record.person,kind=record.entry.kind;g.save();g.translate(x,y);g.rotate(a*Math.PI/180);g.globalCompositeOperation='multiply';g.globalAlpha=.89;
- const sub={crystals:['о регистрации','магического кристалла'],devices:['магического','устройства'],people:['Регистрационная','карточка лица'],permits:['на магическую','деятельность']}[kind];
+ const sub={crystals:[tr('о регистрации'),tr('магического кристалла')],devices:[tr('магического'),tr('устройства')],people:[tr('Регистрационная'),tr('карточка лица')],permits:[tr('на магическую'),tr('деятельность')]}[kind];
  fitText(r.name,0,0,13,w,'#41281b');fitText(titles[kind][0],0,18,11,w,'#523826');
  sub.forEach((v,i)=>fitText(v,0,31+i*12,10.5,w,'#523826'));
- fitText('№ '+codeOf(r,kind),0,59,14,w,'#422819');
+ fitText((lang==='ru'?'№ ':lang==='es'?'N.º ':'No. ')+codeOf(r,kind),0,59,14,w,'#422819');
  const rows=looseRows(record.entry).slice(1);rows.forEach(([label,value],i)=>{fitText(label+': '+value,0,75+i*12,9.3,w,'#523826');});g.restore();}
 function looseRows(entry){
   const r=entry.r, kind=entry.kind;
-  if(kind==='crystals') return [['Владелец',r.name],['Вид',r.type],['Происхождение','Синтетический'],['Назначение','Личное'],['Статус','Действителен']];
-  if(kind==='people') return [['ФИО',r.name],['Категория',r.category],['Прикрепление',r.dept],['Допуск','II'],['Статус','Действует']];
-  if(kind==='permits') return [['Владелец',r.name],['Вид разрешения',r.permitKind],['Допуск','II'],['Назначение','Магматериалы'],['Статус','Действует']];
-  if(kind==='devices') return [['Владелец',r.name],['Устройство',r.deviceName],['Допуск','II'],['Назначение','Служебное'],['Статус','Действует']];
-  return [['Кому',r.name],['Отдел','ОРиЛМ'],['Ссылка','кристалл № РК-'+r.id],['Статус','передать в архив'],['Пометка','личное дело']];
+  if(kind==='crystals') return [[tr('Владелец'),r.name],[tr('Вид'),r.type],[tr('Происхождение'),tr('Синтетический')],[tr('Назначение'),tr('Личное')],[tr('Статус'),tr('Действителен')]];
+  if(kind==='people') return [[tr('ФИО'),r.name],[tr('Категория'),r.category],[tr('Прикрепление'),r.dept],[tr('Допуск'),'II'],[tr('Статус'),tr('Действует')]];
+  if(kind==='permits') return [[tr('Владелец'),r.name],[tr('Вид разрешения'),r.permitKind],[tr('Допуск'),'II'],[tr('Назначение'),tr('Магматериалы')],[tr('Статус'),tr('Действует')]];
+  if(kind==='devices') return [[tr('Владелец'),r.name],[tr('Устройство'),r.deviceName],[tr('Допуск'),'II'],[tr('Назначение'),tr('Служебное')],[tr('Статус'),tr('Действует')]];
+  return [[tr('Кому'),r.name],[tr('Отдел'),tr('ОРиЛМ')],[tr('Ссылка'),tr('кристалл № РК-')+r.id],[tr('Статус'),tr('передать в архив')],[tr('Пометка'),tr('личное дело')]];
 }
 
 function drawDesk(){g.drawImage(art.desk,0,0,W,H);records.forEach(r=>r.type==='visible'?drawVisible(r):drawName(r));}
@@ -185,11 +186,11 @@ function drawInspect(){
  g.save();g.translate(W/2,H/2+8);g.rotate(-.018);drawDocument(entry,rec.type==='envelope');g.restore();
 }
 // Registry v0.77: same native paper aspect, curator row, right-aligned contained signature and circular stamp.
-const curator={crystals:'Тарен Вейл · Инспектор',devices:'Марек Солвин · Куратор',people:'Элиса Ворн · Регистратор',permits:'Освальд Ренн · Старший куратор'};
+const curator={crystals:tr('Тарен Вейл · Инспектор'),devices:tr('Марек Солвин · Куратор'),people:tr('Элиса Ворн · Регистратор'),permits:tr('Освальд Ренн · Старший куратор')};
 const stampCodes={crystals:1784,devices:2457,people:3612,permits:4986};
 function contain(im,x,y,w,h,right=false){const z=Math.min(w/im.width,h/im.height),iw=im.width*z,ih=im.height*z;g.drawImage(im,x+(right?w-iw:(w-iw)/2),y+(h-ih)/2,iw,ih);}
-function seal(kind,x,y,size){const im=art['stamp'+kind];if(!im)return;g.save();g.translate(x+size/2,y+size/2);g.rotate(-10*Math.PI/180);g.globalCompositeOperation='multiply';g.globalAlpha=.94;contain(im,-size/2,-size/2,size,size);const lang=(()=>{try{return parent.document.documentElement.lang.split('-')[0]}catch(e){return 'ru'}})();const label=({ru:'ККМН',en:'RCMO',es:'CRSM'}[lang]||'ККМН')+'-2 · '+stampCodes[kind];g.globalAlpha=.83;g.fillStyle='#583346';g.font=`bold ${size*25/480}px Georgia`;g.textAlign='center';g.textBaseline='middle';const rad=size*201/480;const widths=Array.from(label,ch=>g.measureText(ch).width+size*1.7/480);let angle=Math.PI/2+widths.reduce((a,b)=>a+b,0)/(2*rad);Array.from(label).forEach((ch,i)=>{angle-=widths[i]/(2*rad);g.save();g.translate(rad*Math.cos(angle),rad*Math.sin(angle));g.rotate(angle-Math.PI/2);g.fillText(ch,0,0);g.restore();angle-=widths[i]/(2*rad)});g.restore();}
-function footer(kind,w,h){const im=art['sig'+kind];if(im){g.save();g.globalCompositeOperation='multiply';g.globalAlpha=.88;contain(im,w*.36,568,w*.40,51,true);g.restore();}text((curator[kind]||'Куратор')+' ККМН-2',w*.08,519.93+7,13.08,'#4b3325');seal(kind,w*.92-122.08,h-25.07-122.08,122.08);}
+function seal(kind,x,y,size){const im=art['stamp'+kind];if(!im)return;g.save();g.translate(x+size/2,y+size/2);g.rotate(-10*Math.PI/180);g.globalCompositeOperation='multiply';g.globalAlpha=.94;contain(im,-size/2,-size/2,size,size);const label=({ru:'ККМН',en:'RCMO',es:'CRSM'}[lang]||'ККМН')+'-2 · '+stampCodes[kind];g.globalAlpha=.83;g.fillStyle='#583346';g.font=`bold ${size*25/480}px Georgia`;g.textAlign='center';g.textBaseline='middle';const rad=size*201/480;const widths=Array.from(label,ch=>g.measureText(ch).width+size*1.7/480);let angle=Math.PI/2+widths.reduce((a,b)=>a+b,0)/(2*rad);Array.from(label).forEach((ch,i)=>{angle-=widths[i]/(2*rad);g.save();g.translate(rad*Math.cos(angle),rad*Math.sin(angle));g.rotate(angle-Math.PI/2);g.fillText(ch,0,0);g.restore();angle-=widths[i]/(2*rad)});g.restore();}
+function footer(kind,w,h){const im=art['sig'+kind];if(im){g.save();g.globalCompositeOperation='multiply';g.globalAlpha=.88;contain(im,w*.36,568,w*.40,51,true);g.restore();}text((curator[kind]||tr('Куратор'))+tr(' ККМН-2'),w*.08,519.93+7,13.08,'#4b3325');seal(kind,w*.92-122.08,h-25.07-122.08,122.08);}
 function drawDocument(entry,isLetter,onLeaf=false){
  const r=entry.r,kind=entry.kind,{w:pw,h:ph}=paperSize(entry),paperId=entry.paper??r.paper,img=art['paper'+paperId];g.save();
  if(!onLeaf){g.scale(690/ph,690/ph);g.shadowColor='#000d';g.shadowBlur=22;g.shadowOffsetY=9;}
@@ -197,15 +198,15 @@ function drawDocument(entry,isLetter,onLeaf=false){
  if(isLetter){
   for(const y of [ph/3,ph*2/3]){let fold=g.createLinearGradient(0,y-9,0,y+9);fold.addColorStop(0,'#4e2d1000');fold.addColorStop(.43,'#55351428');fold.addColorStop(.49,'#6b452f65');fold.addColorStop(.54,'#fff0c274');fold.addColorStop(1,'#fff0c200');g.fillStyle=fold;g.fillRect(12,y-9,pw-24,18);}
   const orn=art['orn'+paperId];if(orn)g.drawImage(orn,0,0,pw,ph);
-  fitText('ОТДЕЛ РЕГИСТРАЦИИ И ЛИЦЕНЗИРОВАНИЯ МАГИИ',pw/2,108,12,pw*.86,'#60422b');fitText('ИЗВЕЩЕНИЕ',pw/2,150,30,pw*.86,'#432a1c');fitText('Для: '+r.name,pw/2,192,22,pw*.86,'#4b3122');
-  const crystal=entry.subject==='crystals',code=codeOf(r,entry.subject),lines=['Уведомляем Вас о необходимости',crystal?'пройти повторную регистрацию':'пройти очередную техническую проверку',crystal?'магического кристалла:':'магического устройства:','№ '+code,'Просим обратиться в ОРиЛМ','для обновления регистрационных данных.'];
-  lines.forEach((v,i)=>fitText(v,pw*.08,250+i*38,i===3?26:19,pw*.84,'#422b1d','left'));fitText('С уважением, ОРиЛМ · ККМН-2',pw*.08,525,16,pw*.84,'#62432e','left');
+  fitText(tr('ОТДЕЛ РЕГИСТРАЦИИ И ЛИЦЕНЗИРОВАНИЯ МАГИИ'),pw/2,108,12,pw*.86,'#60422b');fitText(tr('ИЗВЕЩЕНИЕ'),pw/2,150,30,pw*.86,'#432a1c');fitText(tr('Для: ')+r.name,pw/2,192,22,pw*.86,'#4b3122');
+  const crystal=entry.subject==='crystals',code=codeOf(r,entry.subject),lines=[tr('Уведомляем Вас о необходимости'),crystal?tr('пройти повторную регистрацию'):tr('пройти очередную техническую проверку'),crystal?tr('магического кристалла:'):tr('магического устройства:'),(lang==='ru'?'№ ':lang==='es'?'N.º ':'No. ')+code,tr('Просим обратиться в ОРиЛМ'),tr('для обновления регистрационных данных.')];
+  lines.forEach((v,i)=>fitText(v,pw*.08,250+i*38,i===3?26:19,pw*.84,'#422b1d','left'));fitText(tr('С уважением, ОРиЛМ · ККМН-2'),pw*.08,525,16,pw*.84,'#62432e','left');
   seal(crystal?'crystals':'devices',pw*.92-122.08,ph-25.07-122.08,122.08);
  }else{
   const orn=art['orn'+paperId];if(orn)g.drawImage(orn,0,0,pw,ph);
-  fitText('КОРОЛЕВСКИЙ КОМИТЕТ МАГИЧЕСКОГО НАДЗОРА',pw/2,ph*.13+5,9.5,pw*.84,'#63442e');
+  fitText(tr('КОРОЛЕВСКИЙ КОМИТЕТ МАГИЧЕСКОГО НАДЗОРА'),pw/2,ph*.13+5,9.5,pw*.84,'#63442e');
   fitText(titles[kind][0],pw/2,129,kind==='devices'?23.98:26,pw*.84,'#432a1c');fitText(titles[kind][1],pw/2,163,18.53,pw*.84,'#493122');
-  text('№ '+codeOf(r,kind),pw/2,197,22.89,'#392417','bold Georgia','center');line(pw*.08,216,pw*.92,216,'#89643e88');
+  text((lang==='ru'?'№ ':lang==='es'?'N.º ':'No. ')+codeOf(r,kind),pw/2,197,22.89,'#392417','bold Georgia','center');line(pw*.08,216,pw*.92,216,'#89643e88');
   const rows=entryRows(entry),left=pw*.09,right=pw*.91,span=right-left,split=left+span*.39;
   rows.forEach(([a,v],i)=>{const yy=252.88+(i+.5)*248.52/5;fitText(a+':',left,yy,16.35,span*.37,'#61432e','left');fitText(v,split,yy,17.44,span*.61,'#352318','left','bold Georgia');line(left,252.88+(i+1)*248.52/5,right,252.88+(i+1)*248.52/5,'#946d4752');});
   footer(kind,pw,ph);
@@ -286,7 +287,7 @@ function requestDraw(){ if(!frame) frame=requestAnimationFrame(render); }
 
 function pick(x,y){let best=-1,dist=Infinity;records.forEach((r,i)=>{const a=r.slot;if(r.type==='visible')return;const rad=-a.a*Math.PI/180,dx=x-a.x,dy=y-a.y,xx=dx*Math.cos(rad)-dy*Math.sin(rad),yy=dx*Math.sin(rad)+dy*Math.cos(rad);const d=(xx/(a.w*.55))**2+(yy/(a.h*.42))**2;if(Math.abs(xx)<=a.w*.55&&Math.abs(yy)<=a.h*.42&&d<dist){best=i;dist=d;}});return best;}
 function selectedRecord(){ return selected>=0?records[selected]:null; }
-function actionConfig(rec){if(!rec||rec.type==='visible')return null;return {text:{folder:'Открыть папку',hidden:'Осмотреть бланк',envelope:'Изучить конверт'}[rec.type]};}
+function actionConfig(rec){if(!rec||rec.type==='visible')return null;return {text:{folder:tr('Открыть папку'),hidden:tr('Осмотреть бланк'),envelope:tr('Изучить конверт')}[rec.type]};}
 function lensSource(x,y){const xx=x-lens.x,yy=y-lens.y,rad=(xx/RX)**2+(yy/RY)**2,k=.225+.13*rad;return [lens.x+xx*k+.013*yy,lens.y+yy*k-.012*xx];}
 function positionAction(){
  const wrap=$('actionWrap');if(!wrap.classList.contains('shown'))return;
@@ -313,7 +314,7 @@ function updateUI(){
   if(task) $('objective').textContent=task.objective;
   const inspecting=mode==='inspect';
   const rec=selectedRecord();
-  $('backDesk').hidden=!inspecting;$('backDesk').textContent=inspecting&&records[current]?.type==='folder'?'Закрыть папку':'‹ К столу';$('backDesk').disabled=!!flipping;$('leave').disabled=!!flipping;
+  $('backDesk').hidden=!inspecting;$('backDesk').textContent=inspecting&&records[current]?.type==='folder'?tr('Закрыть папку'):tr('‹ К столу');$('backDesk').disabled=!!flipping;$('leave').disabled=!!flipping;
   const many=inspecting && records[current] && records[current].type==='folder' && records[current].pages.length>1;
   $('prevPage').hidden=!many; $('nextPage').hidden=!many; $('pageLabel').hidden=!many;
   $('pageLabel').textContent=many?`${page+1}/${records[current].pages.length}`:'';
@@ -416,8 +417,8 @@ function startVerdictFX(ok){
  draw(start);
 }
 
-function resetVerification(){ stopVerdictFX(); $('verification').classList.remove('verdict-visible'); $('result').textContent=''; $('result').className=''; $('result').hidden=true; $('finalState').hidden=true; $('resultBanner').dataset.state=''; $('resultBannerMain').textContent=''; $('resultBannerSub').textContent=''; $('codeForm').hidden=false; $('returnDesk').hidden=false; $('abandonTask').hidden=false; $('continueBtn').dataset.outcome=''; $('submitCode').textContent='Подтвердить код'; }
-function showVerdict(ok){ $('codeForm').hidden=true; $('returnDesk').hidden=true; $('abandonTask').hidden=true; $('finalState').hidden=false; $('resultBanner').dataset.state=ok?'success':'error'; $('resultBannerMain').textContent=ok?'УСПЕХ':'НЕ ВЕРНО'; $('resultBannerSub').textContent=ok?'Код документа принят':'Номер не совпал'; $('continueBtn').dataset.outcome=ok?'success':'error'; $('submitCode').textContent=ok?'Код документа принят':'Номер не совпал'; $('verification').classList.add('verdict-visible'); $('continueBtn').focus({preventScroll:true}); startVerdictFX(ok); }
+function resetVerification(){ stopVerdictFX(); $('verification').classList.remove('verdict-visible'); $('result').textContent=''; $('result').className=''; $('result').hidden=true; $('finalState').hidden=true; $('resultBanner').dataset.state=''; $('resultBannerMain').textContent=''; $('resultBannerSub').textContent=''; $('codeForm').hidden=false; $('returnDesk').hidden=false; $('abandonTask').hidden=false; $('continueBtn').dataset.outcome=''; $('submitCode').textContent=tr('Подтвердить код'); }
+function showVerdict(ok){ $('codeForm').hidden=true; $('returnDesk').hidden=true; $('abandonTask').hidden=true; $('finalState').hidden=false; $('resultBanner').dataset.state=ok?'success':'error'; $('resultBannerMain').textContent=ok?tr('УСПЕХ'):tr('НЕ ВЕРНО'); $('resultBannerSub').textContent=ok?tr('Код документа принят'):tr('Номер не совпал'); $('continueBtn').dataset.outcome=ok?'success':'error'; $('submitCode').textContent=ok?tr('Код документа принят'):tr('Номер не совпал'); $('verification').classList.add('verdict-visible'); $('continueBtn').focus({preventScroll:true}); startVerdictFX(ok); }
 function verify(){if(flipping)return; mode='verify';$('deskActions').hidden=true;$('leave').hidden=true;showAction(null,null); $('clearSight').hidden=true; scene.style.visibility='hidden';vision.style.visibility='hidden';$('lighting').hidden=true; $('controls').hidden=true; $('hint').hidden=true; $('verification').hidden=false; $('code').value=''; resetVerification(); applyTaskText(); $('code').focus(); }
 function close(){ stopVerdictFX(); if(window.parent!==window) window.parent.postMessage('algar-archive-close-v1',location.origin); else location.href='../../index.html'; }
 function position(e){ const r=scene.getBoundingClientRect(); return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]; }
@@ -430,7 +431,7 @@ scene.addEventListener('pointerup',e=>{if(pointer!==e.pointerId)return;const [x,
 scene.addEventListener('pointercancel',()=>pointer=null); scene.addEventListener('lostpointercapture',()=>pointer=null);
 scene.addEventListener('keydown',e=>{ if(!ready||mode==='verify') return; const d=e.shiftKey?40:12, steps={ArrowLeft:[-d,0],ArrowRight:[d,0],ArrowUp:[0,-d],ArrowDown:[0,d]}; if(steps[e.key]){ e.preventDefault(); move(lens.x+steps[e.key][0],lens.y+steps[e.key][1]); } else if(e.key==='Enter'){ e.preventDefault(); const rec=selectedRecord(); if(mode==='desk'&&rec) openEntry(selected); } else if(e.key==='Escape'&&mode==='inspect') toDesk(); });
 
-$('clearSight').onclick=()=>{ if(!ready||mode==='verify') return; clearSight=!clearSight;baseDirty=true; $('archive').classList.toggle('clear-sight',clearSight); $('clearSight').setAttribute('aria-pressed',String(clearSight)); $('clearSight').textContent=clearSight?'Вернуть размытие':'Прозреть'; $('hint').hidden=true;positionAction();requestDraw(); };
+$('clearSight').onclick=()=>{ if(!ready||mode==='verify') return; clearSight=!clearSight;baseDirty=true; $('archive').classList.toggle('clear-sight',clearSight); $('clearSight').setAttribute('aria-pressed',String(clearSight)); $('clearSight').textContent=clearSight?tr('Вернуть размытие'):tr('Прозреть'); $('hint').hidden=true;positionAction();requestDraw(); };
 $('openFolder').onclick=()=>openEntry(); $('backDesk').onclick=toDesk; $('prevPage').onclick=()=>turn(-1); $('nextPage').onclick=()=>turn(1); $('leave').onclick=verify; $('deskMenu').onclick=close; $('abandonTask').onclick=close; $('finish').onclick=close; $('restart').onclick=newRound; $('returnDesk').onclick=()=>{ $('verification').hidden=true; $('controls').hidden=false; resetVerification(); toDesk(); }; $('continueBtn').onclick=()=>{ const ok=$('continueBtn').dataset.outcome==='success'; if(ok){ close(); } else { resetVerification(); $('code').value=''; $('code').focus(); } };
 $('help').onclick=()=>{clearTimeout(toastTimer);$('hint').hidden=true;if(!$('helpDialog').open){$('helpDialog').showModal();$('helpClose').focus();}};
 $('helpClose').onclick=()=>$('helpDialog').close();
@@ -453,6 +454,6 @@ $('codeForm').onsubmit=e=>{ e.preventDefault(); if(completed||mode!=='verify') r
       load('stamp'+k,`../../assets/registry/stamps77/${k==='devices'?'artifacts':k}.png`).catch(()=>{})
     ])
   ]);
-  ready=true; $('clearSight').disabled=false; newRound(); $('loading').hidden=true; hint('Возьмите осколок за край и отыщите нужное дело среди папок, бланков и конвертов.');
- } catch(err){ $('loading').textContent='Не удалось загрузить ресурсы архива.'; console.error(err); }})();
+  ready=true; $('clearSight').disabled=false; newRound(); $('loading').hidden=true; hint(tr('Возьмите осколок за край и отыщите нужное дело среди папок, бланков и конвертов.'));
+ } catch(err){ $('loading').textContent=tr('Не удалось загрузить ресурсы архива.'); console.error(err); }})();
 })();
