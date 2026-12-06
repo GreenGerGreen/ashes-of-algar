@@ -89,3 +89,18 @@
 #continueBtn{min-width:14.4cqw;height:3.2cqw;font-size:1.24cqw;margin-top:1.15cqw}
 @media(prefers-reduced-motion:reduce){.verdict-rail-fx{display:none}}
 #verification.verdict-visible{cursor:default;outline:none}
+
+
+/* v0.97: separate verification actions, stacked desk navigation, larger/slower crest burst. */
+.top #deskActions{display:flex;flex-direction:column;align-items:stretch;gap:.48cqw;width:20.8cqw;flex:0 0 20.8cqw;margin-left:.1cqw;pointer-events:auto}
+.top #deskActions button{width:100%;min-width:0;height:3.2cqw;min-height:3.2cqw;margin:0;padding:0 .7cqw;font-size:1.18cqw;white-space:nowrap;clip-path:polygon(5% 0,95% 0,100% 24%,100% 76%,95% 100%,5% 100%,0 76%,0 24%);border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent url('action83.svg') center/100% 100% no-repeat!important}
+#verification #submitCode,#verification #returnDesk,#verification #abandonTask{width:100%;height:3.35cqw;min-height:3.35cqw;padding:.4cqw 1cqw;white-space:nowrap;font-size:1.22cqw}
+#codeForm{margin:0 auto;width:85%}
+#verification #submitCode{margin-top:.55cqw}
+#verification .verify-actions{display:flex;flex-direction:column;align-items:stretch;gap:.85cqw;width:72.25%;margin:1cqw auto 0}
+#verification.verdict-visible .verify-actions{display:none}
+#verification #submitCode,.top #deskActions #exit{background:linear-gradient(180deg,#ffc14a38,#a56a1926 46%,#ffc65b33),url('action83.svg') center/100% 100% no-repeat!important;background-blend-mode:screen;color:#ffe4a0;text-shadow:0 1px 3px #000,0 0 .45cqw #f3bb537d;outline:none}
+.top #deskActions #exit:disabled{opacity:.80;cursor:default;filter:none}
+#verification #abandonTask{background:linear-gradient(180deg,#ef493849,#6e1d223d 46%,#e1403647),url('action83.svg') center/100% 100% no-repeat!important;background-blend-mode:screen;color:#ffd2cb;text-shadow:0 1px 3px #000,0 0 .45cqw #f4514166}
+#verification #submitCode:hover,#verification #submitCode:focus-visible,#verification #abandonTask:hover,#verification #abandonTask:focus-visible{filter:brightness(1.28)}
+.verdict-rail-fx{top:-6cqw;height:calc(100% + 12cqw);}
