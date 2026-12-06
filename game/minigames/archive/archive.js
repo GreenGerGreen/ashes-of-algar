@@ -76,8 +76,8 @@ function newRound(){
   selected=-1; current=-1; page=0; mode='desk'; completed=false; clearSight=false;
   lens={x:W*.51,y:H*.52};
   $('archive').classList.remove('clear-sight'); $('clearSight').setAttribute('aria-pressed','false'); $('clearSight').textContent='Прозреть';
-  $('verification').hidden=true; $('controls').hidden=false; $('code').value=''; $('result').textContent=''; $('result').className='';
-  $('restart').hidden=true; $('finish').hidden=true; $('codeForm').hidden=false; $('returnDesk').hidden=false;
+  $('verification').hidden=true; $('controls').hidden=false; $('code').value=''; resetVerification();
+  $('restart').hidden=true; $('finish').hidden=true;
   updateUI(); rebuild();
 }
 
@@ -281,7 +281,9 @@ function openEntry(i=selected){ if(mode!=='desk'||i<0||records[i].type==='visibl
 function toDesk(){ if(flipping)return;leafCache.clear();scene.style.visibility='visible';vision.style.visibility='visible';$('lighting').hidden=false; mode='desk'; current=-1; page=0;if(deskLens)lens={...deskLens}; selected=pick(lens.x,lens.y); updateUI(); rebuild(); }
 function turn(delta){if(flipping||mode!=='inspect')return;const rec=records[current];if(!rec||rec.type!=='folder')return;const n=page+delta;if(n<0||n>=rec.pages.length)return;flipping={from:page,to:n,start:Infinity,duration:matchMedia('(prefers-reduced-motion: reduce)').matches?1:760};updateUI();rebuild();flipping.start=performance.now();requestDraw();}
 function hint(s){ clearTimeout(toastTimer); $('hint').textContent=s; $('hint').hidden=false; toastTimer=setTimeout(()=>$('hint').hidden=true,5200); }
-function verify(){if(flipping)return; mode='verify';$('leave').hidden=true;showAction(null,null); $('clearSight').hidden=true; scene.style.visibility='hidden';vision.style.visibility='hidden';$('lighting').hidden=true; $('controls').hidden=true; $('hint').hidden=true; $('verifyPrompt').textContent='Вы покинули архив. Укажите номер кристалла владельца: '+target.name+'.'; $('verification').hidden=false; $('code').value=''; $('result').textContent=''; $('code').focus(); }
+function resetVerification(){ $('result').textContent=''; $('result').className=''; $('result').hidden=true; $('finalState').hidden=true; $('resultBadge').dataset.state=''; $('resultBadgeText').textContent=''; $('codeForm').hidden=false; $('returnDesk').hidden=false; $('continueBtn').dataset.outcome=''; $('submitCode').textContent='Подтвердить'; }
+function showVerdict(ok){ $('codeForm').hidden=true; $('returnDesk').hidden=true; $('finalState').hidden=false; $('resultBadge').dataset.state=ok?'success':'error'; $('resultBadgeText').textContent=ok?'Код документа принят':'Код документа не верный'; $('continueBtn').dataset.outcome=ok?'success':'error'; $('submitCode').textContent=ok?'Код документа принят':'Код документа не верный'; }
+function verify(){if(flipping)return; mode='verify';$('leave').hidden=true;showAction(null,null); $('clearSight').hidden=true; scene.style.visibility='hidden';vision.style.visibility='hidden';$('lighting').hidden=true; $('controls').hidden=true; $('hint').hidden=true; $('verifyPrompt').textContent='Вы покинули архив. Укажите номер кристалла владельца: '+target.name+'.'; $('verification').hidden=false; $('code').value=''; resetVerification(); $('code').focus(); }
 function close(){ if(window.parent!==window) window.parent.postMessage('algar-archive-close-v1',location.origin); else location.href='../../index.html'; }
 function position(e){ const r=scene.getBoundingClientRect(); return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]; }
 function insideShard(x,y){ let px=(x-lens.x)/RX, py=(y-lens.y)/RY, hit=false; for(let i=0,j=vertices.length-1;i<vertices.length;j=i++){ const [a,b]=vertices[i], [c,d]=vertices[j]; if((b>py)!==(d>py)&&px<(c-a)*(py-b)/(d-b)+a) hit=!hit; } return hit; }
@@ -294,10 +296,10 @@ scene.addEventListener('pointercancel',()=>pointer=null); scene.addEventListener
 scene.addEventListener('keydown',e=>{ if(!ready||mode==='verify') return; const d=e.shiftKey?40:12, steps={ArrowLeft:[-d,0],ArrowRight:[d,0],ArrowUp:[0,-d],ArrowDown:[0,d]}; if(steps[e.key]){ e.preventDefault(); move(lens.x+steps[e.key][0],lens.y+steps[e.key][1]); } else if(e.key==='Enter'){ e.preventDefault(); const rec=selectedRecord(); if(mode==='desk'&&rec) openEntry(selected); } else if(e.key==='Escape'&&mode==='inspect') toDesk(); });
 
 $('clearSight').onclick=()=>{ if(!ready||mode==='verify') return; clearSight=!clearSight;baseDirty=true; $('archive').classList.toggle('clear-sight',clearSight); $('clearSight').setAttribute('aria-pressed',String(clearSight)); $('clearSight').textContent=clearSight?'Вернуть размытие':'Прозреть'; $('hint').hidden=true;positionAction();requestDraw(); };
-$('openFolder').onclick=()=>openEntry(); $('backDesk').onclick=toDesk; $('prevPage').onclick=()=>turn(-1); $('nextPage').onclick=()=>turn(1); $('leave').onclick=verify; $('exit').onclick=close; $('finish').onclick=close; $('restart').onclick=newRound; $('returnDesk').onclick=()=>{ $('verification').hidden=true; $('controls').hidden=false; toDesk(); };
+$('openFolder').onclick=()=>openEntry(); $('backDesk').onclick=toDesk; $('prevPage').onclick=()=>turn(-1); $('nextPage').onclick=()=>turn(1); $('leave').onclick=verify; $('exit').onclick=close; $('finish').onclick=close; $('restart').onclick=newRound; $('returnDesk').onclick=()=>{ $('verification').hidden=true; $('controls').hidden=false; resetVerification(); toDesk(); }; $('continueBtn').onclick=()=>{ const outcome=$('continueBtn').dataset.outcome; if(outcome==='error'){ resetVerification(); $('code').value=''; $('code').focus(); } else close(); };
 $('help').onclick=()=>hint('Осматривайте архив через осколок. Коснитесь имени внутри стекла, чтобы открыть предмет. Папки открываются кнопкой «Открыть папку с документами», торчащие бланки — кнопкой «Осмотреть бланк», конверты — кнопкой «Изучить конверт». Полностью видимые бланки читаются прямо на столе. В папке лежат четыре документа одного человека. Запомните четыре цифры номера РК.');
 $('code').addEventListener('input',()=>{ $('code').value=$('code').value.replace(/\D/g,'').slice(0,4); });
-$('codeForm').onsubmit=e=>{ e.preventDefault(); if(completed||mode!=='verify') return; if($('code').value===target.id){ completed=true; $('result').textContent='Номер совпадает. Задание выполнено.'; $('result').className='success'; $('codeForm').hidden=true; $('returnDesk').hidden=true; $('restart').hidden=false; $('finish').hidden=false; } else { $('result').textContent='Номер не совпадает. Проверьте ещё раз.'; $('result').className=''; $('code').select(); } };
+$('codeForm').onsubmit=e=>{ e.preventDefault(); if(completed||mode!=='verify') return; if($('code').value===target.id){ completed=true; showVerdict(true); } else { showVerdict(false); } };
 
 (async()=>{ try{
   await Promise.all([
