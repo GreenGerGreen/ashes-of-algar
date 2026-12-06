@@ -27,7 +27,7 @@ const titles={
   devices:['ТЕХНИЧЕСКИЙ ПАСПОРТ','магического устройства','МУ-'],
   people:['ЛИЧНОЕ ДЕЛО','Регистрационная карточка лица','Л-'],
   crystals:['СВИДЕТЕЛЬСТВО','о регистрации магического кристалла','РК-'],
-  permits:['РАЗРЕШЕНИЕ','на магическое использование','РМ-'],
+  permits:['РАЗРЕШЕНИЕ','на магическую деятельность','РМ-'],
   letter:['СЛУЖЕБНОЕ ПИСЬМО','архивная сопроводительная записка','АР-']
 };
 
@@ -51,10 +51,10 @@ function drawPaperTexture(img,x,y,w,h){ if(img) g.drawImage(img,0,0,img.width,im
 function createPerson(name,used,idx){
   return {
     name,
-    id:String(4100+idx*17),
-    personal:String(5200+idx*17),
-    permit:String(6300+idx*17),
-    device:String(7400+idx*17),
+    id:number(used),
+    personal:number(used),
+    permit:number(used),
+    device:number(used),
     type:types[idx%types.length],
     paper:5+(idx%5),
     category:['Гражданское лицо','Лицензированный мастер','Временный допуск','Складской куратор'][idx%4],
@@ -68,23 +68,37 @@ function createFolderRecord(slot,p){const papers=shuffle([5,6,7,8,9]);return {sl
 function createDocRecord(slot,p){return {slot,type:slot.type,name:p.name,person:p,entry:{r:p,kind:slot.kind,paper:randInt(5,9)}};}
 function createEnvelopeRecord(slot,p){return {slot,type:'envelope',name:p.name,person:p,entry:{r:p,kind:'letter',subject:slot.kind,paper:randInt(5,9)}};}
 
+// Select the type first; each of the five types has the same chance.
+const taskTypes={
+ 'crystal-folder':{field:'id',prefix:'РК-',title:'Регистрационный номер',prompt:'Укажите номер кристалла владельца: ',objective:'Найти свидетельство о регистрации кристалла. Владелец: ',instruction:'Запомнить регистрационный номер.'},
+ 'personal-folder':{field:'personal',prefix:'Л-',title:'Номер личного дела',prompt:'Укажите номер личного дела: ',objective:'Найти личное дело. Имя: ',instruction:'Запомнить номер личного дела.'},
+ 'letter-crystal':{field:'id',prefix:'РК-',title:'Номер кристалла в извещении',prompt:'Укажите номер кристалла из извещения для: ',objective:'Найти извещение ОРиЛМ о перерегистрации кристалла. Адресат: ',instruction:'Запомнить номер кристалла из письма.'},
+ 'technical-device':{field:'device',prefix:'МУ-',title:'Технический номер магического устройства',prompt:'Укажите технический номер магического устройства владельца: ',objective:'Найти технический паспорт магического устройства. Владелец: ',instruction:'Запомнить технический номер устройства.'},
+ 'magic-permit':{field:'permit',prefix:'РМ-',title:'Номер разрешения на магическую деятельность',prompt:'Укажите номер разрешения на магическую деятельность: ',objective:'Найти разрешение на магическую деятельность. Владелец: ',instruction:'Запомнить номер разрешения.'}
+};
 function makeTask(kind,source){
-  const person=source.person;
-  if(kind==='crystal-folder') return {kind,source,person,prefix:'РК-',digits:person.id,title:'Регистрационный номер',label:'Введите только четыре цифры после РК-',prompt:'Укажите номер кристалла владельца: '+person.name+'.',objective:'Найти свидетельство о регистрации кристалла. Владелец: '+person.name+'. Запомнить регистрационный номер.'};
-  if(kind==='personal-folder') return {kind,source,person,prefix:'Л-',digits:person.personal,title:'Номер личного дела',label:'Введите только четыре цифры после Л-',prompt:'Укажите номер личного дела: '+person.name+'.',objective:'Найти личное дело. Владелец: '+person.name+'. Запомнить номер личного дела.'};
-  return {kind:'letter-crystal',source,person,prefix:'РК-',digits:person.id,title:'Номер кристалла в извещении',label:'Введите только четыре цифры после РК-',prompt:'Укажите номер кристалла из извещения для: '+person.name+'.',objective:'Найти извещение ОРиЛМ о перерегистрации кристалла. Адресат: '+person.name+'. Запомнить номер кристалла из письма.'};
+ const person=source.person,t=taskTypes[kind];
+ return {kind,source,person,prefix:t.prefix,digits:person[t.field],title:t.title,label:'Введите только четыре цифры после '+t.prefix,prompt:t.prompt+person.name+'.',objective:t.objective+person.name+'. '+t.instruction};
 }
 function buildTaskPool(){
-  const tasks=[];
-  records.forEach(r=>{
-    if(r.type==='folder'){
-      tasks.push(makeTask('crystal-folder',r));
-      tasks.push(makeTask('personal-folder',r));
-    }else if(r.type==='envelope' && r.entry.subject==='crystals'){
-      tasks.push(makeTask('letter-crystal',r));
-    }
-  });
-  return tasks;
+ const tasks=[];
+ for(const r of records){
+   if(r.type==='envelope'){
+     if(r.entry.subject==='crystals')tasks.push(makeTask('letter-crystal',r));
+     continue;
+   }
+   const kinds=r.type==='folder'?r.pages.map(p=>p.kind):[r.entry.kind];
+   if(kinds.includes('crystals'))tasks.push(makeTask('crystal-folder',r));
+   if(kinds.includes('people'))tasks.push(makeTask('personal-folder',r));
+   if(kinds.includes('devices'))tasks.push(makeTask('technical-device',r));
+   if(kinds.includes('permits'))tasks.push(makeTask('magic-permit',r));
+ }
+ return tasks;
+}
+function chooseTask(){
+ const all=buildTaskPool(),available=Object.keys(taskTypes).filter(k=>all.some(t=>t.kind===k));
+ const kind=available[randInt(0,available.length-1)],candidates=all.filter(t=>t.kind===kind);
+ return candidates[randInt(0,candidates.length-1)];
 }
 function applyTaskText(){
   if(!task) return;
@@ -99,7 +113,7 @@ function newRound(){
   scene.style.visibility='visible';vision.style.visibility='visible';$('lighting').hidden=false;
   const names=shuffle(pool), used=new Set();
   records=slotDefs.map((slot,idx)=>{ const p=createPerson(names[idx],used,idx); return slot.type==='folder'?createFolderRecord(slot,p):slot.type==='envelope'?createEnvelopeRecord(slot,p):createDocRecord(slot,p); });
-  const taskPool=buildTaskPool(); task=taskPool[randInt(0,taskPool.length-1)]; targetSource=task.source; target=task.person;
+  task=chooseTask(); targetSource=task.source; target=task.person;
   selected=-1; current=-1; page=0; mode='desk'; completed=false; clearSight=false;
   lens={x:W*.51,y:H*.52};
   $('archive').classList.remove('clear-sight'); $('clearSight').setAttribute('aria-pressed','false'); $('clearSight').textContent='Прозреть';
@@ -114,7 +128,7 @@ function drawName(record){const {x,y,w,a}=record.slot;g.save();g.translate(x,y);
  const prefix=record.type==='envelope'?'Для: ':'';fitText(prefix+record.name,0,0,record.type==='envelope'?11.8:12.6,w-5,'#40281a','center',record.type==='envelope'?'Georgia':'Georgia');g.restore();}
 function codeOf(r,kind){return (kind==='crystals'?'РК-'+r.id:kind==='devices'?'МУ-'+r.device:kind==='people'?'Л-'+r.personal:'РМ-'+r.permit);}
 function drawVisible(record){const {x,y,w,a}=record.slot,r=record.person,kind=record.entry.kind;g.save();g.translate(x,y);g.rotate(a*Math.PI/180);g.globalCompositeOperation='multiply';g.globalAlpha=.89;
- const sub={crystals:['о регистрации','магического кристалла'],devices:['магического','устройства'],people:['Регистрационная','карточка лица'],permits:['на использование','магических материалов']}[kind];
+ const sub={crystals:['о регистрации','магического кристалла'],devices:['магического','устройства'],people:['Регистрационная','карточка лица'],permits:['на магическую','деятельность']}[kind];
  fitText(r.name,0,0,13,w,'#41281b');fitText(titles[kind][0],0,18,11,w,'#523826');
  sub.forEach((v,i)=>fitText(v,0,31+i*12,10.5,w,'#523826'));
  fitText('№ '+codeOf(r,kind),0,59,14,w,'#422819');

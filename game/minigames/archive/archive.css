@@ -132,55 +132,6 @@
 #archive #helpClose{position:absolute;right:.85cqw;top:.85cqw;width:2.5cqw;height:2.5cqw;min-height:0;padding:0;border:1px solid #ad8658;border-radius:50%;background:radial-gradient(ellipse,#443126,#191211);font-size:2cqw;line-height:1;color:#ebd1a9;}
 
 
-/* v0.99: sharper registry-like vector buttons, centered item miniatures, refined code panel. */
-#archive #controls button,
-#archive #actionWrap #openFolder,
-#archive .top #deskActions button,
-#archive #verification button{
-  position:relative;
-  overflow:hidden;
-  background:linear-gradient(180deg,#3b2a1f 0%,#241813 52%,#2d1d16 100%)!important;
-  border:1px solid #b78d5a!important;
-  border-radius:0!important;
-  clip-path:polygon(4.5% 0,95.5% 0,100% 24%,100% 76%,95.5% 100%,4.5% 100%,0 76%,0 24%);
-  box-shadow:inset 0 0 0 1px rgba(244,221,177,.22),inset 0 .08cqw 0 rgba(255,238,207,.30),0 .18cqw .48cqw rgba(0,0,0,.44)!important;
-  text-shadow:0 .12cqw .22cqw #000;
-  background-image:linear-gradient(180deg,#3b2a1f 0%,#241813 52%,#2d1d16 100%)!important;
-}
-#archive #controls button::before,
-#archive #actionWrap #openFolder::before,
-#archive .top #deskActions button::before,
-#archive #verification button::before{
-  content:"";
-  position:absolute;
-  inset:.12cqw .48cqw;
-  border-top:1px solid rgba(241,214,167,.36);
-  border-bottom:1px solid rgba(111,71,41,.76);
-  opacity:.8;
-  pointer-events:none;
-}
-#archive .top #deskActions #exit{color:#dbc3a0;opacity:.68;}
-#archive .top #deskActions #deskMenu,
-#archive .top #deskActions #leave{width:10.9cqw;}
-#archive #verification #submitCode,
-#archive #verification #returnDesk,
-#archive #verification #abandonTask{
-  height:3.9cqw;
-  min-height:3.9cqw;
-  font-size:1.25cqw;
-  letter-spacing:.01em;
-}
-#archive #verification #submitCode{color:#efd6b2;}
-#archive #verification #abandonTask{
-  background:linear-gradient(180deg,#412220 0%,#271314 54%,#351818 100%)!important;
-  border-color:#9e5952!important;
-  color:#ffd1ca;
-}
-#archive #verification #abandonTask::before{border-top-color:rgba(255,205,198,.28);border-bottom-color:rgba(92,36,35,.78);}
-#archive #verification .verify-actions{width:min(74%,29.5cqw);gap:1cqw;margin-top:1.15cqw;}
-#archive .verify-card{width:44.5%;padding:2.5cqw 2.7cqw 2.35cqw;}
-#archive #returnDesk .back-arrow{width:2.15cqw;height:1.75cqw;color:#d7b07c;filter:drop-shadow(0 .08cqw .12cqw #000);}
-#archive #returnDesk{gap:.8cqw;}
 #archive #actionWrap{width:18.8cqw;min-height:5.8cqw;}
 #archive #actionWrap #actionArt,
 #archive #actionWrap:has(#openFolder[data-type="envelope"]) #actionArt{
@@ -198,3 +149,44 @@
 #archive #actionWrap:has(#openFolder[data-type="envelope"]) #actionArt{width:6.25cqw;height:4.7cqw;bottom:1.55cqw;}
 #archive #actionWrap #openFolder{height:3.4cqw;font-size:1.19cqw;z-index:2;}
 #archive #helpClose{display:grid;place-items:center;line-height:1;}
+
+/* v1.00 — Original registry v0.77 frame system and toolbar arrow.
+   Same button-rim62.png nine-slice (13 29), same inset fill path, same colors.
+   Geometry scaled from registry's 1536px design canvas into archive container units. */
+#archive :is(#controls button,#actionWrap #openFolder,.top #deskActions button,.top #clearSight,#verification button){
+ --fill:linear-gradient(180deg,#342821,#1e1918 50%,#1a1618);
+ --rim-filter:none;
+ position:relative;isolation:isolate;z-index:1;
+ border:0!important;background:none!important;box-shadow:none!important;border-radius:0!important;clip-path:none!important;overflow:visible!important;
+ color:#edcba2;text-decoration:none;text-align:center;display:flex;align-items:center;justify-content:center;line-height:1.15;
+ transition:color .18s,filter .18s;outline-offset:3px;text-shadow:0 1px 3px #000;
+}
+/* Override the older, more specific v0.97-0.98 background declarations. */
+#archive #verification #abandonTask,#archive .top #deskActions #exit,#archive #verification #submitCode{
+ background:none!important;background-blend-mode:normal;box-shadow:none!important;border:0!important;
+}
+#archive :is(#controls button,#actionWrap #openFolder,.top #deskActions button,.top #clearSight,#verification button)::before{
+ content:'';position:absolute;inset:.1302083cqw;background:var(--fill);
+ clip-path:polygon(.9765625cqw 0,calc(100% - .9765625cqw) 0,calc(100% - .5208333cqw) .3255208cqw,100% 50%,calc(100% - .5208333cqw) calc(100% - .3255208cqw),calc(100% - .9765625cqw) 100%,.9765625cqw 100%,.5208333cqw calc(100% - .3255208cqw),0 50%,.5208333cqw .3255208cqw);
+ z-index:-1;pointer-events:none;
+}
+#archive :is(#controls button,#actionWrap #openFolder,.top #deskActions button,.top #clearSight,#verification button)::after{
+ content:'';position:absolute;inset:0;border:.6510417cqw solid transparent;border-left-width:1.5625cqw;border-right-width:1.5625cqw;
+ border-image-source:url('../../assets/registry/design/button-rim62.png');border-image-slice:13 29;border-image-repeat:stretch;
+ filter:var(--rim-filter);pointer-events:none;z-index:-1;
+}
+#archive :is(#controls button,#actionWrap #openFolder,.top #deskActions button,.top #clearSight,#verification button):hover:not(:disabled){--rim-filter:brightness(1.35);color:#fff0d0;filter:none;}
+#archive :is(#controls button,#actionWrap #openFolder,.top #deskActions button,.top #clearSight,#verification button):disabled::after{filter:brightness(.75)}
+#archive .top #deskActions #exit{--fill:linear-gradient(180deg,#714924,#39291d 55%,#33251b);--rim-filter:brightness(1.7) drop-shadow(0 0 4px #ffbd60aa);color:#fff0c8;opacity:.8;}
+#archive #verification #abandonTask{--fill:linear-gradient(180deg,#462724,#2c1a19 50%,#211617);color:#ffd2cb;}
+#archive #verification #submitCode{color:#edcba2;}
+#archive #verification .verify-card{width:44.5%;padding:2.5cqw 2.7cqw 2.35cqw;}
+#archive #verification #codeForm,#archive #verification .verify-actions{width:28cqw;max-width:100%;margin-left:auto;margin-right:auto;}
+#archive #verification #submitCode,#archive #verification #returnDesk,#archive #verification #abandonTask{
+ width:100%;height:3.75cqw;min-height:3.75cqw;padding:.45cqw 1.56cqw;font-size:1.28cqw;box-sizing:border-box;
+}
+#archive #verification #returnDesk{gap:.6510417cqw;}
+/* Exact SVG path from registry's toolbar, with its original stroke properties. */
+#archive #verification #returnDesk svg{width:1.3671875cqw;height:1.3671875cqw;flex:none;fill:none;stroke:#e6be83;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;}
+#archive #verification .verify-actions{gap:.9cqw;margin-top:1.05cqw;}
+#archive #verification .verify-card h1{font-size:2.05cqw;line-height:1.18;}
