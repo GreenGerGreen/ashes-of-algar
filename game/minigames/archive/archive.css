@@ -190,3 +190,20 @@
 #archive #verification #returnDesk svg{width:1.3671875cqw;height:1.3671875cqw;flex:none;fill:none;stroke:#e6be83;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;}
 #archive #verification .verify-actions{gap:.9cqw;margin-top:1.05cqw;}
 #archive #verification .verify-card h1{font-size:2.05cqw;line-height:1.18;}
+
+
+/* v1.01: painted document miniatures. The art sits ABOVE the left rim,
+   with exactly 2/3 of its width inside the button and a common centerline. */
+#archive #actionWrap{--item-width:4.7cqw;--item-height:5.74cqw;width:20.5cqw;height:3.75cqw;min-height:0;align-items:center;overflow:visible;}
+#archive #actionWrap:has(#openFolder[data-type="folder"]){--item-width:4.7cqw;--item-height:5.74cqw;}
+#archive #actionWrap:has(#openFolder[data-type="envelope"]){--item-width:5.65cqw;--item-height:4.22cqw;}
+#archive #actionWrap:has(#openFolder[data-type="hidden"]){--item-width:4.65cqw;--item-height:5.76cqw;}
+#archive #actionWrap #actionArt,
+#archive #actionWrap:has(#openFolder[data-type="folder"]) #actionArt,
+#archive #actionWrap:has(#openFolder[data-type="envelope"]) #actionArt,
+#archive #actionWrap:has(#openFolder[data-type="hidden"]) #actionArt{
+ position:absolute;left:calc(var(--item-width) / -3);top:50%;bottom:auto;width:var(--item-width);height:var(--item-height);
+ transform:translateY(-50%);object-fit:contain;object-position:center;pointer-events:none;z-index:3;
+ filter:drop-shadow(0 .15cqw .22cqw #0009);
+}
+#archive #actionWrap #openFolder{width:100%;height:100%;min-height:0;min-width:0;margin:0;padding:0 1.2cqw 0 4.65cqw;font-size:1.19cqw;z-index:2;}
