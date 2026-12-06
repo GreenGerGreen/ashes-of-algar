@@ -30,7 +30,7 @@ const titles={
 
 let records=[],target=null,selected=-1,current=-1,page=0,mode='desk',pixels=null,frame=0,toastTimer=0,ready=false,completed=false,clearSight=false;
 let lens={x:W*.52,y:H*.53};
-let pointer=null,grabX=0,grabY=0,downX=0,downY=0;
+let pointer=null,grabX=0,grabY=0,downX=0,downY=0,startedOnGlass=false,dragged=false,deskLens=null;
 
 function load(key,url){return new Promise((resolve,reject)=>{const im=new Image(); im.onload=()=>{art[key]=im; resolve();}; im.onerror=()=>reject(new Error(url)); im.src=url;});}
 function shuffle(a){a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a;}
@@ -97,7 +97,22 @@ function entryRows(entry){ return looseRows(entry); }
 function drawInspect(){
   const rec=records[current], entry=currentEntry(), r=entry.r, kind=entry.kind;
   drawDesk(); g.fillStyle='rgba(18,12,10,.64)'; g.fillRect(0,0,W,H);
-  g.save(); g.translate(W/2,H/2+8); g.rotate(-.018);
+  g.save();
+  if(rec.type==='folder'){
+    const fw=1320,fh=fw*art.folder.height/art.folder.width,fx=(W-fw)/2,fy=64;
+    g.save();g.shadowColor='#080504dc';g.shadowBlur=24;g.shadowOffsetY=12;g.drawImage(art.folder,fx,fy,fw,fh);g.restore();
+    const lx=fx+fw*.304,ly=fy+fh*.235;
+    g.save();g.globalCompositeOperation='multiply';
+    fitText('ЛИЧНОЕ ДОСЬЕ',lx,ly,28,360,'#583b29');fitText(r.name,lx,ly+48,25,365,'#40291b');
+    line(lx-155,ly+76,lx+155,ly+76,'#79543c88');
+    const labels=['Технический паспорт','Личные данные','Регистрация кристалла','Допуски'];
+    labels.forEach((v,i)=>{let yy=ly+118+i*47;fitText((i+1)+'. '+v,lx-162,yy,21,326,i===page?'#542719':'#75513a','left');if(i===page)line(lx-161,yy+15,lx+151,yy+15,'#8a513eaa',1.8)});
+    g.restore();
+    // Four actual leaves: previous pages stay represented in the stack, selected page is on the right.
+    const px=fx+fw*.747,py=fy+fh*.483;
+    g.translate(px,py);g.scale(.91,.91);g.rotate(-.012);
+    for(let i=3;i>0;i--){const other=rec.pages[(page+i)%4].r;g.save();g.rotate(i*.010);g.shadowColor='#180d09a0';g.shadowBlur=5;g.shadowOffsetY=2;drawPaperTexture(art['paper'+(5+(other.paper-5+i)%5)],-260+i*5,-345+i*4,520,690);g.restore();}
+  }else{g.translate(W/2,H/2+8);g.rotate(-.018);}
   const pw=520, ph=690, img=art['paper'+r.paper];
   g.shadowColor='#000d'; g.shadowBlur=22; g.shadowOffsetY=9;
   if(rec.type==='envelope'){
@@ -187,8 +202,8 @@ function requestDraw(){ if(!frame) frame=requestAnimationFrame(render); }
 
 function pick(x,y){let best=-1,dist=Infinity;records.forEach((r,i)=>{const a=r.slot;if(r.type==='visible')return;const rad=-a.a*Math.PI/180,dx=x-a.x,dy=y-a.y,xx=dx*Math.cos(rad)-dy*Math.sin(rad),yy=dx*Math.sin(rad)+dy*Math.cos(rad);const d=(xx/(a.w*.55))**2+(yy/(a.h*.48))**2;if(d<1.15&&d<dist){best=i;dist=d;}});return best;}
 function selectedRecord(){ return selected>=0?records[selected]:null; }
-const icons={folder:'<path d="M3 9h11l4 4h15v17H3z M3 9V5h12l4 4h12v4 M7 25h19"/>',hidden:'<path d="M8 3h16l7 7v24H8z M24 3v8h7 M13 16h13 M13 21h13 M13 26h9"/>',envelope:'<path d="M3 8h30v22H3z M3 8l15 13L33 8 M3 30l11-12 M33 30L22 18"/><circle cx="18" cy="21" r="3" fill="currentColor" stroke="none"/>'};
-function actionConfig(rec){if(!rec||rec.type==='visible')return null;return {icon:icons[rec.type],text:{folder:'Открыть папку с документами',hidden:'Осмотреть бланк',envelope:'Изучить конверт'}[rec.type]};}
+function actionConfig(rec){if(!rec||rec.type==='visible')return null;return {text:{folder:'Открыть папку с документами',hidden:'Осмотреть бланк',envelope:'Изучить конверт'}[rec.type]};}
+function lensSource(x,y){const xx=x-lens.x,yy=y-lens.y,rad=(xx/RX)**2+(yy/RY)**2,k=.225+.13*rad;return [lens.x+xx*k+.013*yy,lens.y+yy*k-.012*xx];}
 function selectAtLens(){ if(mode!=='desk') return; selected=pick(lens.x,lens.y); updateUI(); requestDraw(); }
 function move(x,y){ lens.x=Math.max(0,Math.min(W,x)); lens.y=Math.max(0,Math.min(H,y)); if(mode==='desk') selectAtLens(); else requestDraw(); }
 
@@ -202,12 +217,13 @@ function updateUI(){
   $('prevPage').hidden=!many; $('nextPage').hidden=!many; $('pageLabel').hidden=!many;
   $('pageLabel').textContent=many?`Лист ${page+1} / ${records[current].pages.length}`:'';
   $('prevPage').disabled=!many||page===0; $('nextPage').disabled=!many||page>=records[current].pages.length-1;
-  if(inspecting){ $('openFolder').hidden=true; }
-  else if(rec && actionConfig(rec)){const act=actionConfig(rec);$('openFolder').hidden=false;$('openFolder').disabled=false;if($('openFolder').dataset.type!==rec.type){$('openFolder').dataset.type=rec.type;$('openFolder').innerHTML=`<svg class="ico" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${act.icon}</svg><span>${act.text}</span>`;}}
-  else { $('openFolder').hidden=true; }
+  const act=!inspecting&&mode==='desk'?actionConfig(rec):null;
+  $('actionWrap').hidden=!act;
+  if(act){const btn=$('openFolder');btn.disabled=false;btn.textContent=act.text;if(btn.dataset.type!==rec.type){btn.dataset.type=rec.type;$('actionArt').src='preview-'+rec.type+'85.webp';}}
+
 }
-function openEntry(i=selected){ if(mode!=='desk'||i<0||records[i].type==='visible') return; current=i; page=0; mode='inspect'; lens={x:W*.5,y:H*.38}; $('hint').hidden=true; updateUI(); rebuild(); }
-function toDesk(){ scene.style.visibility='visible'; mode='desk'; current=-1; page=0; selected=pick(lens.x,lens.y); updateUI(); rebuild(); }
+function openEntry(i=selected){ if(mode!=='desk'||i<0||records[i].type==='visible') return; deskLens={...lens};current=i; page=0; mode='inspect'; lens={x:records[i].type==='folder'?W*.70:W*.5,y:H*.38}; $('hint').hidden=true; updateUI(); rebuild(); }
+function toDesk(){ scene.style.visibility='visible'; mode='desk'; current=-1; page=0;if(deskLens)lens={...deskLens}; selected=pick(lens.x,lens.y); updateUI(); rebuild(); }
 function turn(delta){ if(mode!=='inspect') return; const rec=records[current]; if(!rec||rec.type!=='folder') return; const n=page+delta; if(n<0||n>=rec.pages.length) return; page=n; updateUI(); rebuild(); }
 function hint(s){ clearTimeout(toastTimer); $('hint').textContent=s; $('hint').hidden=false; toastTimer=setTimeout(()=>$('hint').hidden=true,5200); }
 function verify(){ mode='verify'; $('clearSight').hidden=true; scene.style.visibility='hidden'; $('controls').hidden=true; $('hint').hidden=true; $('verifyPrompt').textContent='Вы покинули архив. Укажите номер кристалла владельца: '+target.name+'.'; $('verification').hidden=false; $('code').value=''; $('result').textContent=''; $('code').focus(); }
@@ -215,21 +231,21 @@ function close(){ if(window.parent!==window) window.parent.postMessage('algar-ar
 function position(e){ const r=scene.getBoundingClientRect(); return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]; }
 function insideShard(x,y){ let px=(x-lens.x)/RX, py=(y-lens.y)/RY, hit=false; for(let i=0,j=vertices.length-1;i<vertices.length;j=i++){ const [a,b]=vertices[i], [c,d]=vertices[j]; if((b>py)!==(d>py)&&px<(c-a)*(py-b)/(d-b)+a) hit=!hit; } return hit; }
 
-scene.addEventListener('pointerdown',e=>{ if(!ready||mode==='verify'||pointer!==null) return; pointer=e.pointerId; const [x,y]=position(e); downX=x; downY=y; if(!clearSight&&insideShard(x,y)){ grabX=x-lens.x; grabY=y-lens.y; } else { grabX=grabY=0; move(x,y); } scene.setPointerCapture(e.pointerId); scene.focus({preventScroll:true}); });
-scene.addEventListener('pointermove',e=>{ if(!ready||mode==='verify') return; const [x,y]=position(e); if(pointer===e.pointerId) move(x-grabX,y-grabY); else if(clearSight&&pointer===null&&e.pointerType==='mouse') move(x,y); });
-scene.addEventListener('pointerup',e=>{ if(pointer!==e.pointerId) return; const [x,y]=position(e); move(x-grabX,y-grabY); const dx=x-downX, dy=y-downY; const tap=Math.hypot(dx,dy)<16; const rec=selectedRecord(); pointer=null; if(scene.hasPointerCapture(e.pointerId)) scene.releasePointerCapture(e.pointerId);  });
+scene.addEventListener('pointerdown',e=>{ if(!ready||mode==='verify'||pointer!==null) return; pointer=e.pointerId; const [x,y]=position(e); downX=x; downY=y; dragged=false;startedOnGlass=!clearSight&&insideShard(x,y); if(startedOnGlass){ grabX=x-lens.x; grabY=y-lens.y; } else { grabX=grabY=0; move(x,y); } scene.setPointerCapture(e.pointerId); scene.focus({preventScroll:true}); });
+scene.addEventListener('pointermove',e=>{ if(!ready||mode==='verify') return; const [x,y]=position(e); if(pointer===e.pointerId){if(Math.hypot(x-downX,y-downY)>12)dragged=true;move(x-grabX,y-grabY);} else if(clearSight&&pointer===null&&e.pointerType==='mouse') move(x,y); });
+scene.addEventListener('pointerup',e=>{ if(pointer!==e.pointerId) return; const [x,y]=position(e); move(x-grabX,y-grabY); const dx=x-downX, dy=y-downY; const tap=!dragged&&Math.hypot(dx,dy)<12;const hit=mode==='desk'&&tap?(clearSight?pick(x,y):startedOnGlass&&insideShard(x,y)?pick(...lensSource(x,y)):-1):-1; pointer=null; if(scene.hasPointerCapture(e.pointerId)) scene.releasePointerCapture(e.pointerId);if(hit>=0)openEntry(hit);});
 scene.addEventListener('pointercancel',()=>pointer=null); scene.addEventListener('lostpointercapture',()=>pointer=null);
 scene.addEventListener('keydown',e=>{ if(!ready||mode==='verify') return; const d=e.shiftKey?40:12, steps={ArrowLeft:[-d,0],ArrowRight:[d,0],ArrowUp:[0,-d],ArrowDown:[0,d]}; if(steps[e.key]){ e.preventDefault(); move(lens.x+steps[e.key][0],lens.y+steps[e.key][1]); } else if(e.key==='Enter'){ e.preventDefault(); const rec=selectedRecord(); if(mode==='desk'&&rec) openEntry(selected); } else if(e.key==='Escape'&&mode==='inspect') toDesk(); });
 
 $('clearSight').onclick=()=>{ if(!ready||mode==='verify') return; clearSight=!clearSight; $('archive').classList.toggle('clear-sight',clearSight); $('clearSight').setAttribute('aria-pressed',String(clearSight)); $('clearSight').textContent=clearSight?'Вернуть размытие':'Прозреть'; $('hint').hidden=true; requestDraw(); };
 $('openFolder').onclick=()=>openEntry(); $('backDesk').onclick=toDesk; $('prevPage').onclick=()=>turn(-1); $('nextPage').onclick=()=>turn(1); $('leave').onclick=verify; $('exit').onclick=close; $('finish').onclick=close; $('restart').onclick=newRound; $('returnDesk').onclick=()=>{ $('verification').hidden=true; $('controls').hidden=false; toDesk(); };
-$('help').onclick=()=>hint('Осматривайте архив через осколок. Папки открываются кнопкой «Открыть папку с документами», торчащие бланки — кнопкой «Осмотреть бланк», конверты — кнопкой «Изучить конверт». Полностью видимые бланки читаются прямо на столе. В папке лежат четыре документа одного человека. Запомните четыре цифры номера РК.');
+$('help').onclick=()=>hint('Осматривайте архив через осколок. Коснитесь имени внутри стекла, чтобы открыть предмет. Папки открываются кнопкой «Открыть папку с документами», торчащие бланки — кнопкой «Осмотреть бланк», конверты — кнопкой «Изучить конверт». Полностью видимые бланки читаются прямо на столе. В папке лежат четыре документа одного человека. Запомните четыре цифры номера РК.');
 $('code').addEventListener('input',()=>{ $('code').value=$('code').value.replace(/\D/g,'').slice(0,4); });
 $('codeForm').onsubmit=e=>{ e.preventDefault(); if(completed||mode!=='verify') return; if($('code').value===target.id){ completed=true; $('result').textContent='Номер совпадает. Задание выполнено.'; $('result').className='success'; $('codeForm').hidden=true; $('returnDesk').hidden=true; $('restart').hidden=false; $('finish').hidden=false; } else { $('result').textContent='Номер не совпадает. Проверьте ещё раз.'; $('result').className=''; $('code').select(); } };
 
 (async()=>{ try{
   await Promise.all([
-    load('desk','desk83.webp'), load('shard','shard79.png'),
+    load('desk','desk83.webp'), load('shard','shard79.png'),load('folder','open-folder85.webp'),
     ...Array.from({length:5},(_,i)=>load('paper'+(i+5),`../../assets/registry/paper71/paper-0${i+5}.webp`)),
     ...Array.from({length:5},(_,i)=>load('orn'+(i+5),`../../assets/registry/paper71/ornament-0${i+5}.svg`).catch(()=>{})),
     ...['people','crystals','permits','devices'].flatMap(k=>[

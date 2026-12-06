@@ -8,3 +8,9 @@
 #controls #openFolder .ico{width:2.4cqw;height:2.4cqw;flex:none;color:#e3bb7d;filter:drop-shadow(0 1px 1px #000);}
 #controls #prevPage,#controls #nextPage{min-width:4cqw;font-size:1.8cqw;line-height:1;}
 .top .task{max-width:70%;padding:.4cqw .8cqw;background:#201612e8;}
+
+/* v0.85: miniature artwork behind the left edge, independent of the clipped frame. */
+#actionWrap{position:relative;display:flex;align-items:center;margin-right:auto;margin-left:4.7cqw;isolation:isolate;pointer-events:none!important;min-height:4.15cqw}
+#actionWrap #actionArt{position:absolute;left:-4.7cqw;bottom:-.2cqw;width:5.7cqw;height:6.6cqw;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 .15cqw .22cqw #000c);pointer-events:none;z-index:0}
+#actionWrap #openFolder{position:relative;z-index:1;pointer-events:auto;margin:0;width:24cqw;min-width:24cqw;padding:.5cqw 1.4cqw}
+#actionWrap:has(#openFolder[data-type="envelope"]) #actionArt{width:6.1cqw;height:5.4cqw;left:-5.05cqw;bottom:.15cqw}
