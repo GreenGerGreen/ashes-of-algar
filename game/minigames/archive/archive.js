@@ -1,10 +1,10 @@
 (()=>{'use strict';
 const W=1648,H=928,S=2;
 const $=id=>document.getElementById(id);
-const scene=$('scene'),ctx=scene.getContext('2d',{alpha:false});
-const sharp=document.createElement('canvas'),blurred=document.createElement('canvas'),tiny=document.createElement('canvas');
-sharp.width=W*S; sharp.height=H*S; blurred.width=W; blurred.height=H; tiny.width=W/2; tiny.height=H/2;
-let g=sharp.getContext('2d',{willReadFrequently:true}); const b=blurred.getContext('2d'), t=tiny.getContext('2d');
+const scene=$('scene'),ctx=scene.getContext('2d'),vision=$('visionBase'),vctx=vision.getContext('2d',{alpha:false});
+const sharp=document.createElement('canvas');
+sharp.width=W*S; sharp.height=H*S;
+let g=sharp.getContext('2d',{willReadFrequently:true});
 const art={};
 
 // Coordinates from the author's marked 648 × 364 reference. The artwork is one immutable layer.
@@ -28,7 +28,7 @@ const titles={
   letter:['СЛУЖЕБНОЕ ПИСЬМО','архивная сопроводительная записка','АР-']
 };
 
-let records=[],target=null,selected=-1,current=-1,page=0,mode='desk',pixels=null,frame=0,toastTimer=0,ready=false,completed=false,clearSight=false;
+let records=[],target=null,targetSource=null,selected=-1,current=-1,page=0,mode='desk',pixels=null,frame=0,toastTimer=0,ready=false,completed=false,clearSight=false;
 let lens={x:W*.52,y:H*.53};
 let flipping=null; const leafCache=new Map();
 const turnCanvas=document.createElement('canvas');turnCanvas.width=W;turnCanvas.height=H;const turnCtx=turnCanvas.getContext('2d',{willReadFrequently:true});
@@ -60,15 +60,15 @@ function createPerson(name,used,idx){
   };
 }
 
-function createFolderRecord(slot,p){return {slot,type:'folder',name:p.name,person:p,pages:pageKinds.map(kind=>({r:p,kind}))};}
-function createDocRecord(slot,p){return {slot,type:slot.type,name:p.name,person:p,entry:{r:p,kind:slot.kind}};}
-function createEnvelopeRecord(slot,p){return {slot,type:'envelope',name:p.name,person:p,entry:{r:p,kind:'letter',subject:slot.kind}};}
+function createFolderRecord(slot,p){const papers=shuffle([5,6,7,8,9]);return {slot,type:'folder',name:p.name,person:p,pages:pageKinds.map((kind,i)=>({r:p,kind,paper:papers[i]}))};}
+function createDocRecord(slot,p){return {slot,type:slot.type,name:p.name,person:p,entry:{r:p,kind:slot.kind,paper:randInt(5,9)}};}
+function createEnvelopeRecord(slot,p){return {slot,type:'envelope',name:p.name,person:p,entry:{r:p,kind:'letter',subject:slot.kind,paper:randInt(5,9)}};}
 function newRound(){
   flipping=null;leafCache.clear();
-  scene.style.visibility='visible';
+  scene.style.visibility='visible';vision.style.visibility='visible';$('lighting').hidden=false;
   const names=shuffle(pool), used=new Set();
   records=slotDefs.map((slot,idx)=>{ const p=createPerson(names[idx],used,idx); return slot.type==='folder'?createFolderRecord(slot,p):slot.type==='envelope'?createEnvelopeRecord(slot,p):createDocRecord(slot,p); });
-  const candidates=records.filter(r=>r.type==='folder'||r.slot.kind==='crystals'); target=candidates[randInt(0,candidates.length-1)].person;
+  const candidates=records.filter(r=>r.type==='folder'||r.slot.kind==='crystals'); targetSource=candidates[randInt(0,candidates.length-1)];target=targetSource.person;
   selected=-1; current=-1; page=0; mode='desk'; completed=false; clearSight=false;
   lens={x:W*.51,y:H*.52};
   $('archive').classList.remove('clear-sight'); $('clearSight').setAttribute('aria-pressed','false'); $('clearSight').textContent='Прозреть';
@@ -82,8 +82,11 @@ function drawName(record){const {x,y,w,a}=record.slot;g.save();g.translate(x,y);
  const prefix=record.type==='envelope'?'Для: ':'';fitText(prefix+record.name,0,0,record.type==='envelope'?11.8:12.6,w-5,'#40281a','center',record.type==='envelope'?'Georgia':'Georgia');g.restore();}
 function codeOf(r,kind){return (kind==='crystals'?'РК-'+r.id:kind==='devices'?'МУ-'+r.device:kind==='people'?'Л-'+r.personal:'РМ-'+r.permit);}
 function drawVisible(record){const {x,y,w,a}=record.slot,r=record.person,kind=record.entry.kind;g.save();g.translate(x,y);g.rotate(a*Math.PI/180);g.globalCompositeOperation='multiply';g.globalAlpha=.89;
- fitText(r.name,0,0,13,w,'#41281b');fitText(titles[kind][0],0,18,11,w,'#523826');fitText('№ '+codeOf(r,kind),0,36,14,w,'#422819');
- const rows=looseRows(record.entry).slice(1);rows.forEach(([label,value],i)=>{fitText(label+': '+value,0,57+i*16,9.3,w,'#523826');});g.restore();}
+ const sub={crystals:['о регистрации','магического кристалла'],devices:['магического','устройства'],people:['Регистрационная','карточка лица'],permits:['на использование','магических материалов']}[kind];
+ fitText(r.name,0,0,13,w,'#41281b');fitText(titles[kind][0],0,18,11,w,'#523826');
+ sub.forEach((v,i)=>fitText(v,0,31+i*12,10.5,w,'#523826'));
+ fitText('№ '+codeOf(r,kind),0,59,14,w,'#422819');
+ const rows=looseRows(record.entry).slice(1);rows.forEach(([label,value],i)=>{fitText(label+': '+value,0,75+i*12,9.3,w,'#523826');});g.restore();}
 function looseRows(entry){
   const r=entry.r, kind=entry.kind;
   if(kind==='crystals') return [['Владелец',r.name],['Вид',r.type],['Происхождение','Синтетический'],['Назначение','Личное'],['Статус','Действителен']];
@@ -107,14 +110,19 @@ function drawEmptyFolder(){
  g.drawImage(im,mid+24,0,im.width-mid-24,im.height,FW*(mid+24)/im.width,0,FW*(im.width-mid-24)/im.width,FH);
  g.restore();
 }
+// A leaf owns one texture for both faces. Back coordinates are kept in front-space
+// so projection and the final mirrored resting position are exactly the same.
 function leaf(entry,back=false){
- const key=entry.r.name+'|'+entry.kind+'|'+back;
+ const paper=entry.paper??entry.r.paper,key=entry.r.name+'|'+entry.kind+'|'+paper+'|'+back;
  if(leafCache.has(key))return leafCache.get(key);
- const c=document.createElement('canvas');c.width=1040;c.height=1380;const old=g;g=c.getContext('2d');g.setTransform(2,0,0,2,520,690);
- if(back)drawPaperTexture(art['paper'+entry.r.paper],-260,-345,520,690);else drawDocument(entry,false);
+ const c=document.createElement('canvas');c.width=1040;c.height=1380;const old=g;g=c.getContext('2d');
+ const im=art['paper'+paper],aspect=im.width/im.height,scaleX=Math.min(1,aspect/(520/690)),scaleY=Math.min(1,(520/690)/aspect);
+ g.setTransform(2*scaleX,0,0,2*scaleY,520,690);
+ if(back)drawPaperTexture(im,-260,-345,520,690);else drawDocument(entry,false,true);
  g=old;leafCache.set(key,c);return c;
 }
-function layLeaf(entry,back,x,y){g.save();g.shadowColor='#160b07a0';g.shadowBlur=6;g.shadowOffsetY=3;g.drawImage(leaf(entry,back),x,y,PW,PH);g.restore();}
+function layLeaf(entry,back,x,y){g.save();g.shadowColor='#160b07a0';g.shadowBlur=6;g.shadowOffsetY=3;
+ if(back){g.translate(x+PW,y);g.scale(-1,1);g.drawImage(leaf(entry,true),0,0,PW,PH);}else g.drawImage(leaf(entry,false),x,y,PW,PH);g.restore();}
 function drawFolderSpread(rec){
  drawEmptyFolder();
  const leftCount=flipping?Math.min(flipping.from,flipping.to):page;
@@ -129,15 +137,15 @@ function drawInspect(){
  if(rec.type==='folder'){drawFolderSpread(rec);return;}
  g.save();g.translate(W/2,H/2+8);g.rotate(-.018);drawDocument(entry,rec.type==='envelope');g.restore();
 }
-function drawDocument(entry,isLetter){
+function drawDocument(entry,isLetter,onLeaf=false){
  const r=entry.r,kind=entry.kind;g.save();
-  const pw=520, ph=690, img=art['paper'+r.paper];
-  g.shadowColor='#000d'; g.shadowBlur=22; g.shadowOffsetY=9;
+  const pw=520, ph=690, paperId=entry.paper??r.paper, img=art['paper'+paperId];
+  if(!onLeaf){const ratio=img.width/img.height;g.scale(Math.min(1,ratio/(pw/ph)),Math.min(1,(pw/ph)/ratio));g.shadowColor='#000d';g.shadowBlur=22;g.shadowOffsetY=9;}
   if(isLetter){
-    const paper=art['paper'+r.paper];drawPaperTexture(paper,-pw/2,-ph/2,pw,ph);g.shadowColor='transparent';g.shadowBlur=0;g.shadowOffsetY=0;
+    const paper=img;drawPaperTexture(paper,-pw/2,-ph/2,pw,ph);g.shadowColor='transparent';g.shadowBlur=0;g.shadowOffsetY=0;
     // Two horizontal fold marks on the unfolded letter, not envelope flaps.
     for(const y of [-ph/6,ph/6]){let fold=g.createLinearGradient(0,y-9,0,y+9);fold.addColorStop(0,'#4e2d1000');fold.addColorStop(.43,'#55351428');fold.addColorStop(.49,'#6b452f65');fold.addColorStop(.54,'#fff0c274');fold.addColorStop(1,'#fff0c200');g.fillStyle=fold;g.fillRect(-pw/2+12,y-9,pw-24,18);}
-    const orn=art['orn'+r.paper];if(orn)g.drawImage(orn,-pw/2,-ph/2,pw,ph);
+    const orn=art['orn'+paperId];if(orn)g.drawImage(orn,-pw/2,-ph/2,pw,ph);
     fitText('ОТДЕЛ РЕГИСТРАЦИИ И ЛИЦЕНЗИРОВАНИЯ МАГИИ',0,-232,13,440,'#60422b');
     fitText('ИЗВЕЩЕНИЕ',0,-185,33,440,'#432a1c');
     fitText('Для: '+r.name,0,-140,23,440,'#4b3122');
@@ -148,7 +156,7 @@ function drawDocument(entry,isLetter){
     const k=crystal?'crystals':'devices';if(art['stamp'+k]){g.save();g.globalCompositeOperation='multiply';g.globalAlpha=.68;g.drawImage(art['stamp'+k],120,205,97,97);g.restore();}
   } else {
     drawPaperTexture(img,-pw/2,-ph/2,pw,ph); g.shadowColor='transparent';
-    const orn=art['orn'+r.paper]; if(orn) g.drawImage(orn,-pw/2,-ph/2,pw,ph);
+    const orn=art['orn'+paperId]; if(orn) g.drawImage(orn,-pw/2,-ph/2,pw,ph);
     fitText('КОРОЛЕВСКИЙ КОМИТЕТ МАГИЧЕСКОГО НАДЗОРА',0,-237,13,456,'#63442e');
     fitText(titles[kind][0],0,-194,30,450,'#432a1c'); fitText(titles[kind][1],0,-158,20,450,'#493122');
     const code = kind==='crystals'?r.id:kind==='people'?r.personal:kind==='permits'?r.permit:r.device;
@@ -165,27 +173,10 @@ function drawDocument(entry,isLetter){
   g.restore();
 }
 
-function boxBlur(src,dst,w,h,r,horizontal){
-  const stride=w*4;
-  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
-    let tr=0,tg=0,tb=0,ta=0,c=0;
-    for(let k=-r;k<=r;k++){
-      const xx=horizontal?x+k:x, yy=horizontal?y:y+k;
-      if(xx<0||yy<0||xx>=w||yy>=h) continue;
-      const i=yy*stride+xx*4; tr+=src[i]; tg+=src[i+1]; tb+=src[i+2]; ta+=src[i+3]; c++;
-    }
-    const o=y*stride+x*4; dst[o]=tr/c; dst[o+1]=tg/c; dst[o+2]=tb/c; dst[o+3]=ta/c;
-  }
-}
-
 function rebuild(){
-  g.setTransform(S,0,0,S,0,0); g.clearRect(0,0,W,H);
-  if(mode==='desk') drawDesk(); else drawInspect();
+  g.setTransform(S,0,0,S,0,0);g.clearRect(0,0,W,H);
+  if(mode==='desk')drawDesk();else drawInspect();
   pixels=g.getImageData(0,0,W*S,H*S).data;
-  t.imageSmoothingEnabled=true; t.imageSmoothingQuality='high'; t.drawImage(sharp,0,0,tiny.width,tiny.height);
-  const image=t.getImageData(0,0,tiny.width,tiny.height),data=image.data,tmp=new Uint8ClampedArray(data.length),ww=tiny.width,hh=tiny.height;
-  for(let pass=0;pass<4;pass++){ boxBlur(data,tmp,ww,hh,2,true); boxBlur(tmp,data,ww,hh,2,false); }
-  t.putImageData(image,0,0); b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high'; b.drawImage(tiny,0,0,W,H); b.fillStyle='rgba(22,12,10,.12)'; b.fillRect(0,0,W,H);
   requestDraw();
 }
 
@@ -205,39 +196,41 @@ function paintTurn(now){
  const f=flipping;if(!f)return null;
  const raw=Math.min(1,Math.max(0,(now-f.start)/f.duration));
  if(raw>=1){page=f.to;flipping=null;updateUI();rebuild();return null;}
- const t0=raw*raw*(3-2*raw),p=f.to>f.from?t0:1-t0;
+ const t0=raw*raw*raw*(raw*(raw*6-15)+10),p=f.to>f.from?t0:1-t0;
  const baseAngle=Math.PI*p,curve=Math.sin(baseAngle),hinge=RIGHT+(LEFT+PW-RIGHT)*p;
  const entry=records[current].pages[Math.min(f.from,f.to)],front=leaf(entry,false),back=leaf(entry,true),c=turnCtx;
  c.setTransform(1,0,0,1,0,0);c.drawImage(sharp,0,0,W,H);
  // The lifted page casts a soft shadow on the paper beneath it.
  c.save();c.globalAlpha=.20*curve;c.fillStyle='#160c07';c.shadowColor='#000';c.shadowBlur=30*curve+2;
  c.fillRect(Math.min(hinge,hinge+PW*Math.cos(baseAngle)),PY+13,Math.max(4,Math.abs(PW*Math.cos(baseAngle))),PH-10);c.restore();
- const strips=56;
+ const strips=100;
  function point(u){const angle=baseAngle+.48*curve*Math.sin(u*Math.PI);const z=u*PW*Math.sin(angle);return {x:hinge+u*PW*Math.cos(angle),y:PY-z*.19,scale:1+z*.00024,z};}
  const parts=[];for(let i=0;i<strips;i++){const a=point(i/strips),b=point((i+1)/strips);parts.push({i,a,b,z:(a.z+b.z)/2});}
  parts.sort((a,b)=>a.z-b.z);
  for(const {i,a,b} of parts){const dx=b.x-a.x;if(Math.abs(dx)<.1)continue;const face=dx>0?front:back,hh=PH*(a.scale+b.scale)/2,yy=(a.y+b.y)/2-(hh-PH)/2;
   c.save();c.translate(a.x,yy);c.scale(dx<0?-1:1,1);const dw=Math.abs(dx)+.7,sw=face.width/strips;
   c.drawImage(face,i*sw,0,sw,face.height,0,0,dw,hh);
-  c.fillStyle=`rgba(61,32,14,${curve*(.07+.12*Math.abs(Math.sin(baseAngle+i/strips)))})`;c.fillRect(0,0,dw,hh);c.restore();
+  c.restore();
  }
  return turnCanvas;
 }
 function render(){
   frame=0; if(!pixels||mode==='verify') return;
   const animated=flipping?paintTurn(performance.now()):null;
-  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-  if(animated){if(clearSight)ctx.drawImage(animated,0,0,W,H);else if('filter' in ctx){ctx.save();ctx.filter='blur(8px)';ctx.drawImage(animated,0,0,W,H);ctx.restore();ctx.fillStyle='rgba(22,12,10,.12)';ctx.fillRect(0,0,W,H);}else{t.drawImage(animated,0,0,tiny.width,tiny.height);ctx.drawImage(tiny,0,0,W,H);}}
-  else ctx.drawImage(clearSight?sharp:blurred,0,0,W,H);
+  // CSS blur on a separate background canvas works in Safari as well as Chromium.
+  // The lens is a transparent foreground canvas; its live sample is never blurred.
+  vctx.imageSmoothingEnabled=true;vctx.imageSmoothingQuality='high';
+  vctx.drawImage(animated||sharp,0,0,W,H);
+  ctx.clearRect(0,0,W,H);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
   if(flipping)requestDraw();
-  if(clearSight) return;
+  if(clearSight)return;
   ctx.save(); shardPath(); ctx.shadowColor='#060404cc'; ctx.shadowBlur=16; ctx.shadowOffsetY=5; ctx.fillStyle='#171113'; ctx.fill(); ctx.restore();
   const ox=animated?Math.max(0,Math.min(W-240,Math.floor(lens.x)-120)):0,oy=animated?Math.max(0,Math.min(H-160,Math.floor(lens.y)-80)):0;
   const sample=animated?turnCtx.getImageData(ox,oy,240,160).data:pixels,ss=animated?1:S,sw=animated?240:W*S,maxx=sw-1,maxy=(animated?160:H*S)-1;
   for(let i=0;i<dxs.length;i++){
     const px=Math.max(0,Math.min(maxx-1,(lens.x+dxs[i]-ox)*ss)), py=Math.max(0,Math.min(maxy-1,(lens.y+dys[i]-oy)*ss));
     const ix=px|0, iy=py|0, fx=px-ix, fy=py-iy, p=(iy*sw+ix)*4, q=p+4, z=p+sw*4, u=z+4, j=i*4;
-    for(let c=0;c<3;c++){ const a=pixels[p+c]*(1-fx)+pixels[q+c]*fx, v=pixels[z+c]*(1-fx)+pixels[u+c]*fx; ld[j+c]=a*(1-fy)+v*fy; }
+    for(let c=0;c<3;c++){ const a=sample[p+c]*(1-fx)+sample[q+c]*fx, v=sample[z+c]*(1-fx)+sample[u+c]*fx; ld[j+c]=a*(1-fy)+v*fy; }
     if(fringe[i]>.4){ const shift=Math.min(maxx-ix,Math.floor(fringe[i]*ss)); ld[j]=sample[p+shift*4]; ld[j+2]=sample[p-Math.min(ix,shift)*4+2]; }
     ld[j+3]=255;
   }
@@ -256,7 +249,7 @@ function move(x,y){ lens.x=Math.max(0,Math.min(W,x)); lens.y=Math.max(0,Math.min
 
 function updateUI(){
   $('clearSight').hidden=mode==='verify';$('leave').hidden=mode==='verify';
-  $('objective').textContent='Найти дело: '+target.name+' · запомнить номер кристалла';
+  $('objective').textContent=(targetSource.type==='envelope'?'Найти извещение ОРиЛМ о перерегистрации кристалла':'Найти свидетельство о регистрации кристалла')+'. Владелец: '+target.name+'. Запомнить регистрационный номер.';
   const inspecting=mode==='inspect';
   const rec=selectedRecord();
   $('backDesk').hidden=!inspecting;$('backDesk').textContent=inspecting&&records[current]?.type==='folder'?'Закрыть папку':'‹ К столу';$('backDesk').disabled=!!flipping;$('leave').disabled=!!flipping;
@@ -270,10 +263,10 @@ function updateUI(){
 
 }
 function openEntry(i=selected){ if(mode!=='desk'||i<0||records[i].type==='visible') return; leafCache.clear();deskLens={...lens};current=i; page=0; mode='inspect'; lens={x:records[i].type==='folder'?W*.70:W*.5,y:H*.38}; $('hint').hidden=true; updateUI(); rebuild(); }
-function toDesk(){ if(flipping)return;leafCache.clear();scene.style.visibility='visible'; mode='desk'; current=-1; page=0;if(deskLens)lens={...deskLens}; selected=pick(lens.x,lens.y); updateUI(); rebuild(); }
-function turn(delta){if(flipping||mode!=='inspect')return;const rec=records[current];if(!rec||rec.type!=='folder')return;const n=page+delta;if(n<0||n>=rec.pages.length)return;flipping={from:page,to:n,start:Infinity,duration:matchMedia('(prefers-reduced-motion: reduce)').matches?1:850};updateUI();rebuild();flipping.start=performance.now();requestDraw();}
+function toDesk(){ if(flipping)return;leafCache.clear();scene.style.visibility='visible';vision.style.visibility='visible';$('lighting').hidden=false; mode='desk'; current=-1; page=0;if(deskLens)lens={...deskLens}; selected=pick(lens.x,lens.y); updateUI(); rebuild(); }
+function turn(delta){if(flipping||mode!=='inspect')return;const rec=records[current];if(!rec||rec.type!=='folder')return;const n=page+delta;if(n<0||n>=rec.pages.length)return;flipping={from:page,to:n,start:Infinity,duration:matchMedia('(prefers-reduced-motion: reduce)').matches?1:1150};updateUI();rebuild();flipping.start=performance.now();requestDraw();}
 function hint(s){ clearTimeout(toastTimer); $('hint').textContent=s; $('hint').hidden=false; toastTimer=setTimeout(()=>$('hint').hidden=true,5200); }
-function verify(){if(flipping)return; mode='verify';$('leave').hidden=true;$('actionWrap').hidden=true; $('clearSight').hidden=true; scene.style.visibility='hidden'; $('controls').hidden=true; $('hint').hidden=true; $('verifyPrompt').textContent='Вы покинули архив. Укажите номер кристалла владельца: '+target.name+'.'; $('verification').hidden=false; $('code').value=''; $('result').textContent=''; $('code').focus(); }
+function verify(){if(flipping)return; mode='verify';$('leave').hidden=true;$('actionWrap').hidden=true; $('clearSight').hidden=true; scene.style.visibility='hidden';vision.style.visibility='hidden';$('lighting').hidden=true; $('controls').hidden=true; $('hint').hidden=true; $('verifyPrompt').textContent='Вы покинули архив. Укажите номер кристалла владельца: '+target.name+'.'; $('verification').hidden=false; $('code').value=''; $('result').textContent=''; $('code').focus(); }
 function close(){ if(window.parent!==window) window.parent.postMessage('algar-archive-close-v1',location.origin); else location.href='../../index.html'; }
 function position(e){ const r=scene.getBoundingClientRect(); return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]; }
 function insideShard(x,y){ let px=(x-lens.x)/RX, py=(y-lens.y)/RY, hit=false; for(let i=0,j=vertices.length-1;i<vertices.length;j=i++){ const [a,b]=vertices[i], [c,d]=vertices[j]; if((b>py)!==(d>py)&&px<(c-a)*(py-b)/(d-b)+a) hit=!hit; } return hit; }
