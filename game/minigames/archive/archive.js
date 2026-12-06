@@ -325,16 +325,38 @@ function startVerdictFX(ok){
    const sec=(now-start)/2000;ctx.clearRect(0,0,w,h);
    const period=.98,burst=.62,t=Math.max(0,sec)%period;
    if(t<burst){
-     const q=t/burst;
-     // Peak brightness on the very first frame; the flash immediately divides at the emblem.
+     // A compact, unstable discharge at the emblem launches two rail impulses.
+     const q=Math.max(0,(t-.025)/(burst-.025));
      const flash=Math.pow(Math.max(0,1-t/.135),2);
-     if(flash>.012){light(ctx,cx,y,3*(1.15+1.55*flash),flash,color,null);light(ctx,cx,y,3*(.9+1.0*flash),flash*.85,color,0);}
-     const travel=v=>1-Math.pow(1-Math.max(0,Math.min(1,v)),1.28);
+     if(flash>.012){
+       const strength=1.5; // exactly half the v0.97 central glow scale
+       const jitter=.92+.08*Math.sin(t*84);
+       light(ctx,cx,y,strength*(1.15+1.55*flash),flash*jitter,color,null);
+       light(ctx,cx,y,strength*(.9+1.0*flash),flash*.85,color,0);
+       ctx.save();ctx.globalCompositeOperation='lighter';
+       const phase=t/.135;
+       // Irregular short lightning filaments, tethered to the same central origin.
+       for(let j=0;j<7;j++){
+         const a=j*tau/7+.29*Math.sin(j*4.8+phase*6);
+         const len=(3.5+5*Math.sin(j*2.7+1)**2)*(0.72+.35*phase);
+         ctx.beginPath();ctx.moveTo(cx,y);
+         for(let k=1;k<=4;k++){
+           const f=k/4, bend=Math.sin(j*5.2+k*2.4+phase*7)*1.5*f;
+           ctx.lineTo(cx+Math.cos(a)*len*f-Math.sin(a)*bend,y+Math.sin(a)*len*f+Math.cos(a)*bend);
+         }
+         ctx.strokeStyle=`rgba(${color.join(',')},${flash*.48})`;ctx.lineWidth=1.45;ctx.stroke();
+         ctx.strokeStyle=`rgba(255,249,224,${flash*.8})`;ctx.lineWidth=.38;ctx.stroke();
+       }
+       // A little elliptical shock front expanding out of the flash.
+       ctx.beginPath();ctx.ellipse(cx,y,2+phase*11,1+phase*4,0,0,tau);
+       ctx.strokeStyle=`rgba(${color.join(',')},${flash*.45})`;ctx.lineWidth=.6;ctx.stroke();ctx.restore();
+     }
+     const travel=v=>1-Math.pow(1-Math.max(0,Math.min(1,v)),1.48);
      const fade=Math.pow(1-q,1.2);
      for(const end of [leftEnd,rightEnd]){
        const at=v=>cx+(end-cx)*travel(v);
        const x=at(q),tail=at(q-.21);
-       if(fade>.012){
+       if(fade>.012 && t>=.025){
          trail(tail,x,fade);light(ctx,x,y,.75+.48*fade,fade,color,end<cx?Math.PI:0);
          // Short secondary sparks follow the same horizontal rail, not a separate origin.
          for(let j=1;j<=4;j++){
@@ -349,7 +371,7 @@ function startVerdictFX(ok){
  draw(start);
 }
 
-function resetVerification(){ stopVerdictFX(); $('verification').classList.remove('verdict-visible'); $('result').textContent=''; $('result').className=''; $('result').hidden=true; $('finalState').hidden=true; $('resultBanner').dataset.state=''; $('resultBannerMain').textContent=''; $('resultBannerSub').textContent=''; $('codeForm').hidden=false; $('returnDesk').hidden=false; $('abandonTask').hidden=false; $('continueBtn').dataset.outcome=''; $('submitCode').textContent='Подтвердить'; }
+function resetVerification(){ stopVerdictFX(); $('verification').classList.remove('verdict-visible'); $('result').textContent=''; $('result').className=''; $('result').hidden=true; $('finalState').hidden=true; $('resultBanner').dataset.state=''; $('resultBannerMain').textContent=''; $('resultBannerSub').textContent=''; $('codeForm').hidden=false; $('returnDesk').hidden=false; $('abandonTask').hidden=false; $('continueBtn').dataset.outcome=''; $('submitCode').textContent='Подтвердить код'; }
 function showVerdict(ok){ $('codeForm').hidden=true; $('returnDesk').hidden=true; $('abandonTask').hidden=true; $('finalState').hidden=false; $('resultBanner').dataset.state=ok?'success':'error'; $('resultBannerMain').textContent=ok?'УСПЕХ':'НЕ ВЕРНО'; $('resultBannerSub').textContent=ok?'Код документа принят':'Номер не совпал'; $('continueBtn').dataset.outcome=ok?'success':'error'; $('submitCode').textContent=ok?'Код документа принят':'Номер не совпал'; $('verification').classList.add('verdict-visible'); $('continueBtn').focus({preventScroll:true}); startVerdictFX(ok); }
 function verify(){if(flipping)return; mode='verify';$('deskActions').hidden=true;$('leave').hidden=true;showAction(null,null); $('clearSight').hidden=true; scene.style.visibility='hidden';vision.style.visibility='hidden';$('lighting').hidden=true; $('controls').hidden=true; $('hint').hidden=true; $('verifyPrompt').textContent='Укажите номер кристалла владельца: '+target.name+'.'; $('verification').hidden=false; $('code').value=''; resetVerification(); $('code').focus(); }
 function close(){ stopVerdictFX(); if(window.parent!==window) window.parent.postMessage('algar-archive-close-v1',location.origin); else location.href='../../index.html'; }
@@ -365,7 +387,9 @@ scene.addEventListener('keydown',e=>{ if(!ready||mode==='verify') return; const 
 
 $('clearSight').onclick=()=>{ if(!ready||mode==='verify') return; clearSight=!clearSight;baseDirty=true; $('archive').classList.toggle('clear-sight',clearSight); $('clearSight').setAttribute('aria-pressed',String(clearSight)); $('clearSight').textContent=clearSight?'Вернуть размытие':'Прозреть'; $('hint').hidden=true;positionAction();requestDraw(); };
 $('openFolder').onclick=()=>openEntry(); $('backDesk').onclick=toDesk; $('prevPage').onclick=()=>turn(-1); $('nextPage').onclick=()=>turn(1); $('leave').onclick=verify; $('deskMenu').onclick=close; $('abandonTask').onclick=close; $('finish').onclick=close; $('restart').onclick=newRound; $('returnDesk').onclick=()=>{ $('verification').hidden=true; $('controls').hidden=false; resetVerification(); toDesk(); }; $('continueBtn').onclick=()=>{ const ok=$('continueBtn').dataset.outcome==='success'; if(ok){ close(); } else { resetVerification(); $('code').value=''; $('code').focus(); } };
-$('help').onclick=()=>hint('Осматривайте архив через осколок. Коснитесь имени внутри стекла, чтобы открыть предмет. Папки открываются кнопкой «Открыть папку с документами», торчащие бланки — кнопкой «Осмотреть бланк», конверты — кнопкой «Изучить конверт». Полностью видимые бланки читаются прямо на столе. В папке лежат четыре документа одного человека. Запомните четыре цифры номера РК.');
+$('help').onclick=()=>{clearTimeout(toastTimer);$('hint').hidden=true;if(!$('helpDialog').open){$('helpDialog').showModal();$('helpClose').focus();}};
+$('helpClose').onclick=()=>$('helpDialog').close();
+$('helpDialog').addEventListener('close',()=>{$('help').focus({preventScroll:true});});
 $('code').addEventListener('input',()=>{ $('code').value=$('code').value.replace(/\D/g,'').slice(0,4); });
 function syncVerdictFX(){if($('finalState').hidden||document.hidden||verdictMotion.matches){stopVerdictFX();return;}startVerdictFX($('resultBanner').dataset.state==='success');}
 document.addEventListener('visibilitychange',syncVerdictFX);
