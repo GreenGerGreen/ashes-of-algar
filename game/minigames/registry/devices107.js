@@ -29,7 +29,7 @@
     const asset=devices[type];
     if(!asset)return null;
     const img=document.createElement('img');
-    img.src='../../assets/registry/devices/'+(full?'reference':'document')+'/'+asset[0]+'.webp?v=107';
+    img.src='../../assets/registry/devices/'+(full?'reference':'document')+'/'+asset[0]+'.webp?v='+(full?'107':'108');
     img.alt=(full?'Справочные проекции: ':'Техническая схема: ')+type;
     img.className='device-scheme';img.draggable=false;
     return img;
