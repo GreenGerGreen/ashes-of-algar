@@ -1,0 +1,61 @@
+/* Adapter invoked INSIDE the existing prologue controller, so no duplicate
+   scene engine or alternative plot logic is introduced. */
+// Author-approved stress also applies to inflected forms and future dialogue rows.
+const stressAlan = text => typeof text==='string' ? text.replace(/Алан(?=(?:а|у|ом|е)?(?:[^А-ЯЁа-яё]|$))/gu,'А́лан') : text;
+for(const row of script)row[3]=stressAlan(row[3]);
+for(const row of katrinDialogue)row[2]=stressAlan(row[2]);
+window.algarStoryJump = function(target) {
+  const valid = ['arrival','guard','guard-talk','guard-denial','guard-repeat','inspect-alan','inspect-crest','note-blocked','hall','hall-before','hall-common','hall-exit','hall-admin-blocked','admin','admin-deputy','admin-records','admin-registration','katrin','empty-guard','note-reading','note-reaction','journal','door','entry','dark','room','switch-dark','switch-lit','repeat-dark','repeat-lit','seated'];
+  if(!valid.includes(target))throw new Error('Unknown story checkpoint: '+target);
+  if(prologueActive)leave();
+  // Use the ordinary start routine for initialization, but cancel its opening walk
+  // before the next animation frame. A selected checkpoint starts immediately.
+  const starting=start();
+  if(target==='arrival')return starting;
+  ++token;stopEffects();cleanNav();busy=false;
+  guardDenied=!['guard','guard-talk','guard-denial','inspect-alan','note-blocked','hall-before','hall-common','hall-exit','hall-admin-blocked'].includes(target);
+  // Optional clue is not automatically acquired on the main path.
+  corridorOccupied=!['empty-guard','note-reading','note-reaction','journal'].includes(target);
+  noteDiscovered=['note-blocked','note-reading','note-reaction','journal'].includes(target);
+  noteRead=false;journalEntries=[];
+  switch(target){
+    case 'guard':setScene(2);showGuard();break;
+    case 'guard-talk':show(0);break;
+    case 'guard-denial':show(guardRefusalIndex);break;
+    case 'guard-repeat':showGuardRepeat();break;
+    case 'inspect-alan':setScene(2);showGuard();guardLook('alan');break;
+    case 'inspect-crest':setScene(2);showGuard();guardLook('crest');break;
+    case 'note-blocked':setScene(2);showGuard();guardLook('note');break;
+    case 'hall':case 'hall-before':showHall();break;
+    case 'hall-common':showHall();hallLine('commonLine');break;
+    case 'hall-exit':showHall();hallLine('commonHallLine');break;
+    case 'hall-admin-blocked':showHall();hallLine('adminLineBefore');break;
+    case 'admin':showAdmin();break;
+    case 'admin-deputy':showAdmin();adminPlaceholder('deputy');break;
+    case 'admin-records':showAdmin();adminPlaceholder('records');break;
+    case 'admin-registration':showAdmin();adminPlaceholder('registration');break;
+    case 'katrin':showAdmin();openKatrin();break;
+    case 'empty-guard':setScene(2);showGuard();break;
+    case 'note-reading':setScene(2);showGuard();openNote();break;
+    case 'note-reaction':setScene(2);showGuard();openNote();closeNote();break;
+    case 'journal':setScene(2);showGuard();openNote();closeNote();showGuard();openJournal();break;
+    case 'door':show(script.findIndex(r=>r[0]===4));break;
+    case 'entry':show(script.findIndex(r=>r[0]===5));break;
+    case 'dark':show(script.findIndex(r=>r[0]===6));break;
+    case 'room':show(script.findIndex(r=>r[0]===7));break;
+    case 'switch-dark':show(script.length-2);break;
+    case 'switch-lit':
+    case 'repeat-dark':
+    case 'repeat-lit': {
+      show(script.length-1);mode='light';dialog.hidden=true;
+      const n=target==='switch-lit'?9:target==='repeat-dark'?10:11;
+      const lit=n===9||n===11;
+      setScene(n);lightSwitch.hidden=false;
+      lightSwitch.setAttribute('aria-pressed',String(lit));
+      lightSwitch.setAttribute('aria-label',(lit?{ru:'Выключить свет',en:'Turn off the light',es:'Apagar la luz'}:{ru:'Включить свет',en:'Turn on the light',es:'Encender la luz'})[lang]);
+      repeatLightCount=0;updateChairUI();if(n===11)lightReaction();break;
+    }
+    case 'seated':show(script.length-1);chairSeated=true;mode='seated';setScene(12);lightSwitch.hidden=true;lightSwitch.classList.remove('p-pulse','p-pressed');showSeatedOpening();updateChairUI();break;
+  }
+  return starting;
+};

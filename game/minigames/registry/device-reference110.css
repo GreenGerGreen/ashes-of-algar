@@ -35,3 +35,16 @@
   object-fit:contain;object-position:center;
   padding:0;margin:0;filter:none;opacity:.94;
 }
+
+/* Keep the five device attributes centered as a compact, readable group. */
+#detail:has(.archive-figure > img.device-scheme) {
+  grid-template-columns:minmax(0, 1fr) minmax(0, 1fr);
+}
+#detail:has(.archive-figure > img.device-scheme) .archive-info .field {
+  display:grid !important;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);
+  align-items:center;gap:6px;padding:4px 0;font-size:13px;line-height:1.15;
+}
+#detail:has(.archive-figure > img.device-scheme) .archive-info .field strong {
+  font-size:14px;line-height:1.15;
+}
+#detail:has(.archive-figure > img.device-scheme) .archive-info h3 {margin-bottom:6px;}

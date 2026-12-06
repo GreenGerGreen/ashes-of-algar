@@ -1,0 +1,55 @@
+(() => {
+ 'use strict';
+ const stage=document.getElementById('stage'),launch=document.getElementById('storyLaunch'),screen=document.getElementById('storyStructure'),scroll=document.getElementById('storyList'),error=document.getElementById('storyError'),close=document.getElementById('storyClose');
+ const sections=[
+  {title:'Пролог · ККМН-2 — прибытие и пост охраны',rows:[
+   ['arrival','Прибытие в коридор','Начало пролога, проход к посту охраны.','guard-corridor-ru.webp'],
+   ['guard','Пост охраны','Свободный осмотр коридора перед первым разговором.','guard-corridor-ru.webp'],
+   ['inspect-alan','Осмотр А́лана','Характеристика охранника; разговор ещё не состоялся.','guard-corridor-ru.webp','optional'],
+   ['note-blocked','Записка возле поста','Скрытая деталь обнаружена; взять её пока нельзя.','guard-corridor-ru.webp','optional'],
+   ['hall-before','Холл до отказа','Альтернативный возврат в холл до разговора с охранником.','hall-ru.webp','optional'],
+   ['hall-common','Следственный отдел — закрытый маршрут','Мысль Ирэль при попытке вернуться в отдел.','hall-ru.webp','optional'],
+   ['hall-exit','Общий зал — закрытый маршрут','Мысль Ирэль при попытке уйти.','hall-ru.webp','optional'],
+   ['hall-admin-blocked','Администрация до разговора','Мысль Ирэль: сначала нужно поговорить с охраной.','hall-ru.webp','optional'],
+   ['guard-talk','Первый разговор с А́ланом','Начало диалога о доступе к задержанному.','guard-close-ru.webp'],
+   ['guard-denial','Отказ в допуске','Последняя реплика первого разговора.','guard-close-ru.webp'],
+   ['guard-repeat','Повторная попытка пройти','Первый отказ уже получен.','guard-close-ru.webp','optional'],
+   ['inspect-crest','Осмотр герба Комитета','Доступ к осмотру после первого отказа.','guard-corridor-ru.webp','optional'],
+
+  ]},
+  {title:'Пролог · ККМН-2 — административный корпус',rows:[
+   ['hall','Холл после отказа','Первый разговор пройден; администрация доступна.','hall-ru.webp'],
+   ['admin','Административный корпус','Приёмная, ресепция и три двери.','admin-ru.webp'],
+   ['katrin','Секретариат — Катрин','Полный существующий диалог с сотрудницей ресепции.','secretariat.webp'],
+   ['admin-deputy','Дирекция','Существующая заглушка двери; кабинет и разрешение пока не реализованы.','admin-ru.webp','placeholder'],
+   ['admin-registration','Отдел административного обеспечения','Существующая заглушка двери.','admin-ru.webp','placeholder'],
+   ['admin-records','Отдел служебного делопроизводства','Существующая заглушка двери.','admin-ru.webp','placeholder']
+  ]},
+  {title:'Пролог · дополнительная ветка — тайная записка',rows:[
+   ['empty-guard','Пост без охранника','Готовая локация; событие ухода А́лана пока не связано с сюжетом.','guard-empty.webp','unlinked'],
+   ['note-reading','Прочитать записку','Записка найдена, охранника нет; открыта записка.','guard-empty.webp','unlinked'],
+   ['note-reaction','Реакция Ирэль','Записка уже прочитана и сохранена в личном журнале.','guard-empty.webp','unlinked'],
+   ['journal','Личный журнал','Записка сохранена, информация ещё не использована.','guard-empty.webp','unlinked']
+  ]},
+  {title:'Пролог · ККМН-2 — допрос Эла Солитена',gap:'Переход от дирекции к официальному допуску пока не реализован. Ниже — готовая цепочка допросной, доступная напрямую.',rows:[
+   ['door','Дверь комнаты допроса','Пост охраны пройден; можно войти в комнату.','interrogation-door-ru.webp','unlinked'],
+   ['entry','Вход в комнату допроса','Ирэль представляется задержанному.','interrogation-entry-ru.webp','unlinked'],
+   ['dark','Тёмная комната','Ирэль замечает отсутствие света.','interrogation-dark.webp','unlinked'],
+   ['room','Разговор у двери','Эл предлагает прикрыть дверь.','interrogation-room.webp','unlinked'],
+   ['switch-dark','Переключатель света','Обмен репликами у выключателя; после реплик доступно включение.','switch-dark.jpg','unlinked'],
+   ['switch-lit','Свет включён','Реплики у двери пройдены; доступны свет и стул.','switch-lit.webp','unlinked'],
+   ['repeat-dark','Свет повторно выключен','Состояние после выключения; можно включить обратно.','repeat-dark.webp','unlinked'],
+   ['repeat-lit','Свет повторно включён','Реакция Эла на переключение; доступны свет и стул.','repeat-lit.webp','unlinked'],
+   ['seated','Начало допроса за столом','Ирэль уже села. Реплика: «Ну, что ж, давайте начнём…».','seated.webp','unlinked']
+  ]}
+ ];
+ const state={optional:'Дополнительная сцена',unlinked:'Нет сюжетного моста',placeholder:'Заглушка двери'};
+ function hide(focus=true){screen.hidden=true;stage.classList.remove('story-open');if(focus)launch.focus({preventScroll:true});}
+ let pending=false;
+ async function jump(id){if(pending)return;pending=true;error.hidden=true;try{if(typeof window.algarStoryJump!=='function')throw Error('Контроллер сюжета не готов.');hide(false);await window.algarStoryJump(id);}catch(e){console.error(e);screen.hidden=false;stage.classList.add('story-open');error.textContent='Не удалось перейти к сцене: '+e.message;error.hidden=false;}finally{pending=false;}}
+ function render(){let num=0;scroll.replaceChildren();for(const section of sections){const box=document.createElement('section');box.className='story-section';const h=document.createElement('h3');h.textContent=section.title;box.append(h);if(section.gap){const p=document.createElement('p');p.className='story-footer';p.style.margin='0 0 .6cqw';p.textContent=section.gap;box.append(p);}for(const [id,title,desc,asset,status] of section.rows){const b=document.createElement('button');b.type='button';b.className='story-card';b.dataset.checkpoint=id;const n=document.createElement('span');n.className='story-num';n.textContent=String(++num).padStart(2,'0');const im=document.createElement('img');im.className='story-thumb';im.loading='lazy';im.alt='';im.src='assets/locations/'+asset;const body=document.createElement('div'),t=document.createElement('h4'),p=document.createElement('p');t.textContent=title;p.textContent=desc;body.append(t,p);const badge=document.createElement('span');badge.className='story-state '+(status||'');badge.textContent=state[status]||'Доступна';b.append(n,im,body,badge);b.addEventListener('click',()=>jump(id));box.append(b);}scroll.append(box);}}
+ function show(){if(launch.disabled||pending||!document.getElementById('prologue').hidden)return;error.hidden=true;screen.hidden=false;stage.classList.add('story-open');close.focus();}
+ render();launch.addEventListener('click',show);close.addEventListener('click',()=>hide());
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!screen.hidden){e.preventDefault();hide();}});
+ document.addEventListener('algar-story-ready',()=>{launch.disabled=typeof window.algarStoryJump!=='function';});
+})();
