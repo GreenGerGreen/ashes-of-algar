@@ -68,7 +68,7 @@
 @media(prefers-reduced-motion:reduce){#actionWrap{transition:none!important}}
 
 
-/* v0.93: the original registry crest joins two fine horizontal rails. */
+/* v0.94: only the upper rail carries the crest and sparks; the lower rail is plain. */
 #result{display:none}
 #finalState{display:grid;place-items:center;gap:0;margin-top:1.05cqw}
 .result-banner{position:relative;display:grid;place-items:center;justify-items:center;min-width:26.5cqw;max-width:32cqw;padding:.15cqw 0;color:#f2d5a9;text-align:center;isolation:isolate}
@@ -79,14 +79,14 @@
 .result-banner[data-state="success"] .banner-sub{color:#d3e9bc}
 .result-banner[data-state="error"] .banner-main{color:#ffd0ca}
 .result-banner[data-state="error"] .banner-sub{color:#f1c0b9}
-.banner-stripe{position:relative;width:20.8cqw;max-width:90%;height:1.9cqw;isolation:isolate;pointer-events:none}
-.stripe-top{margin-bottom:.55cqw}
-.stripe-bottom{margin-top:.55cqw}
+.banner-stripe{position:relative;isolation:isolate;pointer-events:none}
+.stripe-top{width:20.8cqw;max-width:90%;height:1.9cqw;margin-bottom:.55cqw}
+.stripe-bottom{width:18.8cqw;max-width:90%;height:.28cqw;margin:.75cqw 0 1.0cqw;border-radius:999px;background:linear-gradient(90deg,transparent 0%,rgba(183,138,84,.18) 7%,#b78a54 18%,#b78a54 82%,rgba(183,138,84,.18) 93%,transparent 100%);box-shadow:0 .11cqw 0 0 #8e653d,0 0 .22cqw rgba(0,0,0,.33)}
 .banner-crest{position:absolute;left:50%;top:0;width:7.6cqw;height:100%;transform:translateX(-50%);background:url('../../assets/registry/design/crest64.svg') center/100% 100% no-repeat;z-index:2}
-/* The two 1px SVG rails end at y=15.5 and 19.5 in the 32px viewBox. */
-.banner-stripe::before,.banner-stripe::after{content:"";position:absolute;top:48.4375%;height:0;width:calc(50% - 3.8cqw + .05cqw);border-top:max(.06cqw,.5px) solid #b78a54;box-shadow:0 .2375cqw 0 0 #8e653d;z-index:1}
-.banner-stripe::before{left:0;mask-image:linear-gradient(90deg,transparent 0%,#000 14%)}
-.banner-stripe::after{right:0;mask-image:linear-gradient(270deg,transparent 0%,#000 14%)}
+.stripe-top::before,.stripe-top::after{content:"";position:absolute;top:48.4375%;height:0;width:calc(50% - 3.8cqw + .05cqw);border-top:max(.06cqw,.5px) solid #b78a54;box-shadow:0 .2375cqw 0 0 #8e653d;z-index:1}
+.stripe-top::before{left:0;mask-image:linear-gradient(90deg,transparent 0%,#000 14%)}
+.stripe-top::after{right:0;mask-image:linear-gradient(270deg,transparent 0%,#000 14%)}
 .verdict-rail-fx{position:absolute;left:-.65cqw;top:-.65cqw;width:calc(100% + 1.3cqw);height:calc(100% + 1.3cqw);pointer-events:none;z-index:3;display:block}
+#continueBtn{min-width:14.4cqw;height:3.2cqw;font-size:1.24cqw;margin-top:0}
 @media(prefers-reduced-motion:reduce){.verdict-rail-fx{display:none}}
-#verification.verdict-visible{cursor:pointer;outline:none}
+#verification.verdict-visible{cursor:default;outline:none}

@@ -285,66 +285,57 @@ function hint(s){ clearTimeout(toastTimer); $('hint').textContent=s; $('hint').h
 // Registry polish.js glints, constrained to four straight, outward rail paths.
 let verdictRAF=0;
 const verdictMotion=matchMedia('(prefers-reduced-motion: reduce)');
-function stopVerdictFX(){if(verdictRAF)cancelAnimationFrame(verdictRAF);verdictRAF=0;for(const id of ['verdictTop','verdictBottom']){const c=$(id);if(c){const ctx=c.getContext('2d');ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,c.width,c.height);ctx.restore();}}}
+function stopVerdictFX(){if(verdictRAF)cancelAnimationFrame(verdictRAF);verdictRAF=0;const c=$('verdictTop');if(c){const ctx=c.getContext('2d');ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,c.width,c.height);ctx.restore();}}
 function startVerdictFX(ok){
  stopVerdictFX();if(verdictMotion.matches)return;
  const tau=Math.PI*2,color=ok?[193,240,153]:[242,136,102];
  const ratio=Math.min(2,window.devicePixelRatio||1);
- function surface(id){
-  const canvas=$(id),rail=canvas.parentElement,crest=rail.querySelector('.banner-crest');
-  const r=canvas.getBoundingClientRect(),line=rail.getBoundingClientRect(),orn=crest.getBoundingClientRect();
-  if(r.width<=0||r.height<=0||line.width<=0)return null;
-  const unit=line.width/208;
-  canvas.width=Math.max(1,Math.round(r.width*ratio));canvas.height=Math.max(1,Math.round(r.height*ratio));
-  const ctx=canvas.getContext('2d'),w=r.width/unit,h=r.height/unit;ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
-  return {ctx,w,h,y:(line.top-r.top+line.height*15.5/32)/unit,paths:[[(orn.left-r.left)/unit,(line.left-r.left)/unit],[(orn.right-r.left)/unit,(line.right-r.left)/unit]]};
- }
- const rails=[surface('verdictTop'),surface('verdictBottom')].filter(Boolean);if(!rails.length)return;
+ const canvas=$('verdictTop'),rail=canvas.parentElement,crest=rail.querySelector('.banner-crest');
+ const r=canvas.getBoundingClientRect(),line=rail.getBoundingClientRect(),orn=crest.getBoundingClientRect();
+ if(r.width<=0||r.height<=0||line.width<=0)return;
+ const unit=line.width/208;
+ canvas.width=Math.max(1,Math.round(r.width*ratio));canvas.height=Math.max(1,Math.round(r.height*ratio));
+ const ctx=canvas.getContext('2d'),w=r.width/unit,h=r.height/unit;ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
+ const y=(line.top-r.top+line.height*15.5/32)/unit;
+ const left=[(orn.left-r.left)/unit,(line.left-r.left)/unit], right=[(orn.right-r.left)/unit,(line.right-r.left)/unit];
  function light(ctx,x,y,radius,alpha,color,angle=null){
-    if(alpha<.012)return;
-    const c=color.join(',');
-    ctx.save();ctx.translate(x,y);ctx.globalAlpha=alpha;
-    const r=radius*(angle===null?4.7:6.6);
-    const g=ctx.createRadialGradient(0,0,0,0,0,r);
-    g.addColorStop(0,'rgba(255,255,244,1)');g.addColorStop(.12,`rgba(${c},.96)`);g.addColorStop(.32,`rgba(${c},.32)`);g.addColorStop(1,`rgba(${c},0)`);
-    ctx.fillStyle=g;ctx.fillRect(-r,-r,r*2,r*2);
-    if(angle!==null){
-      ctx.rotate(angle);ctx.save();ctx.scale(1,.27);const a=radius*5.2;
-      const beam=ctx.createRadialGradient(0,0,0,0,0,a);
-      beam.addColorStop(0,'rgba(255,255,245,.94)');beam.addColorStop(.19,'rgba(255,248,213,.79)');beam.addColorStop(.48,`rgba(${c},.24)`);beam.addColorStop(1,`rgba(${c},0)`);
-      ctx.fillStyle=beam;ctx.fillRect(-a,-a,a*2,a*2);ctx.restore();
-    }
-    ctx.fillStyle='#fffbea';ctx.globalAlpha=alpha*.94;ctx.beginPath();ctx.ellipse(0,0,radius*.60,radius*.43,0,0,tau);ctx.fill();ctx.restore();
+   if(alpha<.012)return;
+   const c=color.join(',');
+   ctx.save();ctx.translate(x,y);ctx.globalAlpha=alpha;
+   const rr=radius*(angle===null?4.7:6.6);
+   const g=ctx.createRadialGradient(0,0,0,0,0,rr);
+   g.addColorStop(0,'rgba(255,255,244,1)');g.addColorStop(.12,`rgba(${c},.96)`);g.addColorStop(.32,`rgba(${c},.32)`);g.addColorStop(1,`rgba(${c},0)`);
+   ctx.fillStyle=g;ctx.fillRect(-rr,-rr,rr*2,rr*2);
+   if(angle!==null){ctx.rotate(angle);ctx.save();ctx.scale(1,.27);const a=radius*5.2;const beam=ctx.createRadialGradient(0,0,0,0,0,a);beam.addColorStop(0,'rgba(255,255,245,.94)');beam.addColorStop(.19,'rgba(255,248,213,.79)');beam.addColorStop(.48,`rgba(${c},.24)`);beam.addColorStop(1,`rgba(${c},0)`);ctx.fillStyle=beam;ctx.fillRect(-a,-a,a*2,a*2);ctx.restore();}
+   ctx.fillStyle='#fffbea';ctx.globalAlpha=alpha*.94;ctx.beginPath();ctx.ellipse(0,0,radius*.60,radius*.43,0,0,tau);ctx.fill();ctx.restore();
  }
  const start=performance.now();
- function draw(now){
-  verdictRAF=0;if($('finalState').hidden||document.hidden||verdictMotion.matches)return;
-  const sec=(now-start)/1000,c=color.join(',');
-  for(const [i,t] of rails.entries()){
-   const ctx=t.ctx;ctx.clearRect(0,0,t.w,t.h);
-   for(const [j,[from,to]] of t.paths.entries()){
-    // No orbital or falling particles. Each glint follows the actual top hairline.
-    const period=2.15,travel=1.48,elapsed=(sec+i*.32+j*.18)%period;
-    if(elapsed>=travel)continue;
-    const q=elapsed/travel,fade=Math.pow(Math.sin(Math.PI*q),1.25);
-    if(fade<.012)continue;
-    const x=from+(to-from)*q,tail=Math.min(q,.25);
-    for(let k=1;k<=20;k++){
-     const v=k/20,prevQ=q-tail*(1-(k-1)/20),nextQ=q-tail*(1-v),alpha=fade*Math.pow(v,2.5)*.8;
-     const x1=from+(to-from)*prevQ,x2=from+(to-from)*nextQ;
-     ctx.lineCap='round';ctx.strokeStyle=`rgba(${c},${alpha*.23})`;ctx.lineWidth=2.8*v;ctx.beginPath();ctx.moveTo(x1,t.y);ctx.lineTo(x2,t.y);ctx.stroke();
-     ctx.strokeStyle=`rgba(255,242,192,${alpha})`;ctx.lineWidth=.2+.8*v;ctx.stroke();
-    }
-    light(ctx,x,t.y,.9+.35*fade,fade,color,j===0?Math.PI:0);
+ function trail(x1,x2,fade){
+   for(let k=1;k<=22;k++){
+     const v=k/22,alpha=fade*Math.pow(v,2.35)*.82;
+     const xa=x1+(x2-x1)*((k-1)/22),xb=x1+(x2-x1)*v;
+     ctx.lineCap='round';ctx.strokeStyle=`rgba(${color.join(',')},${alpha*.23})`;ctx.lineWidth=2.9*v;ctx.beginPath();ctx.moveTo(xa,y);ctx.lineTo(xb,y);ctx.stroke();
+     ctx.strokeStyle=`rgba(255,242,192,${alpha})`;ctx.lineWidth=.22+.82*v;ctx.stroke();
    }
-  }
-  verdictRAF=requestAnimationFrame(draw);
+ }
+ function draw(now){
+   verdictRAF=0;if($('finalState').hidden||document.hidden||verdictMotion.matches)return;
+   const sec=(now-start)/1000;ctx.clearRect(0,0,w,h);
+   const period=.98,burst=.74,t=sec%period;
+   if(t<burst){
+     const q=t/burst,fade=Math.pow(Math.sin(Math.PI*q),1.18),flash=Math.max(0,1-q/.26),tail=Math.min(q,.32);
+     if(flash>.01){const cx=(left[0]+right[0])*.5;light(ctx,cx,y,1.45+.95*flash,.32+.68*flash,color,null);}
+     const lx=left[0]+(left[1]-left[0])*q, rx=right[0]+(right[1]-right[0])*q;
+     const lTail=left[0]+(left[1]-left[0])*Math.max(0,q-tail), rTail=right[0]+(right[1]-right[0])*Math.max(0,q-tail);
+     if(fade>.012){trail(lTail,lx,fade);trail(rTail,rx,fade);light(ctx,lx,y,.92+.34*fade,fade,color,Math.PI);light(ctx,rx,y,.92+.34*fade,fade,color,0);}
+   }
+   verdictRAF=requestAnimationFrame(draw);
  }
  verdictRAF=requestAnimationFrame(draw);
 }
 
-function resetVerification(){ stopVerdictFX(); $('verification').classList.remove('verdict-visible'); $('result').textContent=''; $('result').className=''; $('result').hidden=true; $('finalState').hidden=true; $('resultBanner').dataset.state=''; $('resultBannerMain').textContent=''; $('resultBannerSub').textContent=''; $('codeForm').hidden=false; $('returnDesk').hidden=false; $('submitCode').textContent='Подтвердить'; }
-function showVerdict(ok){ $('codeForm').hidden=true; $('returnDesk').hidden=true; $('finalState').hidden=false; $('resultBanner').dataset.state=ok?'success':'error'; $('resultBannerMain').textContent=ok?'УСПЕХ':'НЕ ВЕРНО'; $('resultBannerSub').textContent=ok?'Код документа принят':'Номер не совпал'; $('submitCode').textContent=ok?'Код документа принят':'Номер не совпал'; $('verification').classList.add('verdict-visible'); $('verification').focus({preventScroll:true}); startVerdictFX(ok); }
+function resetVerification(){ stopVerdictFX(); $('verification').classList.remove('verdict-visible'); $('result').textContent=''; $('result').className=''; $('result').hidden=true; $('finalState').hidden=true; $('resultBanner').dataset.state=''; $('resultBannerMain').textContent=''; $('resultBannerSub').textContent=''; $('codeForm').hidden=false; $('returnDesk').hidden=false; $('continueBtn').dataset.outcome=''; $('submitCode').textContent='Подтвердить'; }
+function showVerdict(ok){ $('codeForm').hidden=true; $('returnDesk').hidden=true; $('finalState').hidden=false; $('resultBanner').dataset.state=ok?'success':'error'; $('resultBannerMain').textContent=ok?'УСПЕХ':'НЕ ВЕРНО'; $('resultBannerSub').textContent=ok?'Код документа принят':'Номер не совпал'; $('continueBtn').dataset.outcome=ok?'success':'error'; $('submitCode').textContent=ok?'Код документа принят':'Номер не совпал'; $('verification').classList.add('verdict-visible'); $('continueBtn').focus({preventScroll:true}); startVerdictFX(ok); }
 function verify(){if(flipping)return; mode='verify';$('leave').hidden=true;showAction(null,null); $('clearSight').hidden=true; scene.style.visibility='hidden';vision.style.visibility='hidden';$('lighting').hidden=true; $('controls').hidden=true; $('hint').hidden=true; $('verifyPrompt').textContent='Вы покинули архив. Укажите номер кристалла владельца: '+target.name+'.'; $('verification').hidden=false; $('code').value=''; resetVerification(); $('code').focus(); }
 function close(){ stopVerdictFX(); if(window.parent!==window) window.parent.postMessage('algar-archive-close-v1',location.origin); else location.href='../../index.html'; }
 function position(e){ const r=scene.getBoundingClientRect(); return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]; }
@@ -358,16 +349,14 @@ scene.addEventListener('pointercancel',()=>pointer=null); scene.addEventListener
 scene.addEventListener('keydown',e=>{ if(!ready||mode==='verify') return; const d=e.shiftKey?40:12, steps={ArrowLeft:[-d,0],ArrowRight:[d,0],ArrowUp:[0,-d],ArrowDown:[0,d]}; if(steps[e.key]){ e.preventDefault(); move(lens.x+steps[e.key][0],lens.y+steps[e.key][1]); } else if(e.key==='Enter'){ e.preventDefault(); const rec=selectedRecord(); if(mode==='desk'&&rec) openEntry(selected); } else if(e.key==='Escape'&&mode==='inspect') toDesk(); });
 
 $('clearSight').onclick=()=>{ if(!ready||mode==='verify') return; clearSight=!clearSight;baseDirty=true; $('archive').classList.toggle('clear-sight',clearSight); $('clearSight').setAttribute('aria-pressed',String(clearSight)); $('clearSight').textContent=clearSight?'Вернуть размытие':'Прозреть'; $('hint').hidden=true;positionAction();requestDraw(); };
-$('openFolder').onclick=()=>openEntry(); $('backDesk').onclick=toDesk; $('prevPage').onclick=()=>turn(-1); $('nextPage').onclick=()=>turn(1); $('leave').onclick=verify; $('exit').onclick=close; $('finish').onclick=close; $('restart').onclick=newRound; $('returnDesk').onclick=()=>{ $('verification').hidden=true; $('controls').hidden=false; resetVerification(); toDesk(); };
+$('openFolder').onclick=()=>openEntry(); $('backDesk').onclick=toDesk; $('prevPage').onclick=()=>turn(-1); $('nextPage').onclick=()=>turn(1); $('leave').onclick=verify; $('exit').onclick=close; $('finish').onclick=close; $('restart').onclick=newRound; $('returnDesk').onclick=()=>{ $('verification').hidden=true; $('controls').hidden=false; resetVerification(); toDesk(); }; $('continueBtn').onclick=()=>{ const ok=$('continueBtn').dataset.outcome==='success'; if(ok){ close(); } else { resetVerification(); $('code').value=''; $('code').focus(); } };
 $('help').onclick=()=>hint('Осматривайте архив через осколок. Коснитесь имени внутри стекла, чтобы открыть предмет. Папки открываются кнопкой «Открыть папку с документами», торчащие бланки — кнопкой «Осмотреть бланк», конверты — кнопкой «Изучить конверт». Полностью видимые бланки читаются прямо на столе. В папке лежат четыре документа одного человека. Запомните четыре цифры номера РК.');
 $('code').addEventListener('input',()=>{ $('code').value=$('code').value.replace(/\D/g,'').slice(0,4); });
-function dismissVerdict(){if(mode!=='verify'||$('finalState').hidden)return;const ok=$('resultBanner').dataset.state==='success';if(ok){close();}else{resetVerification();$('code').value='';$('code').focus();}}
-$('verification').addEventListener('click',()=>{if(!$('finalState').hidden)dismissVerdict();});
-$('verification').addEventListener('keydown',e=>{if(!$('finalState').hidden&&['Enter',' ','Escape'].includes(e.key)){e.preventDefault();if(!e.repeat)dismissVerdict();}});
 function syncVerdictFX(){if($('finalState').hidden||document.hidden||verdictMotion.matches){stopVerdictFX();return;}startVerdictFX($('resultBanner').dataset.state==='success');}
 document.addEventListener('visibilitychange',syncVerdictFX);
 if(verdictMotion.addEventListener)verdictMotion.addEventListener('change',syncVerdictFX);
 window.addEventListener('resize',()=>{if(!$('finalState').hidden&&!document.hidden)syncVerdictFX();});
+$('verification').addEventListener('keydown',e=>{if(!$('finalState').hidden&&['Enter',' ','Escape'].includes(e.key)){e.preventDefault();if(!e.repeat)$('continueBtn').click();}});
 $('codeForm').onsubmit=e=>{ e.preventDefault(); if(completed||mode!=='verify') return; if($('code').value===target.id){ completed=true; showVerdict(true); } else { showVerdict(false); } };
 
 (async()=>{ try{
