@@ -8,15 +8,16 @@
  const load=(src)=>new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(Error('Не удалось загрузить '+src));document.body.append(s)});
  let loaded=false;
  try {
-  const [core,bridge]=await Promise.all(['game.js','story-bridge.js?v=118'].map(async name=>{const r=await fetch(name,{cache:'no-cache'});if(!r.ok)throw Error(name+' '+r.status);return r.text()}));
+  const [core,bridge]=await Promise.all(['game.js','story-bridge.js?v=119'].map(async name=>{const r=await fetch(name,{cache:'no-cache'});if(!r.ok)throw Error(name+' '+r.status);return r.text()}));
   const mark='window.startAlgarPrologue=start;';
   if(core.split(mark).length!==2)throw Error('Контрольная точка контроллера изменилась.');
   // The only source used is the same-origin, installed game script. No user text or external code is evaluated.
   const accented=core.replace(/Алан(?=(?:а|у|ом|е)?(?:[^А-ЯЁа-яё]|$))/gu,'А́лан');
-  const patched=accented.replace(mark,bridge+'\n'+mark);
+  const patched=accented.replace('assets/items/alan-note.webp','assets/items/alan-note-cut119.webp').replace('assets/locations/repeat-dark.webp','assets/locations/repeat-dark.webp?v=119').replace('assets/locations/repeat-lit.webp','assets/locations/repeat-lit.webp?v=119').replace(mark,bridge+'\n'+mark);
   const url=URL.createObjectURL(new Blob([patched],{type:'text/javascript'}));
   try {await load(url);loaded=typeof window.startAlgarPrologue==='function';}finally{URL.revokeObjectURL(url)}
   if(!loaded)throw Error('Контроллер не запустился.');
+  if(window.algarNoteReady)await window.algarNoteReady;
  } catch(err){console.error('Algar story adapter',err);if(!loaded)await load('game.js');}
  try {
   await load('registry-launch.js?v=078');await load('archive-launch.js?v=103');await load('sky-control.js');

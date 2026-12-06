@@ -7,6 +7,28 @@ for(const row of katrinDialogue)row[2]=stressAlan(row[2]);
 // Do not advertise a clue that has already been read, but retain its hotspot.
 const showNotePoint118=showNotePoint;
 showNotePoint=function(...args){const result=showNotePoint118.apply(this,args);if(noteRead){nav.querySelector('[data-look="note"]')?.classList.add('note-read');}return result;};
+// The exact original letter is decoded before the menu is unlocked. No placeholder sheet in Russian.
+const letter119=noteModal.querySelector('img');
+let letterReady119=false;
+window.algarNoteReady=new Promise(resolve=>{
+  const finish=async(ok)=>{letter119.removeEventListener('load',onLoad);letter119.removeEventListener('error',onError);if(ok&&letter119.decode){try{await letter119.decode()}catch{ok=letter119.naturalWidth>0}}letterReady119=!!ok;resolve(letterReady119);};
+  const onLoad=()=>finish(true),onError=()=>finish(false);
+  letter119.addEventListener('load',onLoad,{once:true});letter119.addEventListener('error',onError,{once:true});letter119.src=noteLetterScene;
+  if(letter119.complete)finish(letter119.naturalWidth>0);
+});
+const openNote119=openNote;
+openNote=function(...args){
+  const result=openNote119.apply(this,args);if(mode!=='note-reading')return result;
+  const showLetter=()=>{
+    if(mode!=='note-reading'||noteModal.hidden||lang!=='ru')return;
+    if(!letterReady119){letter119.hidden=true;letter119.style.display='none';const txt=noteModal.querySelector('p');txt.hidden=false;txt.textContent=noteWords.ru.message;noteModal.dataset.noteStyle='text';}
+    noteModal.classList.remove('note-wait119');
+  };
+  noteModal.dataset.noteStyle=lang==='ru'?'cutout':'text';
+  noteModal.classList.toggle('note-wait119',lang==='ru'&&!letterReady119);
+  if(lang==='ru'){if(letterReady119)showLetter();else window.algarNoteReady.then(showLetter);}
+  return result;
+};
 window.algarStoryJump = function(target) {
   const valid = ['arrival','guard','guard-talk','guard-denial','guard-repeat','inspect-alan','inspect-crest','note-blocked','hall','hall-before','hall-common','hall-exit','hall-admin-blocked','admin','admin-deputy','admin-records','admin-registration','katrin','empty-guard','note-reading','note-reaction','note-returned','journal','door','entry','dark','room','switch-dark','switch-ready','switch-lit','repeat-dark','repeat-lit','seated'];
   if(!valid.includes(target))throw new Error('Unknown story checkpoint: '+target);
