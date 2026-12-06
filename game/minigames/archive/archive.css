@@ -68,26 +68,25 @@
 @media(prefers-reduced-motion:reduce){#actionWrap{transition:none!important}}
 
 
-/* v0.90 — final code verdict state */
+/* v0.93: the original registry crest joins two fine horizontal rails. */
 #result{display:none}
 #finalState{display:grid;place-items:center;gap:0;margin-top:1.05cqw}
 .result-banner{position:relative;display:grid;place-items:center;justify-items:center;min-width:26.5cqw;max-width:32cqw;padding:.15cqw 0;color:#f2d5a9;text-align:center;isolation:isolate}
-.banner-main,.banner-sub{position:relative;z-index:2;text-shadow:0 .18cqw .34cqw #000,0 0 .75cqw rgba(0,0,0,.34)}
+.banner-main,.banner-sub{position:relative;z-index:2;text-shadow:0 .18cqw .34cqw #000}
 .banner-main{font-size:2.7cqw;line-height:1;font-weight:700;letter-spacing:.18cqw;text-transform:uppercase}
 .banner-sub{margin-top:.5cqw;font-size:1.18cqw;line-height:1.3;letter-spacing:.06cqw;color:#edd7b3}
-.banner-stripe{position:relative;z-index:2;width:16.8cqw;max-width:90%;height:.22cqw;border-radius:999px;background:linear-gradient(90deg,transparent 0%,rgba(245,222,179,.18) 10%,rgba(246,215,162,.92) 50%,rgba(245,222,179,.18) 90%,transparent 100%);box-shadow:0 0 .26cqw rgba(255,223,173,.55),0 0 .85cqw rgba(0,0,0,.45)}
-.stripe-top{margin-bottom:1.05cqw}
-.stripe-bottom{margin-top:1.05cqw}
-.result-banner[data-state="success"] .banner-main{color:#dff5c4;text-shadow:0 .18cqw .34cqw #000,0 0 .95cqw rgba(117,220,88,.36)}
+.result-banner[data-state="success"] .banner-main{color:#dff5c4}
 .result-banner[data-state="success"] .banner-sub{color:#d3e9bc}
-.result-banner[data-state="success"] .banner-stripe{background:linear-gradient(90deg,transparent 0%,rgba(177,240,160,.15) 10%,rgba(192,255,173,.98) 50%,rgba(177,240,160,.15) 90%,transparent 100%);box-shadow:0 0 .3cqw rgba(154,232,127,.6),0 0 .95cqw rgba(99,197,75,.26)}
-.result-banner[data-state="error"] .banner-main{color:#ffd0ca;text-shadow:0 .18cqw .34cqw #000,0 0 .9cqw rgba(255,111,97,.30)}
+.result-banner[data-state="error"] .banner-main{color:#ffd0ca}
 .result-banner[data-state="error"] .banner-sub{color:#f1c0b9}
-.result-banner[data-state="error"] .banner-stripe{background:linear-gradient(90deg,transparent 0%,rgba(255,171,160,.14) 10%,rgba(255,184,175,.97) 50%,rgba(255,171,160,.14) 90%,transparent 100%);box-shadow:0 0 .28cqw rgba(255,146,132,.52),0 0 .9cqw rgba(209,90,81,.24)}
-/* Original registry glints: independent transparent canvases, no visible orbit lines. */
-.verdict-canvas{position:absolute;inset:-1.6cqw -2.0cqw;width:calc(100% + 4cqw);height:calc(100% + 3.2cqw);pointer-events:none;display:block}
-.verdict-canvas.back{z-index:1}.verdict-canvas.front{z-index:3}
-@media(prefers-reduced-motion:reduce){.verdict-canvas{display:none}}
-
-/* v0.92: keep the verdict on screen until manually dismissed. */
+.banner-stripe{position:relative;width:20.8cqw;max-width:90%;height:1.9cqw;isolation:isolate;pointer-events:none}
+.stripe-top{margin-bottom:.55cqw}
+.stripe-bottom{margin-top:.55cqw}
+.banner-crest{position:absolute;left:50%;top:0;width:7.6cqw;height:100%;transform:translateX(-50%);background:url('../../assets/registry/design/crest64.svg') center/100% 100% no-repeat;z-index:2}
+/* The two 1px SVG rails end at y=15.5 and 19.5 in the 32px viewBox. */
+.banner-stripe::before,.banner-stripe::after{content:"";position:absolute;top:48.4375%;height:0;width:calc(50% - 3.8cqw + .05cqw);border-top:max(.06cqw,.5px) solid #b78a54;box-shadow:0 .2375cqw 0 0 #8e653d;z-index:1}
+.banner-stripe::before{left:0;mask-image:linear-gradient(90deg,transparent 0%,#000 14%)}
+.banner-stripe::after{right:0;mask-image:linear-gradient(270deg,transparent 0%,#000 14%)}
+.verdict-rail-fx{position:absolute;left:-.65cqw;top:-.65cqw;width:calc(100% + 1.3cqw);height:calc(100% + 1.3cqw);pointer-events:none;z-index:3;display:block}
+@media(prefers-reduced-motion:reduce){.verdict-rail-fx{display:none}}
 #verification.verdict-visible{cursor:pointer;outline:none}

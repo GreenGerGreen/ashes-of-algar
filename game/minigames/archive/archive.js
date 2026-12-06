@@ -282,22 +282,24 @@ function toDesk(){ if(flipping)return;leafCache.clear();scene.style.visibility='
 function turn(delta){if(flipping||mode!=='inspect')return;const rec=records[current];if(!rec||rec.type!=='folder')return;const n=page+delta;if(n<0||n>=rec.pages.length)return;flipping={from:page,to:n,start:Infinity,duration:matchMedia('(prefers-reduced-motion: reduce)').matches?1:760};updateUI();rebuild();flipping.start=performance.now();requestDraw();}
 function hint(s){ clearTimeout(toastTimer); $('hint').textContent=s; $('hint').hidden=false; toastTimer=setTimeout(()=>$('hint').hidden=true,5200); }
 
-// Registry polish.js particle renderer, adapted to the verdict banner.
+// Registry polish.js glints, constrained to four straight, outward rail paths.
 let verdictRAF=0;
 const verdictMotion=matchMedia('(prefers-reduced-motion: reduce)');
-function stopVerdictFX(){if(verdictRAF)cancelAnimationFrame(verdictRAF);verdictRAF=0;for(const id of ['verdictBack','verdictFront']){const c=$(id);if(c)c.getContext('2d').clearRect(0,0,c.width,c.height);}}
+function stopVerdictFX(){if(verdictRAF)cancelAnimationFrame(verdictRAF);verdictRAF=0;for(const id of ['verdictTop','verdictBottom']){const c=$(id);if(c){const ctx=c.getContext('2d');ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,c.width,c.height);ctx.restore();}}}
 function startVerdictFX(ok){
  stopVerdictFX();if(verdictMotion.matches)return;
- const shell=$('resultBanner'),tau=Math.PI*2,color=ok?[193,240,153]:[242,136,102];
- const rect=shell.getBoundingClientRect();const unit=rect.width/270;
- if(!Number.isFinite(unit)||unit<=0)return;
- function surface(id){const c=$(id),r=c.getBoundingClientRect(),scale=Math.min(2,window.devicePixelRatio||1);c.width=Math.max(1,Math.round(r.width*scale));c.height=Math.max(1,Math.round(r.height*scale));const ctx=c.getContext('2d');const w=r.width/unit,h=r.height/unit;ctx.setTransform(c.width/w,0,0,c.height/h,0,0);return {ctx,w,h};}
- const b=surface('verdictBack'),f=surface('verdictFront'),hw=rect.width/unit/2,hh=rect.height/unit/2;
- function random(seed){let n=seed>>>0;return ()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296}}
- const r=random(ok?9561:9242);
- const paths=[[1.01,1.04,-.055,-2.0],[.88,1.34,.06,2.35],[.97,.72,-.075,2.7]];
- const particles=Array.from({length:ok?3:0},(_,j)=>({orbit:j,phase:j*tau/3+r()*.5,glowPhase:j/3+r()*.12,period:3.1+r()*.9,size:1.35+r()*.55,speed:.91+r()*.18,tail:.38+r()*.19}));
- const risers=Array.from({length:20},()=>({phase:r(),x:r(),speed:.23+r()*.18,size:.52+r()*1.04,drift:(r()-.5)*17,wave:r()*tau}));
+ const tau=Math.PI*2,color=ok?[193,240,153]:[242,136,102];
+ const ratio=Math.min(2,window.devicePixelRatio||1);
+ function surface(id){
+  const canvas=$(id),rail=canvas.parentElement,crest=rail.querySelector('.banner-crest');
+  const r=canvas.getBoundingClientRect(),line=rail.getBoundingClientRect(),orn=crest.getBoundingClientRect();
+  if(r.width<=0||r.height<=0||line.width<=0)return null;
+  const unit=line.width/208;
+  canvas.width=Math.max(1,Math.round(r.width*ratio));canvas.height=Math.max(1,Math.round(r.height*ratio));
+  const ctx=canvas.getContext('2d'),w=r.width/unit,h=r.height/unit;ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
+  return {ctx,w,h,y:(line.top-r.top+line.height*15.5/32)/unit,paths:[[(orn.left-r.left)/unit,(line.left-r.left)/unit],[(orn.right-r.left)/unit,(line.right-r.left)/unit]]};
+ }
+ const rails=[surface('verdictTop'),surface('verdictBottom')].filter(Boolean);if(!rails.length)return;
  function light(ctx,x,y,radius,alpha,color,angle=null){
     if(alpha<.012)return;
     const c=color.join(',');
@@ -314,17 +316,29 @@ function startVerdictFX(ok){
     }
     ctx.fillStyle='#fffbea';ctx.globalAlpha=alpha*.94;ctx.beginPath();ctx.ellipse(0,0,radius*.60,radius*.43,0,0,tau);ctx.fill();ctx.restore();
  }
- function intensity(p,time){const q=((time/p.period+p.glowPhase)%1+1)%1;return q>.88?0:Math.pow(Math.sin(Math.PI*q/.88),1.65)}
- function point(p,time){const [rx,ry,tilt,velocity]=paths[p.orbit];const a=p.phase+time*velocity*p.speed;const u=Math.cos(a)*hw*rx,v=Math.sin(a)*hh*ry;return{x:b.w/2+u*Math.cos(tilt)-v*Math.sin(tilt),y:b.h/2+u*Math.sin(tilt)+v*Math.cos(tilt),front:Math.sin(a+(p.orbit===1?1.35:.25))>0};}
  const start=performance.now();
- function draw(now){verdictRAF=0;if($('finalState').hidden||document.hidden||verdictMotion.matches)return;const sec=(now-start)/1000,c=color.join(',');b.ctx.clearRect(0,0,b.w,b.h);f.ctx.clearRect(0,0,f.w,f.h);
-      for(const p of particles){const fade=intensity(p,sec);if(fade<.012)continue;let prev=point(p,sec-p.tail);const steps=30;
-        for(let j=1;j<=steps;j++){const v=j/steps,tm=sec-p.tail*(1-v),pt=point(p,tm),alpha=fade*Math.pow(v,2.5)*.8;
-          if(prev.front===pt.front&&alpha>.008){const ctx=pt.front?f.ctx:b.ctx;ctx.lineCap='round';ctx.strokeStyle=`rgba(${c},${alpha*.23})`;ctx.lineWidth=3.8*v;ctx.beginPath();ctx.moveTo(prev.x,prev.y);ctx.lineTo(pt.x,pt.y);ctx.stroke();ctx.strokeStyle=`rgba(255,242,192,${alpha})`;ctx.lineWidth=.2+1.05*v;ctx.stroke()}prev=pt;}
-        const pt=point(p,sec),before=point(p,sec-.012),angle=Math.atan2(pt.y-before.y,pt.x-before.x);light(pt.front?f.ctx:b.ctx,pt.x,pt.y,p.size*(.6+.75*fade),fade,color,angle);
-      }
-      for(const p of risers){const q=(p.phase+sec*p.speed)%1,fade=Math.sin(q*Math.PI)**1.5,x=24+p.x*(b.w-48)+p.drift*q+Math.sin(q*5+p.wave)*3,y=ok?b.h-12-q*(b.h-23):12+q*(b.h-23);light(f.ctx,x,y,p.size*(.65+.4*fade),Math.min(1,fade*.98),color);}
-      verdictRAF=requestAnimationFrame(draw);
+ function draw(now){
+  verdictRAF=0;if($('finalState').hidden||document.hidden||verdictMotion.matches)return;
+  const sec=(now-start)/1000,c=color.join(',');
+  for(const [i,t] of rails.entries()){
+   const ctx=t.ctx;ctx.clearRect(0,0,t.w,t.h);
+   for(const [j,[from,to]] of t.paths.entries()){
+    // No orbital or falling particles. Each glint follows the actual top hairline.
+    const period=2.15,travel=1.48,elapsed=(sec+i*.32+j*.18)%period;
+    if(elapsed>=travel)continue;
+    const q=elapsed/travel,fade=Math.pow(Math.sin(Math.PI*q),1.25);
+    if(fade<.012)continue;
+    const x=from+(to-from)*q,tail=Math.min(q,.25);
+    for(let k=1;k<=20;k++){
+     const v=k/20,prevQ=q-tail*(1-(k-1)/20),nextQ=q-tail*(1-v),alpha=fade*Math.pow(v,2.5)*.8;
+     const x1=from+(to-from)*prevQ,x2=from+(to-from)*nextQ;
+     ctx.lineCap='round';ctx.strokeStyle=`rgba(${c},${alpha*.23})`;ctx.lineWidth=2.8*v;ctx.beginPath();ctx.moveTo(x1,t.y);ctx.lineTo(x2,t.y);ctx.stroke();
+     ctx.strokeStyle=`rgba(255,242,192,${alpha})`;ctx.lineWidth=.2+.8*v;ctx.stroke();
+    }
+    light(ctx,x,t.y,.9+.35*fade,fade,color,j===0?Math.PI:0);
+   }
+  }
+  verdictRAF=requestAnimationFrame(draw);
  }
  verdictRAF=requestAnimationFrame(draw);
 }
