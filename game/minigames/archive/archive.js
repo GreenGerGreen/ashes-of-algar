@@ -281,10 +281,58 @@ function openEntry(i=selected){ if(mode!=='desk'||i<0||records[i].type==='visibl
 function toDesk(){ if(flipping)return;leafCache.clear();scene.style.visibility='visible';vision.style.visibility='visible';$('lighting').hidden=false; mode='desk'; current=-1; page=0;if(deskLens)lens={...deskLens}; selected=pick(lens.x,lens.y); updateUI(); rebuild(); }
 function turn(delta){if(flipping||mode!=='inspect')return;const rec=records[current];if(!rec||rec.type!=='folder')return;const n=page+delta;if(n<0||n>=rec.pages.length)return;flipping={from:page,to:n,start:Infinity,duration:matchMedia('(prefers-reduced-motion: reduce)').matches?1:760};updateUI();rebuild();flipping.start=performance.now();requestDraw();}
 function hint(s){ clearTimeout(toastTimer); $('hint').textContent=s; $('hint').hidden=false; toastTimer=setTimeout(()=>$('hint').hidden=true,5200); }
-function resetVerification(){ $('result').textContent=''; $('result').className=''; $('result').hidden=true; $('finalState').hidden=true; $('resultBadge').dataset.state=''; $('resultBadgeText').textContent=''; $('codeForm').hidden=false; $('returnDesk').hidden=false; $('continueBtn').dataset.outcome=''; $('submitCode').textContent='Подтвердить'; }
-function showVerdict(ok){ $('codeForm').hidden=true; $('returnDesk').hidden=true; $('finalState').hidden=false; $('resultBadge').dataset.state=ok?'success':'error'; $('resultBadgeText').textContent=ok?'Код документа принят':'Код документа не верный'; $('continueBtn').dataset.outcome=ok?'success':'error'; $('submitCode').textContent=ok?'Код документа принят':'Код документа не верный'; }
+
+// Registry polish.js particle renderer, adapted to the verdict banner.
+let verdictTimer=0, verdictRAF=0;
+const verdictMotion=matchMedia('(prefers-reduced-motion: reduce)');
+function stopVerdictFX(){if(verdictRAF)cancelAnimationFrame(verdictRAF);verdictRAF=0;for(const id of ['verdictBack','verdictFront']){const c=$(id);if(c)c.getContext('2d').clearRect(0,0,c.width,c.height);}}
+function startVerdictFX(ok){
+ stopVerdictFX();if(verdictMotion.matches)return;
+ const shell=$('resultBanner'),tau=Math.PI*2,color=ok?[193,240,153]:[242,136,102];
+ const rect=shell.getBoundingClientRect();const unit=rect.width/270;
+ if(!Number.isFinite(unit)||unit<=0)return;
+ function surface(id){const c=$(id),r=c.getBoundingClientRect(),scale=Math.min(2,window.devicePixelRatio||1);c.width=Math.max(1,Math.round(r.width*scale));c.height=Math.max(1,Math.round(r.height*scale));const ctx=c.getContext('2d');const w=r.width/unit,h=r.height/unit;ctx.setTransform(c.width/w,0,0,c.height/h,0,0);return {ctx,w,h};}
+ const b=surface('verdictBack'),f=surface('verdictFront'),hw=rect.width/unit/2,hh=rect.height/unit/2;
+ function random(seed){let n=seed>>>0;return ()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296}}
+ const r=random(ok?9561:9242);
+ const paths=[[1.01,1.04,-.055,-2.0],[.88,1.34,.06,2.35],[.97,.72,-.075,2.7]];
+ const particles=Array.from({length:ok?3:0},(_,j)=>({orbit:j,phase:j*tau/3+r()*.5,glowPhase:j/3+r()*.12,period:3.1+r()*.9,size:1.35+r()*.55,speed:.91+r()*.18,tail:.38+r()*.19}));
+ const risers=Array.from({length:20},()=>({phase:r(),x:r(),speed:.23+r()*.18,size:.52+r()*1.04,drift:(r()-.5)*17,wave:r()*tau}));
+ function light(ctx,x,y,radius,alpha,color,angle=null){
+    if(alpha<.012)return;
+    const c=color.join(',');
+    ctx.save();ctx.translate(x,y);ctx.globalAlpha=alpha;
+    const r=radius*(angle===null?4.7:6.6);
+    const g=ctx.createRadialGradient(0,0,0,0,0,r);
+    g.addColorStop(0,'rgba(255,255,244,1)');g.addColorStop(.12,`rgba(${c},.96)`);g.addColorStop(.32,`rgba(${c},.32)`);g.addColorStop(1,`rgba(${c},0)`);
+    ctx.fillStyle=g;ctx.fillRect(-r,-r,r*2,r*2);
+    if(angle!==null){
+      ctx.rotate(angle);ctx.save();ctx.scale(1,.27);const a=radius*5.2;
+      const beam=ctx.createRadialGradient(0,0,0,0,0,a);
+      beam.addColorStop(0,'rgba(255,255,245,.94)');beam.addColorStop(.19,'rgba(255,248,213,.79)');beam.addColorStop(.48,`rgba(${c},.24)`);beam.addColorStop(1,`rgba(${c},0)`);
+      ctx.fillStyle=beam;ctx.fillRect(-a,-a,a*2,a*2);ctx.restore();
+    }
+    ctx.fillStyle='#fffbea';ctx.globalAlpha=alpha*.94;ctx.beginPath();ctx.ellipse(0,0,radius*.60,radius*.43,0,0,tau);ctx.fill();ctx.restore();
+ }
+ function intensity(p,time){const q=((time/p.period+p.glowPhase)%1+1)%1;return q>.88?0:Math.pow(Math.sin(Math.PI*q/.88),1.65)}
+ function point(p,time){const [rx,ry,tilt,velocity]=paths[p.orbit];const a=p.phase+time*velocity*p.speed;const u=Math.cos(a)*hw*rx,v=Math.sin(a)*hh*ry;return{x:b.w/2+u*Math.cos(tilt)-v*Math.sin(tilt),y:b.h/2+u*Math.sin(tilt)+v*Math.cos(tilt),front:Math.sin(a+(p.orbit===1?1.35:.25))>0};}
+ const start=performance.now();
+ function draw(now){verdictRAF=0;if($('finalState').hidden||document.hidden||verdictMotion.matches)return;const sec=(now-start)/1000,c=color.join(',');b.ctx.clearRect(0,0,b.w,b.h);f.ctx.clearRect(0,0,f.w,f.h);
+      for(const p of particles){const fade=intensity(p,sec);if(fade<.012)continue;let prev=point(p,sec-p.tail);const steps=30;
+        for(let j=1;j<=steps;j++){const v=j/steps,tm=sec-p.tail*(1-v),pt=point(p,tm),alpha=fade*Math.pow(v,2.5)*.8;
+          if(prev.front===pt.front&&alpha>.008){const ctx=pt.front?f.ctx:b.ctx;ctx.lineCap='round';ctx.strokeStyle=`rgba(${c},${alpha*.23})`;ctx.lineWidth=3.8*v;ctx.beginPath();ctx.moveTo(prev.x,prev.y);ctx.lineTo(pt.x,pt.y);ctx.stroke();ctx.strokeStyle=`rgba(255,242,192,${alpha})`;ctx.lineWidth=.2+1.05*v;ctx.stroke()}prev=pt;}
+        const pt=point(p,sec),before=point(p,sec-.012),angle=Math.atan2(pt.y-before.y,pt.x-before.x);light(pt.front?f.ctx:b.ctx,pt.x,pt.y,p.size*(.6+.75*fade),fade,color,angle);
+      }
+      for(const p of risers){const q=(p.phase+sec*p.speed)%1,fade=Math.sin(q*Math.PI)**1.5,x=24+p.x*(b.w-48)+p.drift*q+Math.sin(q*5+p.wave)*3,y=ok?b.h-12-q*(b.h-23):12+q*(b.h-23);light(f.ctx,x,y,p.size*(.65+.4*fade),Math.min(1,fade*.98),color);}
+      verdictRAF=requestAnimationFrame(draw);
+ }
+ verdictRAF=requestAnimationFrame(draw);
+}
+
+function resetVerification(){ stopVerdictFX(); clearTimeout(verdictTimer); verdictTimer=0; $('result').textContent=''; $('result').className=''; $('result').hidden=true; $('finalState').hidden=true; $('resultBanner').dataset.state=''; $('resultBannerMain').textContent=''; $('resultBannerSub').textContent=''; $('codeForm').hidden=false; $('returnDesk').hidden=false; $('submitCode').textContent='Подтвердить'; }
+function showVerdict(ok){ clearTimeout(verdictTimer); $('codeForm').hidden=true; $('returnDesk').hidden=true; $('finalState').hidden=false; $('resultBanner').dataset.state=ok?'success':'error'; $('resultBannerMain').textContent=ok?'УСПЕХ':'ПОРАЖЕНИЕ'; $('resultBannerSub').textContent=ok?'Код документа принят':'Номер не совпал'; $('submitCode').textContent=ok?'Код документа принят':'Номер не совпал'; startVerdictFX(ok); verdictTimer=setTimeout(()=>{ stopVerdictFX(); if(ok) close(); else { resetVerification(); $('code').value=''; $('code').focus(); } }, ok?1800:1700); }
 function verify(){if(flipping)return; mode='verify';$('leave').hidden=true;showAction(null,null); $('clearSight').hidden=true; scene.style.visibility='hidden';vision.style.visibility='hidden';$('lighting').hidden=true; $('controls').hidden=true; $('hint').hidden=true; $('verifyPrompt').textContent='Вы покинули архив. Укажите номер кристалла владельца: '+target.name+'.'; $('verification').hidden=false; $('code').value=''; resetVerification(); $('code').focus(); }
-function close(){ if(window.parent!==window) window.parent.postMessage('algar-archive-close-v1',location.origin); else location.href='../../index.html'; }
+function close(){ clearTimeout(verdictTimer); stopVerdictFX(); if(window.parent!==window) window.parent.postMessage('algar-archive-close-v1',location.origin); else location.href='../../index.html'; }
 function position(e){ const r=scene.getBoundingClientRect(); return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]; }
 function insideShard(x,y){ let px=(x-lens.x)/RX, py=(y-lens.y)/RY, hit=false; for(let i=0,j=vertices.length-1;i<vertices.length;j=i++){ const [a,b]=vertices[i], [c,d]=vertices[j]; if((b>py)!==(d>py)&&px<(c-a)*(py-b)/(d-b)+a) hit=!hit; } return hit; }
 
@@ -296,7 +344,7 @@ scene.addEventListener('pointercancel',()=>pointer=null); scene.addEventListener
 scene.addEventListener('keydown',e=>{ if(!ready||mode==='verify') return; const d=e.shiftKey?40:12, steps={ArrowLeft:[-d,0],ArrowRight:[d,0],ArrowUp:[0,-d],ArrowDown:[0,d]}; if(steps[e.key]){ e.preventDefault(); move(lens.x+steps[e.key][0],lens.y+steps[e.key][1]); } else if(e.key==='Enter'){ e.preventDefault(); const rec=selectedRecord(); if(mode==='desk'&&rec) openEntry(selected); } else if(e.key==='Escape'&&mode==='inspect') toDesk(); });
 
 $('clearSight').onclick=()=>{ if(!ready||mode==='verify') return; clearSight=!clearSight;baseDirty=true; $('archive').classList.toggle('clear-sight',clearSight); $('clearSight').setAttribute('aria-pressed',String(clearSight)); $('clearSight').textContent=clearSight?'Вернуть размытие':'Прозреть'; $('hint').hidden=true;positionAction();requestDraw(); };
-$('openFolder').onclick=()=>openEntry(); $('backDesk').onclick=toDesk; $('prevPage').onclick=()=>turn(-1); $('nextPage').onclick=()=>turn(1); $('leave').onclick=verify; $('exit').onclick=close; $('finish').onclick=close; $('restart').onclick=newRound; $('returnDesk').onclick=()=>{ $('verification').hidden=true; $('controls').hidden=false; resetVerification(); toDesk(); }; $('continueBtn').onclick=()=>{ const outcome=$('continueBtn').dataset.outcome; if(outcome==='error'){ resetVerification(); $('code').value=''; $('code').focus(); } else close(); };
+$('openFolder').onclick=()=>openEntry(); $('backDesk').onclick=toDesk; $('prevPage').onclick=()=>turn(-1); $('nextPage').onclick=()=>turn(1); $('leave').onclick=verify; $('exit').onclick=close; $('finish').onclick=close; $('restart').onclick=newRound; $('returnDesk').onclick=()=>{ $('verification').hidden=true; $('controls').hidden=false; resetVerification(); toDesk(); };
 $('help').onclick=()=>hint('Осматривайте архив через осколок. Коснитесь имени внутри стекла, чтобы открыть предмет. Папки открываются кнопкой «Открыть папку с документами», торчащие бланки — кнопкой «Осмотреть бланк», конверты — кнопкой «Изучить конверт». Полностью видимые бланки читаются прямо на столе. В папке лежат четыре документа одного человека. Запомните четыре цифры номера РК.');
 $('code').addEventListener('input',()=>{ $('code').value=$('code').value.replace(/\D/g,'').slice(0,4); });
 $('codeForm').onsubmit=e=>{ e.preventDefault(); if(completed||mode!=='verify') return; if($('code').value===target.id){ completed=true; showVerdict(true); } else { showVerdict(false); } };
