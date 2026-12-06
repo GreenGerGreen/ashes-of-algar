@@ -41,3 +41,11 @@
 @keyframes flame87{0%,100%{transform:skewX(-5deg) scale(.93,.95);opacity:.69}27%{transform:skewX(7deg) scale(1.04,1.10);opacity:.94}52%{transform:skewX(-9deg) scale(.90,.90);opacity:.68}76%{transform:skewX(4deg) scale(1,1.04);opacity:.87}}
 .top .task{flex:1;max-width:37%;}.task span{font-size:1.18cqw;line-height:1.24;}
 @media(prefers-reduced-motion:reduce){#lighting *{animation:none!important}}
+
+/* v0.88: preblurred static background; composite only the moving optical layer. */
+#visionBase{filter:none!important;}
+#archive:not(.clear-sight) #visionBase.turning{filter:blur(.53cqw) brightness(.90)!important;}
+#lighting{mix-blend-mode:normal;opacity:.65;}
+.lamp-glow,.candle-glow,.candle-flame{will-change:opacity,transform;}
+.candle-flame,#archive:not(.clear-sight) .candle-flame{filter:none;}
+#scene{touch-action:none;}

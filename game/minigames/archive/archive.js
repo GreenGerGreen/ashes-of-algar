@@ -5,6 +5,9 @@ const scene=$('scene'),ctx=scene.getContext('2d'),vision=$('visionBase'),vctx=vi
 const sharp=document.createElement('canvas');
 sharp.width=W*S; sharp.height=H*S;
 let g=sharp.getContext('2d',{willReadFrequently:true});
+const still=document.createElement('canvas');still.width=W;still.height=H;const stillCtx=still.getContext('2d');
+const soft=document.createElement('canvas');soft.width=W/2;soft.height=H/2;const softCtx=soft.getContext('2d',{willReadFrequently:true});
+let baseDirty=true,wasAnimated=false,lastLens=null;
 const art={};
 
 // Coordinates from the author's marked 648 × 364 reference. The artwork is one immutable layer.
@@ -39,8 +42,8 @@ function load(key,url){return new Promise((resolve,reject)=>{const im=new Image(
 function shuffle(a){a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a;}
 function randInt(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
 function number(used){let n; do n=String(randInt(1000,9999)); while(used.has(n)); used.add(n); return n;}
-function fitText(s,x,y,size,max,color,align='center',font='Georgia'){g.font=`${size}px ${font}`; const z=Math.min(size,size*max/Math.max(1,g.measureText(s).width)); g.font=`${z}px ${font}`; g.textAlign=align; g.textBaseline='middle'; g.fillStyle=color; g.fillText(s,x,y);}
-function text(s,x,y,size,color='#302016',font='Georgia',align='left'){g.font=`${size}px ${font}`; g.textAlign=align; g.textBaseline='middle'; g.fillStyle=color; g.fillText(s,x,y);}
+function fitText(s,x,y,size,max,color,align='center',font='Georgia'){g.font=font.startsWith('bold ')?`bold ${size}px ${font.slice(5)}`:`${size}px ${font}`; const z=Math.min(size,size*max/Math.max(1,g.measureText(s).width)); g.font=font.startsWith('bold ')?`bold ${z}px ${font.slice(5)}`:`${z}px ${font}`; g.textAlign=align; g.textBaseline='middle'; g.fillStyle=color; g.fillText(s,x,y);}
+function text(s,x,y,size,color='#302016',font='Georgia',align='left'){g.font=font.startsWith('bold ')?`bold ${size}px ${font.slice(5)}`:`${size}px ${font}`; g.textAlign=align; g.textBaseline='middle'; g.fillStyle=color; g.fillText(s,x,y);}
 function line(x1,y1,x2,y2,color,width=1){g.strokeStyle=color; g.lineWidth=width; g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke();}
 function drawPaperTexture(img,x,y,w,h){ if(img) g.drawImage(img,0,0,img.width,img.height,x,y,w,h); else {g.fillStyle='#cfb087'; g.fillRect(x,y,w,h);} }
 
@@ -112,17 +115,18 @@ function drawEmptyFolder(){
 }
 // A leaf owns one texture for both faces. Back coordinates are kept in front-space
 // so projection and the final mirrored resting position are exactly the same.
+function paperSize(entry){const im=art['paper'+(entry.paper??entry.r.paper)];return {w:675.8*im.width/im.height,h:675.8};}
 function leaf(entry,back=false){
  const paper=entry.paper??entry.r.paper,key=entry.r.name+'|'+entry.kind+'|'+paper+'|'+back;
  if(leafCache.has(key))return leafCache.get(key);
- const c=document.createElement('canvas');c.width=1040;c.height=1380;const old=g;g=c.getContext('2d');
- const im=art['paper'+paper],aspect=im.width/im.height,scaleX=Math.min(1,aspect/(520/690)),scaleY=Math.min(1,(520/690)/aspect);
- g.setTransform(2*scaleX,0,0,2*scaleY,520,690);
- if(back)drawPaperTexture(im,-260,-345,520,690);else drawDocument(entry,false,true);
+ const {w,h}=paperSize(entry),c=document.createElement('canvas');c.height=1380;c.width=Math.round(c.height*w/h);
+ const old=g;g=c.getContext('2d');const scale=c.height/h;g.setTransform(scale,0,0,scale,c.width/2,c.height/2);
+ if(back)drawPaperTexture(art['paper'+paper],-w/2,-h/2,w,h);else drawDocument(entry,false,true);
  g=old;leafCache.set(key,c);return c;
 }
-function layLeaf(entry,back,x,y){g.save();g.shadowColor='#160b07a0';g.shadowBlur=6;g.shadowOffsetY=3;
- if(back){g.translate(x+PW,y);g.scale(-1,1);g.drawImage(leaf(entry,true),0,0,PW,PH);}else g.drawImage(leaf(entry,false),x,y,PW,PH);g.restore();}
+function leafBox(entry){const {w,h}=paperSize(entry);const width=PH*w/h;return {w:width,h:PH,right:RIGHT+(PW-width)/2,left:W-RIGHT-(PW+width)/2};}
+function layLeaf(entry,back,x,y){const box=leafBox(entry),xx=x+(PW-box.w)/2;g.save();g.shadowColor='#160b07a0';g.shadowBlur=6;g.shadowOffsetY=3;
+ if(back){g.translate(xx+box.w,y);g.scale(-1,1);g.drawImage(leaf(entry,true),0,0,box.w,box.h);}else g.drawImage(leaf(entry,false),xx,y,box.w,box.h);g.restore();}
 function drawFolderSpread(rec){
  drawEmptyFolder();
  const leftCount=flipping?Math.min(flipping.from,flipping.to):page;
@@ -137,50 +141,44 @@ function drawInspect(){
  if(rec.type==='folder'){drawFolderSpread(rec);return;}
  g.save();g.translate(W/2,H/2+8);g.rotate(-.018);drawDocument(entry,rec.type==='envelope');g.restore();
 }
+// Registry v0.77: same native paper aspect, curator row, right-aligned contained signature and circular stamp.
+const curator={crystals:'Тарен Вейл · Инспектор',devices:'Марек Солвин · Куратор',people:'Элиса Ворн · Регистратор',permits:'Освальд Ренн · Старший куратор'};
+const stampCodes={crystals:1784,devices:2457,people:3612,permits:4986};
+function contain(im,x,y,w,h,right=false){const z=Math.min(w/im.width,h/im.height),iw=im.width*z,ih=im.height*z;g.drawImage(im,x+(right?w-iw:(w-iw)/2),y+(h-ih)/2,iw,ih);}
+function seal(kind,x,y,size){const im=art['stamp'+kind];if(!im)return;g.save();g.translate(x+size/2,y+size/2);g.rotate(-10*Math.PI/180);g.globalCompositeOperation='multiply';g.globalAlpha=.94;contain(im,-size/2,-size/2,size,size);const lang=(()=>{try{return parent.document.documentElement.lang.split('-')[0]}catch(e){return 'ru'}})();const label=({ru:'ККМН',en:'RCMO',es:'CRSM'}[lang]||'ККМН')+'-2 · '+stampCodes[kind];g.globalAlpha=.83;g.fillStyle='#583346';g.font=`bold ${size*25/480}px Georgia`;g.textAlign='center';g.textBaseline='middle';const rad=size*201/480;const widths=Array.from(label,ch=>g.measureText(ch).width+size*1.7/480);let angle=Math.PI/2+widths.reduce((a,b)=>a+b,0)/(2*rad);Array.from(label).forEach((ch,i)=>{angle-=widths[i]/(2*rad);g.save();g.translate(rad*Math.cos(angle),rad*Math.sin(angle));g.rotate(angle-Math.PI/2);g.fillText(ch,0,0);g.restore();angle-=widths[i]/(2*rad)});g.restore();}
+function footer(kind,w,h){const im=art['sig'+kind];if(im){g.save();g.globalCompositeOperation='multiply';g.globalAlpha=.88;contain(im,w*.36,568,w*.40,51,true);g.restore();}text((curator[kind]||'Куратор')+' ККМН-2',w*.08,519.93+7,13.08,'#4b3325');seal(kind,w*.92-122.08,h-25.07-122.08,122.08);}
 function drawDocument(entry,isLetter,onLeaf=false){
- const r=entry.r,kind=entry.kind;g.save();
-  const pw=520, ph=690, paperId=entry.paper??r.paper, img=art['paper'+paperId];
-  if(!onLeaf){const ratio=img.width/img.height;g.scale(Math.min(1,ratio/(pw/ph)),Math.min(1,(pw/ph)/ratio));g.shadowColor='#000d';g.shadowBlur=22;g.shadowOffsetY=9;}
-  if(isLetter){
-    const paper=img;drawPaperTexture(paper,-pw/2,-ph/2,pw,ph);g.shadowColor='transparent';g.shadowBlur=0;g.shadowOffsetY=0;
-    // Two horizontal fold marks on the unfolded letter, not envelope flaps.
-    for(const y of [-ph/6,ph/6]){let fold=g.createLinearGradient(0,y-9,0,y+9);fold.addColorStop(0,'#4e2d1000');fold.addColorStop(.43,'#55351428');fold.addColorStop(.49,'#6b452f65');fold.addColorStop(.54,'#fff0c274');fold.addColorStop(1,'#fff0c200');g.fillStyle=fold;g.fillRect(-pw/2+12,y-9,pw-24,18);}
-    const orn=art['orn'+paperId];if(orn)g.drawImage(orn,-pw/2,-ph/2,pw,ph);
-    fitText('ОТДЕЛ РЕГИСТРАЦИИ И ЛИЦЕНЗИРОВАНИЯ МАГИИ',0,-232,13,440,'#60422b');
-    fitText('ИЗВЕЩЕНИЕ',0,-185,33,440,'#432a1c');
-    fitText('Для: '+r.name,0,-140,23,440,'#4b3122');
-    const crystal=entry.subject==='crystals';const code=codeOf(r,entry.subject);
-    const lines=['Уведомляем Вас о необходимости',crystal?'пройти повторную регистрацию':'пройти очередную техническую проверку',crystal?'магического кристалла:':'магического устройства:', '№ '+code,'Просим обратиться в ОРиЛМ','для обновления регистрационных данных.'];
-    lines.forEach((v,i)=>fitText(v,-205,-70+i*43,i===3?27:21,410,'#422b1d','left'));
-    text('С уважением, ОРиЛМ · ККМН-2',-205,233,17,'#62432e');
-    const k=crystal?'crystals':'devices';if(art['stamp'+k]){g.save();g.globalCompositeOperation='multiply';g.globalAlpha=.68;g.drawImage(art['stamp'+k],120,205,97,97);g.restore();}
-  } else {
-    drawPaperTexture(img,-pw/2,-ph/2,pw,ph); g.shadowColor='transparent';
-    const orn=art['orn'+paperId]; if(orn) g.drawImage(orn,-pw/2,-ph/2,pw,ph);
-    fitText('КОРОЛЕВСКИЙ КОМИТЕТ МАГИЧЕСКОГО НАДЗОРА',0,-237,13,456,'#63442e');
-    fitText(titles[kind][0],0,-194,30,450,'#432a1c'); fitText(titles[kind][1],0,-158,20,450,'#493122');
-    const code = kind==='crystals'?r.id:kind==='people'?r.personal:kind==='permits'?r.permit:r.device;
-    text('№ '+titles[kind][2]+code,0,-119,27,'#392417','Georgia','center');
-    line(-215,-93,215,-93,'#89643e88');
-    const rows=entryRows(entry);
-    rows.forEach(([a,v],i)=>{const yy=-49+i*49; text(a+':',-212,yy,17,'#61432e'); fitText(v,-35,yy,19,248,'#352318','left'); line(-212,yy+22,215,yy+22,'#946d4752');});
-    text(kind==='crystals'?'Инспектор ККМН-2':kind==='people'?'Регистратор ККМН-2':kind==='permits'?'Куратор ККМН-2':'Техник ККМН-2',-210,207,16,'#62432e');
-    const sigKey=art['sig'+kind]?kind:(kind==='devices'&&art.sigpermits?'permits':'people');
-    if(art['sig'+sigKey]){ g.globalCompositeOperation='multiply'; g.globalAlpha=.82; g.drawImage(art['sig'+sigKey],-185,226,150,45); g.globalCompositeOperation='source-over'; g.globalAlpha=1; }
-    const stampKey=art['stamp'+kind]?kind:(kind==='devices'&&art.stamppermits?'permits':'people');
-    if(art['stamp'+stampKey]){ g.save(); g.globalCompositeOperation='multiply'; g.globalAlpha=.78; g.translate(165,246); g.rotate(-.14); g.drawImage(art['stamp'+stampKey],-58,-58,116,116); g.restore(); }
-  }
-  g.restore();
+ const r=entry.r,kind=entry.kind,{w:pw,h:ph}=paperSize(entry),paperId=entry.paper??r.paper,img=art['paper'+paperId];g.save();
+ if(!onLeaf){g.scale(690/ph,690/ph);g.shadowColor='#000d';g.shadowBlur=22;g.shadowOffsetY=9;}
+ g.translate(-pw/2,-ph/2);drawPaperTexture(img,0,0,pw,ph);g.shadowColor='transparent';g.shadowBlur=0;g.shadowOffsetY=0;
+ if(isLetter){
+  for(const y of [ph/3,ph*2/3]){let fold=g.createLinearGradient(0,y-9,0,y+9);fold.addColorStop(0,'#4e2d1000');fold.addColorStop(.43,'#55351428');fold.addColorStop(.49,'#6b452f65');fold.addColorStop(.54,'#fff0c274');fold.addColorStop(1,'#fff0c200');g.fillStyle=fold;g.fillRect(12,y-9,pw-24,18);}
+  const orn=art['orn'+paperId];if(orn)g.drawImage(orn,0,0,pw,ph);
+  fitText('ОТДЕЛ РЕГИСТРАЦИИ И ЛИЦЕНЗИРОВАНИЯ МАГИИ',pw/2,108,12,pw*.86,'#60422b');fitText('ИЗВЕЩЕНИЕ',pw/2,150,30,pw*.86,'#432a1c');fitText('Для: '+r.name,pw/2,192,22,pw*.86,'#4b3122');
+  const crystal=entry.subject==='crystals',code=codeOf(r,entry.subject),lines=['Уведомляем Вас о необходимости',crystal?'пройти повторную регистрацию':'пройти очередную техническую проверку',crystal?'магического кристалла:':'магического устройства:','№ '+code,'Просим обратиться в ОРиЛМ','для обновления регистрационных данных.'];
+  lines.forEach((v,i)=>fitText(v,pw*.08,250+i*38,i===3?26:19,pw*.84,'#422b1d','left'));fitText('С уважением, ОРиЛМ · ККМН-2',pw*.08,525,16,pw*.84,'#62432e','left');
+  seal(crystal?'crystals':'devices',pw*.92-122.08,ph-25.07-122.08,122.08);
+ }else{
+  const orn=art['orn'+paperId];if(orn)g.drawImage(orn,0,0,pw,ph);
+  fitText('КОРОЛЕВСКИЙ КОМИТЕТ МАГИЧЕСКОГО НАДЗОРА',pw/2,ph*.13+5,9.5,pw*.84,'#63442e');
+  fitText(titles[kind][0],pw/2,129,kind==='devices'?23.98:26,pw*.84,'#432a1c');fitText(titles[kind][1],pw/2,163,18.53,pw*.84,'#493122');
+  text('№ '+codeOf(r,kind),pw/2,197,22.89,'#392417','bold Georgia','center');line(pw*.08,216,pw*.92,216,'#89643e88');
+  const rows=entryRows(entry),left=pw*.09,right=pw*.91,span=right-left,split=left+span*.39;
+  rows.forEach(([a,v],i)=>{const yy=252.88+(i+.5)*248.52/5;fitText(a+':',left,yy,16.35,span*.37,'#61432e','left');fitText(v,split,yy,17.44,span*.61,'#352318','left','bold Georgia');line(left,252.88+(i+1)*248.52/5,right,252.88+(i+1)*248.52/5,'#946d4752');});
+  footer(kind,pw,ph);
+ }g.restore();
 }
-
+// Cache the defocused still scene once. Sliding-window box passes approximate optical blur without CSS recompositing on each drag.
+function blurStill(){const ww=soft.width,hh=soft.height;softCtx.drawImage(still,0,0,ww,hh);const im=softCtx.getImageData(0,0,ww,hh),a=im.data,b=new Uint8ClampedArray(a.length);function pass(src,dst,horizontal){const outer=horizontal?hh:ww,inner=horizontal?ww:hh,step=horizontal?4:ww*4,r=4;for(let j=0;j<outer;j++){const base=horizontal?j*ww*4:j*4;for(let c=0;c<3;c++){let sum=0;for(let k=-r;k<=r;k++)sum+=src[base+Math.max(0,k)*step+c];for(let i=0;i<inner;i++){dst[base+i*step+c]=sum/(2*r+1);sum+=src[base+Math.min(inner-1,i+r+1)*step+c]-src[base+Math.max(0,i-r)*step+c];}}}for(let i=3;i<dst.length;i+=4)dst[i]=255;}for(let k=0;k<3;k++){pass(a,b,true);pass(b,a,false);}softCtx.putImageData(im,0,0);}
 function rebuild(){
   g.setTransform(S,0,0,S,0,0);g.clearRect(0,0,W,H);
   if(mode==='desk')drawDesk();else drawInspect();
   pixels=g.getImageData(0,0,W*S,H*S).data;
+  stillCtx.drawImage(sharp,0,0,W,H);blurStill();baseDirty=true;
   requestDraw();
 }
 
-const LW=480,LH=189,RX=205,RY=81,lensCanvas=document.createElement('canvas'); lensCanvas.width=LW; lensCanvas.height=LH;
+const LW=400,LH=158,RX=205,RY=81,lensCanvas=document.createElement('canvas'); lensCanvas.width=LW; lensCanvas.height=LH;
 const lc=lensCanvas.getContext('2d'), lensImg=lc.createImageData(LW,LH), ld=lensImg.data;
 const dxs=new Float32Array(LW*LH), dys=new Float32Array(LW*LH), fringe=new Float32Array(LW*LH);
 for(let y=0;y<LH;y++) for(let x=0;x<LW;x++){
@@ -197,14 +195,14 @@ function paintTurn(now){
  const raw=Math.min(1,Math.max(0,(now-f.start)/f.duration));
  if(raw>=1){page=f.to;flipping=null;updateUI();rebuild();return null;}
  const t0=raw*raw*raw*(raw*(raw*6-15)+10),p=f.to>f.from?t0:1-t0;
- const baseAngle=Math.PI*p,curve=Math.sin(baseAngle),hinge=RIGHT+(LEFT+PW-RIGHT)*p;
- const entry=records[current].pages[Math.min(f.from,f.to)],front=leaf(entry,false),back=leaf(entry,true),c=turnCtx;
- c.setTransform(1,0,0,1,0,0);c.drawImage(sharp,0,0,W,H);
+ const entry=records[current].pages[Math.min(f.from,f.to)],box=leafBox(entry),width=box.w,front=leaf(entry,false),back=leaf(entry,true),c=turnCtx;
+ const baseAngle=Math.PI*p,curve=Math.sin(baseAngle),hinge=box.right+(box.left+width-box.right)*p;
+ c.setTransform(1,0,0,1,0,0);c.drawImage(still,0,0,W,H);
  // The lifted page casts a soft shadow on the paper beneath it.
  c.save();c.globalAlpha=.20*curve;c.fillStyle='#160c07';c.shadowColor='#000';c.shadowBlur=30*curve+2;
- c.fillRect(Math.min(hinge,hinge+PW*Math.cos(baseAngle)),PY+13,Math.max(4,Math.abs(PW*Math.cos(baseAngle))),PH-10);c.restore();
- const strips=100;
- function point(u){const angle=baseAngle+.48*curve*Math.sin(u*Math.PI);const z=u*PW*Math.sin(angle);return {x:hinge+u*PW*Math.cos(angle),y:PY-z*.19,scale:1+z*.00024,z};}
+ c.fillRect(Math.min(hinge,hinge+width*Math.cos(baseAngle)),PY+13,Math.max(4,Math.abs(width*Math.cos(baseAngle))),PH-10);c.restore();
+ const strips=48;
+ function point(u){const angle=baseAngle+.48*curve*Math.sin(u*Math.PI);const z=u*width*Math.sin(angle);return {x:hinge+u*width*Math.cos(angle),y:PY-z*.19,scale:1+z*.00024,z};}
  const parts=[];for(let i=0;i<strips;i++){const a=point(i/strips),b=point((i+1)/strips);parts.push({i,a,b,z:(a.z+b.z)/2});}
  parts.sort((a,b)=>a.z-b.z);
  for(const {i,a,b} of parts){const dx=b.x-a.x;if(Math.abs(dx)<.1)continue;const face=dx>0?front:back,hh=PH*(a.scale+b.scale)/2,yy=(a.y+b.y)/2-(hh-PH)/2;
@@ -220,10 +218,12 @@ function render(){
   // CSS blur on a separate background canvas works in Safari as well as Chromium.
   // The lens is a transparent foreground canvas; its live sample is never blurred.
   vctx.imageSmoothingEnabled=true;vctx.imageSmoothingQuality='high';
-  vctx.drawImage(animated||sharp,0,0,W,H);
-  ctx.clearRect(0,0,W,H);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  if(animated){if(!wasAnimated)vision.classList.add('turning');vctx.drawImage(animated,0,0,W,H);wasAnimated=true;}
+  else if(baseDirty||wasAnimated){vision.classList.remove('turning');vctx.drawImage(clearSight?still:soft,0,0,W,H);if(!clearSight){vctx.fillStyle='rgba(22,12,10,.10)';vctx.fillRect(0,0,W,H);}baseDirty=false;wasAnimated=false;}
+  if(lastLens){ctx.clearRect(lastLens.x-RX-30,lastLens.y-RY-30,RX*2+60,RY*2+60);lastLens=null;}ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
   if(flipping)requestDraw();
   if(clearSight)return;
+  lastLens={...lens};
   ctx.save(); shardPath(); ctx.shadowColor='#060404cc'; ctx.shadowBlur=16; ctx.shadowOffsetY=5; ctx.fillStyle='#171113'; ctx.fill(); ctx.restore();
   const ox=animated?Math.max(0,Math.min(W-240,Math.floor(lens.x)-120)):0,oy=animated?Math.max(0,Math.min(H-160,Math.floor(lens.y)-80)):0;
   const sample=animated?turnCtx.getImageData(ox,oy,240,160).data:pixels,ss=animated?1:S,sw=animated?240:W*S,maxx=sw-1,maxy=(animated?160:H*S)-1;
@@ -244,7 +244,7 @@ function pick(x,y){let best=-1,dist=Infinity;records.forEach((r,i)=>{const a=r.s
 function selectedRecord(){ return selected>=0?records[selected]:null; }
 function actionConfig(rec){if(!rec||rec.type==='visible')return null;return {text:{folder:'Открыть папку с документами',hidden:'Осмотреть бланк',envelope:'Изучить конверт'}[rec.type]};}
 function lensSource(x,y){const xx=x-lens.x,yy=y-lens.y,rad=(xx/RX)**2+(yy/RY)**2,k=.225+.13*rad;return [lens.x+xx*k+.013*yy,lens.y+yy*k-.012*xx];}
-function selectAtLens(){ if(mode!=='desk') return; selected=pick(lens.x,lens.y); updateUI(); requestDraw(); }
+function selectAtLens(){ if(mode!=='desk') return; const next=pick(lens.x,lens.y);if(next!==selected){selected=next;updateUI();} requestDraw(); }
 function move(x,y){ lens.x=Math.max(0,Math.min(W,x)); lens.y=Math.max(0,Math.min(H,y)); if(mode==='desk') selectAtLens(); else requestDraw(); }
 
 function updateUI(){
@@ -271,13 +271,14 @@ function close(){ if(window.parent!==window) window.parent.postMessage('algar-ar
 function position(e){ const r=scene.getBoundingClientRect(); return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]; }
 function insideShard(x,y){ let px=(x-lens.x)/RX, py=(y-lens.y)/RY, hit=false; for(let i=0,j=vertices.length-1;i<vertices.length;j=i++){ const [a,b]=vertices[i], [c,d]=vertices[j]; if((b>py)!==(d>py)&&px<(c-a)*(py-b)/(d-b)+a) hit=!hit; } return hit; }
 
-scene.addEventListener('pointerdown',e=>{ if(!ready||mode==='verify'||pointer!==null) return; pointer=e.pointerId; const [x,y]=position(e); downX=x; downY=y; dragged=false;startedOnGlass=!clearSight&&insideShard(x,y); if(startedOnGlass){ grabX=x-lens.x; grabY=y-lens.y; } else { grabX=grabY=0; move(x,y); } scene.setPointerCapture(e.pointerId); scene.focus({preventScroll:true}); });
-scene.addEventListener('pointermove',e=>{ if(!ready||mode==='verify') return; const [x,y]=position(e); if(pointer===e.pointerId){if(Math.hypot(x-downX,y-downY)>12)dragged=true;move(x-grabX,y-grabY);} else if(clearSight&&pointer===null&&e.pointerType==='mouse') move(x,y); });
-scene.addEventListener('pointerup',e=>{ if(pointer!==e.pointerId) return; const [x,y]=position(e); move(x-grabX,y-grabY); const dx=x-downX, dy=y-downY; const tap=!dragged&&Math.hypot(dx,dy)<12;const hit=mode==='desk'&&tap?(clearSight?pick(x,y):startedOnGlass&&insideShard(x,y)?pick(...lensSource(x,y)):-1):-1; pointer=null; if(scene.hasPointerCapture(e.pointerId)) scene.releasePointerCapture(e.pointerId);if(hit>=0)openEntry(hit);});
+function grabRegion(x,y){return Math.abs(x-lens.x)<=RX+24&&Math.abs(y-lens.y)<=RY+24;}
+scene.addEventListener('pointerdown',e=>{if(!ready||mode==='verify'||pointer!==null)return;pointer=e.pointerId;const [x,y]=position(e);downX=x;downY=y;dragged=false;startedOnGlass=!clearSight&&grabRegion(x,y);grabX=x-lens.x;grabY=y-lens.y; if(clearSight)move(x,y);scene.setPointerCapture(e.pointerId);scene.focus({preventScroll:true});});
+scene.addEventListener('pointermove',e=>{if(!ready||mode==='verify')return;const [x,y]=position(e);if(pointer===e.pointerId){if(Math.hypot(x-downX,y-downY)>12)dragged=true;if(dragged||clearSight)move(clearSight?x:x-grabX,clearSight?y:y-grabY);}else if(clearSight&&pointer===null&&e.pointerType==='mouse')move(x,y);});
+scene.addEventListener('pointerup',e=>{if(pointer!==e.pointerId)return;const [x,y]=position(e),tap=!dragged&&Math.hypot(x-downX,y-downY)<12;let hit=-1;if(tap){if(clearSight){move(x,y);if(mode==='desk')hit=pick(x,y);}else if(startedOnGlass){if(mode==='desk'&&insideShard(x,y))hit=pick(...lensSource(x,y));}else move(x,y);}else move(clearSight?x:x-grabX,clearSight?y:y-grabY);pointer=null;if(scene.hasPointerCapture(e.pointerId))scene.releasePointerCapture(e.pointerId);if(hit>=0)openEntry(hit);});
 scene.addEventListener('pointercancel',()=>pointer=null); scene.addEventListener('lostpointercapture',()=>pointer=null);
 scene.addEventListener('keydown',e=>{ if(!ready||mode==='verify') return; const d=e.shiftKey?40:12, steps={ArrowLeft:[-d,0],ArrowRight:[d,0],ArrowUp:[0,-d],ArrowDown:[0,d]}; if(steps[e.key]){ e.preventDefault(); move(lens.x+steps[e.key][0],lens.y+steps[e.key][1]); } else if(e.key==='Enter'){ e.preventDefault(); const rec=selectedRecord(); if(mode==='desk'&&rec) openEntry(selected); } else if(e.key==='Escape'&&mode==='inspect') toDesk(); });
 
-$('clearSight').onclick=()=>{ if(!ready||mode==='verify') return; clearSight=!clearSight; $('archive').classList.toggle('clear-sight',clearSight); $('clearSight').setAttribute('aria-pressed',String(clearSight)); $('clearSight').textContent=clearSight?'Вернуть размытие':'Прозреть'; $('hint').hidden=true; requestDraw(); };
+$('clearSight').onclick=()=>{ if(!ready||mode==='verify') return; clearSight=!clearSight;baseDirty=true; $('archive').classList.toggle('clear-sight',clearSight); $('clearSight').setAttribute('aria-pressed',String(clearSight)); $('clearSight').textContent=clearSight?'Вернуть размытие':'Прозреть'; $('hint').hidden=true; requestDraw(); };
 $('openFolder').onclick=()=>openEntry(); $('backDesk').onclick=toDesk; $('prevPage').onclick=()=>turn(-1); $('nextPage').onclick=()=>turn(1); $('leave').onclick=verify; $('exit').onclick=close; $('finish').onclick=close; $('restart').onclick=newRound; $('returnDesk').onclick=()=>{ $('verification').hidden=true; $('controls').hidden=false; toDesk(); };
 $('help').onclick=()=>hint('Осматривайте архив через осколок. Коснитесь имени внутри стекла, чтобы открыть предмет. Папки открываются кнопкой «Открыть папку с документами», торчащие бланки — кнопкой «Осмотреть бланк», конверты — кнопкой «Изучить конверт». Полностью видимые бланки читаются прямо на столе. В папке лежат четыре документа одного человека. Запомните четыре цифры номера РК.');
 $('code').addEventListener('input',()=>{ $('code').value=$('code').value.replace(/\D/g,'').slice(0,4); });
