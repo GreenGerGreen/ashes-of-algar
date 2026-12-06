@@ -1,0 +1,284 @@
+/* Algar registry — 0.62. One coherent set of fixed-scale ornament pieces. */
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#0b090b;color:#e5cda9;font-family:Georgia,'Times New Roman',serif;color-scheme:dark}body{display:grid;place-items:center;min-height:100dvh}button,a{font:inherit;touch-action:manipulation}button{cursor:pointer}button:disabled{cursor:default}h1,h2,h3,p{margin:0;font-weight:normal}[hidden]{display:none!important}.muted{color:#c3ac91}.viewport{position:relative;overflow:hidden}#game{position:absolute;left:0;top:0;width:1536px;height:864px;transform-origin:top left;overflow:hidden;isolation:isolate;background:linear-gradient(90deg,#150d1290,#16101255),url('../../assets/registry/background.webp') center/cover no-repeat}.desk-bottom{position:absolute;inset:auto 0 0;height:150px;pointer-events:none;background:linear-gradient(0deg,#100c0ee0,transparent)}.banner{position:absolute;left:43px;top:-3px;width:122px;height:151px;object-fit:contain;filter:drop-shadow(0 3px 4px #0009)}.registry-heading{position:absolute;left:181px;top:12px;width:675px;color:#edc28a;display:flex;flex-direction:column;gap:1px;text-shadow:0 2px 6px #000}.registry-heading strong{font-weight:normal;font-size:30px;letter-spacing:1px}.registry-heading span{font-size:25px}.registry-heading small{font-size:12px;letter-spacing:1.6px;margin-top:3px}.registry-heading::after{content:'';margin-top:8px;height:1px;background:linear-gradient(90deg,#b48049,transparent 95%)}.status-top,#progress,#docNumber,.folder-legend,#batchStatus{display:none!important}
+/* Gold rail with separately composited corner ornaments. No stretched panel texture. */
+.task-note,.registry,.detail,.modal{--panel-bg:linear-gradient(135deg,#25221f,#19191a 70%,#1d201c);background:var(--panel-bg);border:1px solid #aa7c47;border-radius:4px;box-shadow:0 6px 16px #000a,inset 0 0 0 3px #201916,inset 0 0 0 4px #745333,inset 0 0 25px #0006;isolation:isolate}.frame-corner{position:absolute;width:34px;height:34px;background:url('../../assets/registry/design/corner62.png') center/contain no-repeat;z-index:5;pointer-events:none}.frame-corner.tl{left:0;top:0}.frame-corner.tr{right:0;top:0;transform:scaleX(-1)}.frame-corner.bl{left:0;bottom:0;transform:scaleY(-1)}.frame-corner.br{right:0;bottom:0;transform:scale(-1)}.frame-crest{position:absolute;left:50%;top:-19px;width:104px;height:42px;transform:translateX(-50%);background:url('../../assets/registry/design/crest-painted.png') center/contain no-repeat;pointer-events:none;z-index:5}.detail>.frame-crest{top:-15px;width:82px;height:32px}.modal>.frame-crest{top:-21px;width:112px;height:44px}
+/* All buttons share the same painted metal edge. Corners are never stretched. */
+.toolbar button,.toolbar a,.doc-controls button,.doc-nav button,.tabs button,.batch button,.decision,.modal button,.modal .button{--fill:linear-gradient(180deg,#342821,#1e1918 50%,#1a1618);--rim-filter:none;position:relative;isolation:isolate;border:0;background:none;color:#edcba2;box-shadow:none;text-decoration:none;text-align:center;padding:5px 16px;outline-offset:3px;display:flex;align-items:center;justify-content:center;line-height:1.15;transition:color .18s,filter .18s;z-index:1}.toolbar button::before,.toolbar a::before,.doc-controls button::before,.doc-nav button::before,.tabs button::before,.batch button::before,.decision::before,.modal button::before,.modal .button::before{content:'';position:absolute;inset:1px;background:var(--fill);clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px);z-index:-1;pointer-events:none}.toolbar button::after,.toolbar a::after,.doc-controls button::after,.doc-nav button::after,.tabs button::after,.batch button::after,.decision::after,.modal button::after,.modal .button::after{content:'';position:absolute;inset:0;border:12px solid transparent;border-left-width:24px;border-right-width:24px;border-image:url('../../assets/registry/design/button-painted.png') 13 29 stretch;filter:var(--rim-filter);pointer-events:none;z-index:-1}.tabs button.active,.doc-nav button.current{--fill:linear-gradient(180deg,#714924,#39291d 55%,#33251b);--rim-filter:brightness(1.7) drop-shadow(0 0 4px #ffbd60aa);color:#fff0c8;text-shadow:0 0 6px #ffbd6066}.doc-nav button.marked-choice:not(.current):not([data-correct]){--fill:linear-gradient(180deg,#493522,#262019);color:#f3d9aa}.toolbar button:hover,.toolbar a:hover,.doc-controls button:hover,.doc-nav button:hover,.tabs button:hover,.batch button:not(:disabled):hover,.decision:not(:disabled):hover,.modal button:hover,.modal .button:hover{--rim-filter:brightness(1.35);color:#fff0d0}.ui-clicked{filter:brightness(.87)!important}button:focus-visible,a:focus-visible{outline:2px solid #eac78b}button:disabled{opacity:.52}button:disabled::after{filter:brightness(.75)}
+.toolbar{position:absolute;left:16px;top:147px;width:278px;display:flex;gap:10px;height:35px}.toolbar>*{flex:1;min-width:0;font-size:15px}.task-note{position:absolute;left:14px;top:194px;width:282px;height:526px;padding:20px 17px 13px}.task-note h3{font-size:21px;color:#edc28a;white-space:nowrap;line-height:1.3}.rule-line{height:15px;margin:2px 4px 7px;background:url('../../assets/registry/design/divider-painted.png') center/contain no-repeat}.doc-nav{display:grid;grid-template-columns:1fr;gap:4px}.doc-nav button{height:41px;justify-content:flex-start;padding:4px 12px;gap:9px;font-size:15px;text-align:left;overflow:visible}.doc-num{flex:0 0 21px;color:#e2af6c;font-size:14px;text-align:center}.doc-owner{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.12}.doc-result{flex:0 0 19px;text-align:center;font-size:21px}.doc-nav button[data-correct=true] .doc-result{color:#a7dca4}.doc-nav button[data-correct=false] .doc-result{color:#ff8880}
+/* Plain, high-resolution rectangular paper. Live text, no ornamental printed frame. */
+.paper{position:absolute;left:342px;top:113px;width:536px;height:551px;transform:rotate(-.65deg);background:#dcc29e center/cover no-repeat;color:#3a261c;box-shadow:0 11px 26px #0009,0 0 0 1px #8d684d77;isolation:isolate;overflow:hidden}.paper[data-kind=crystals]{background-image:url('../../assets/registry/design/paper-crystals.webp')}.paper[data-kind=artifacts]{background-image:url('../../assets/registry/design/paper-artifacts.webp');transform:rotate(.4deg)}.paper[data-kind=people]{background-image:url('../../assets/registry/design/paper-people.webp');transform:rotate(-.45deg)}.paper[data-kind=permits]{background-image:url('../../assets/registry/design/paper-permits.webp');transform:rotate(.2deg)}.paper-head{position:absolute;top:19px;left:20px;right:20px;display:flex;align-items:center;flex-direction:column;gap:6px;color:#513524;text-align:center}.paper-head svg{width:42px;height:42px;display:block}.paper-head span{font-size:11.5px;letter-spacing:.25px}.paper-head strong{font-size:28px;line-height:1.1;letter-spacing:.35px;font-weight:normal}.paper[data-kind=artifacts] .paper-head strong{font-size:25px}.paper-sub{position:absolute;top:130px;left:6%;width:88%;text-align:center;font-size:18px}.paper-id{position:absolute;top:160px;left:7%;width:86%;text-align:center;font-size:22px;font-weight:bold;padding-bottom:10px;border-bottom:1px solid #89664388}.paper #paperEmblem{position:absolute;left:6%;top:205px;width:27%;height:207px;border:1px solid #80604566;display:grid;place-items:center;color:#61432c}.paper #paperEmblem img,.paper #paperEmblem svg{width:100%;height:100%;object-fit:contain;padding:7px}.paper .fields{position:absolute;left:36%;right:6%;top:205px;height:207px;display:grid;grid-template-rows:repeat(5,minmax(0,1fr))}.field{display:grid;grid-template-columns:40% 60%;align-items:center;border-bottom:1px solid #946f4a55;gap:0;line-height:1.14}.paper .field{font-size:14px;padding:3px 0}.paper .field strong{font-size:16px;overflow-wrap:anywhere;font-weight:bold;color:#38251b}.paper[data-kind=people] .fields{left:9%;right:9%}.paper[data-kind=people] .field{grid-template-columns:36% 64%;font-size:16px}.paper[data-kind=people] .field strong{font-size:17px}.paper #paperRegistrar{position:absolute;left:8%;top:435px;width:66%;font-size:13px;color:#4b3325;line-height:1.2;z-index:2}.paper .paper-signature{position:absolute;left:8%;top:454px;width:68%;height:75px;z-index:1;pointer-events:none}.paper .paper-signature img{display:block;width:100%;height:100%;object-fit:contain;object-position:left center}.paper #paperStamp{position:absolute;right:6%;bottom:22px;width:140px;height:140px;transform:rotate(-10deg);z-index:3;mix-blend-mode:multiply;pointer-events:none;opacity:.94}.paper #paperStamp img{width:100%;height:100%;object-fit:contain}.paper .issue,.paper .issue strong{color:#9e211c!important;font-weight:bold}.paper .field.issue{background:#a8322114;border-color:#b6383a}.review-note{position:absolute;left:330px;top:668px;width:550px;height:20px;font-size:13px;color:#ffaaa0;text-align:center;pointer-events:none}.review-note:empty{display:none}.doc-controls{position:absolute;left:330px;top:691px;width:554px;display:flex;justify-content:space-between;height:32px}.doc-controls button{min-width:148px;font-size:15px}
+/* The registry and detail area remain a single readable card, with separate fixed-scale trim. */
+.registry{position:absolute;left:902px;top:27px;width:619px;height:800px;--panel-bg:linear-gradient(145deg,#28221f,#191b19 45%,#20201d)}.tabs{position:absolute;left:15px;right:15px;top:20px;height:43px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.tabs button{padding:3px 7px;gap:5px;font-size:14px;white-space:nowrap}.tab-art{width:19px;height:23px;object-fit:contain;flex:0 0 19px}.record-head,.records{position:absolute;left:19px;right:19px}.record-head{top:72px;height:28px;display:grid;grid-template-columns:1.5fr .87fr 1.12fr;align-items:center;text-align:center;font-size:15px;color:#e7c49b;border-bottom:1px solid #a87b4a77;background:linear-gradient(90deg,#1d1919,#563b251c,#1d1919)}.records{top:100px;bottom:237px;overflow:auto;overscroll-behavior:contain;scrollbar-color:#b58a54 #211b17;scrollbar-width:thin;padding:2px 0;background:#17181955}.record{width:100%;display:grid;grid-template-columns:1.5fr .87fr 1.12fr;align-items:center;gap:1px;min-height:30px;background:transparent;border:0;border-bottom:1px solid #87643e32;color:#e8d2b6;font-size:15px;padding:4px 6px;text-align:center}.record span:first-child{text-align:left;padding-left:9px;overflow-wrap:anywhere}.record span:last-child{font-size:14px}.record.active{background:linear-gradient(90deg,#6a4b2d,#35281e);box-shadow:inset 0 0 0 1px #dca35b,inset 0 0 8px #d4944c44;color:#fff0c9;border-radius:2px}.record:hover{background:#7250313d}.status-ok{color:#b4d2a4}.status-bad{color:#e6a18b}.detail{position:absolute;left:12px;right:12px;bottom:13px;height:211px;display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);gap:10px;padding:18px 17px 13px;--panel-bg:linear-gradient(125deg,#2b2521,#1b201d);overflow:visible}.detail:has(>.muted){display:block}.detail:has(.archive-figure.empty){grid-template-columns:1fr}.detail .archive-info{min-width:0;overflow:auto;align-self:start;max-height:100%}.detail h3{font-size:18px;color:#e7bb80;margin:0 0 6px;overflow-wrap:anywhere}.detail h3::before{content:'◇ ';color:#d2a76c}.detail .field{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:4px 0;font-size:14px;border-bottom:1px solid #9772443b;color:#d0ad85}.detail .field strong{font-size:16px;font-weight:normal;color:#f0d7b4}.archive-figure{height:100%;min-width:0;position:relative;border-left:1px solid #96704755;padding-left:10px}.archive-figure img,.archive-figure svg{width:100%;height:100%;object-fit:contain;display:block}.archive-figure img{filter:invert(1) sepia(.35) saturate(.75) brightness(1.1);padding:2px}.archive-figure svg{color:#e2c7a2;padding:5px}.archive-figure.empty{display:none}
+/* Three buttons on the original lower horizontal line. All spark layers separate from the button face. */
+.batch,.decision-shell{position:absolute;top:738px;height:83px;isolation:isolate;overflow:visible}.batch{left:14px;width:282px}.accept-shell{left:327px;width:270px}.reject-shell{left:611px;width:273px}.batch button,.decision{position:absolute;inset:0;width:100%;height:100%;z-index:1;font-size:23px;--fill:linear-gradient(180deg,#392c22,#1f1917 60%,#171615)}.batch button{font-size:17px;line-height:1.2;padding:10px 22px}.decision.accept{--fill:radial-gradient(ellipse at 50% 40%,#294b36,#192e23 55%,#131e1a)}.decision.reject{--fill:radial-gradient(ellipse at 50% 40%,#542b25,#3b211e 55%,#241718)}.decision span{display:flex;align-items:center;gap:13px}.decision.accept span::before{content:'✓';color:#b7eaa5;font-size:31px}.decision.reject span::before{content:'×';color:#e88972;font-size:34px}.decision-shell,.batch{--glow:143,213,147}.reject-shell{--glow:242,136,102}.fx-active .decision,.fx-active #submitBatch{--rim-filter:brightness(1.7) drop-shadow(0 0 4px #ffce7b);color:#fff0d0;animation:selection62 2.8s ease-in-out infinite}.fx-active #submitBatch{--fill:radial-gradient(ellipse at 50% 40%,#335b39,#1c3526 55%,#17231b)}.fx-active .decision.accept{--fill:radial-gradient(ellipse at 50% 40%,#365f3c,#1f3a29 55%,#15221b)}.fx-active .decision.reject{--fill:radial-gradient(ellipse at 50% 40%,#673d30,#3d251e 55%,#261914)}.fx-active::before{content:'';position:absolute;inset:-8px -13px;pointer-events:none;background:radial-gradient(ellipse,rgba(var(--glow),.17),transparent 70%);z-index:0;animation:halo62 3.2s ease-in-out infinite}.spark-layer{position:absolute;inset:-32px -24px;width:calc(100% + 48px);height:calc(100% + 64px);pointer-events:none;display:block;opacity:0;transition:opacity .32s ease;z-index:0}.spark-front{z-index:2}.fx-active>.spark-layer{opacity:1}@keyframes selection62{0%,100%{filter:drop-shadow(0 0 3px rgba(var(--glow),.33))}50%{filter:drop-shadow(0 0 10px rgba(var(--glow),.67))}}@keyframes halo62{0%,100%{opacity:.44}50%{opacity:1}}
+/* Same frame system for start, rules, and results; content-driven sizing, never stretched. */
+.overlay{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:28px;background:#0b080bd6;backdrop-filter:blur(4px)}.modal{width:min(590px,90vw);max-height:85dvh;overflow:visible;padding:30px 34px 26px;font-size:17px;line-height:1.48;--panel-bg:radial-gradient(ellipse at 50% 0%,#393128,#25211f 50%,#1b1919);box-shadow:0 16px 55px #000b,inset 0 0 0 3px #201916,inset 0 0 0 4px #8c643f}.modal .eyebrow{font-size:13px;letter-spacing:2px;color:#bda37d;margin:5px 0 8px}.modal h2{color:#edc18b;text-align:center;font-size:28px;line-height:1.2;margin:5px 0 15px}.modal h2::after{content:'';display:block;margin:11px auto 0;width:190px;height:13px;background:url('../../assets/registry/design/divider-painted.png') center/contain no-repeat}.modal p{margin:10px 0;color:#e6d0b6}.modal #modalContent{max-height:calc(85dvh - 135px);overflow:auto;padding:0 2px 3px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#a17a4f #231b18}.modal button,.modal .button{width:100%;min-height:43px;margin-top:9px;font-size:16px;padding:10px 24px}.modal #begin{--fill:linear-gradient(180deg,#3b5538,#243827 55%,#17241d);--rim-filter:brightness(1.35) drop-shadow(0 0 3px #9dc27c55);color:#f1dec0}.result-number{text-align:center;font-size:32px;color:#f0c991!important}.summary-row{padding:8px 0;border-bottom:1px solid #87623d66;display:grid;grid-template-columns:25px 1fr;gap:5px;font-size:15px}.summary-row .result-icon{font-size:23px}.summary-row strong{font-weight:normal}.summary-row span{display:block}.review-error{color:#ffaaa0}.review-ok{color:#a7dca4}.modal .rules{padding-left:22px}.modal .muted{color:#b9a58b}
+@media(prefers-reduced-motion:reduce){.fx-active .decision,.fx-active #submitBatch,.fx-active::before{animation:none}.spark-layer{display:none}}
+.paper .paper-signature{background-position:left center;background-size:contain;background-repeat:no-repeat}.paper .paper-signature img{opacity:0}.paper[data-kind=crystals] .paper-signature{background-image:url('../../assets/registry/design/signature62-crystals.png')}.paper[data-kind=artifacts] .paper-signature{background-image:url('../../assets/registry/design/signature62-artifacts.png')}.paper[data-kind=people] .paper-signature{background-image:url('../../assets/registry/design/signature62-people.png')}.paper[data-kind=permits] .paper-signature{background-image:url('../../assets/registry/design/signature62-permits.png')}
+/* Final optical cleanup: isolate the painted metal lines from their original dark fill. */
+.toolbar button::after,.toolbar a::after,.doc-controls button::after,.doc-nav button::after,.tabs button::after,.batch button::after,.decision::after,.modal button::after,.modal .button::after{border-image-source:url('../../assets/registry/design/button-rim62.png');border-width:10px 24px;border-image-slice:13 29;filter:var(--rim-filter)}
+.toolbar button::before,.toolbar a::before,.doc-controls button::before,.doc-nav button::before,.tabs button::before,.batch button::before,.decision::before,.modal button::before,.modal .button::before{inset:2px;clip-path:polygon(15px 0,calc(100% - 15px) 0,calc(100% - 8px) 5px,100% 50%,calc(100% - 8px) calc(100% - 5px),calc(100% - 15px) 100%,15px 100%,8px calc(100% - 5px),0 50%,8px 5px)}
+.modal{position:relative}.modal #modalContent{padding:7px 4px 8px}.modal .button,.modal button{min-height:48px}.modal .frame-corner{width:37px;height:37px}.paper #paperStamp{width:125px;height:125px;right:5.5%;bottom:11px;opacity:.92}.paper .paper-signature{top:450px;left:8%;width:74%;height:88px;background-size:100% 100%}.paper #paperRegistrar{top:432px}
+/* The two long lower controls have the same silhouette and edge thickness as the short controls. */
+.batch button::after,.decision::after{border-width:15px 28px}.batch button::before,.decision::before{clip-path:polygon(18px 0,calc(100% - 18px) 0,calc(100% - 8px) 8px,100% 50%,calc(100% - 8px) calc(100% - 8px),calc(100% - 18px) 100%,18px 100%,8px calc(100% - 8px),0 50%,8px 8px)}
+/* Keyboard focus uses the metal rim rather than a second square outline. */
+button:focus-visible,a:focus-visible{outline:none;--rim-filter:brightness(1.65) drop-shadow(0 0 5px #ffcf84cc);color:#fff4d8}.record:focus-visible{outline:2px solid #e8ba7a;outline-offset:-2px}
+
+/* 0.63: layout from the annotated screenshot; ornaments share one continuous rail. */
+.toolbar{top:145px;left:15px;width:280px;height:auto;display:flex;flex-direction:column;gap:5px}
+.toolbar>*{flex:none;height:34px;width:100%;font-size:16px}
+.task-note{top:235px;height:592px;padding:22px 15px 15px}.task-note h3{text-align:center;font-size:21px}.task-note .rule-line{margin:4px 5px 8px}
+.doc-nav{gap:5px}.doc-nav button{height:46px;font-size:15px}
+.doc-controls{top:681px;height:30px}
+.accept-shell,.reject-shell{top:724px;height:43px}.accept-shell{left:327px;width:270px}.reject-shell{left:611px;width:273px}
+.batch{top:778px;left:327px;width:557px;height:47px}.batch button{font-size:18px;padding:4px 23px}.decision{font-size:19px}.decision.accept span::before,.decision.reject span::before{font-size:25px}
+.batch button::after,.decision::after{border-width:10px 24px}.batch button::before,.decision::before{clip-path:polygon(15px 0,calc(100% - 15px) 0,calc(100% - 8px) 5px,100% 50%,calc(100% - 8px) calc(100% - 5px),calc(100% - 15px) 100%,15px 100%,8px calc(100% - 5px),0 50%,8px 5px)}
+.task-note,.registry,.detail,.modal{border-top-color:transparent;box-shadow:0 6px 16px #000a,inset 0 0 24px #0005}
+.task-note::before,.registry::before,.detail::before,.modal::before{content:'';position:absolute;inset:0;pointer-events:none;border:3px double #956d42;border-top:0;border-radius:4px;z-index:-1;background:linear-gradient(90deg,#ba8a50,#d0a76e) left top/ calc(50% - 63px) 1px no-repeat,linear-gradient(90deg,#d0a76e,#ba8a50) right top/calc(50% - 63px) 1px no-repeat,linear-gradient(90deg,#805a35,#ad7d45) left 4px top 4px/calc(50% - 63px) 1px no-repeat,linear-gradient(90deg,#ad7d45,#805a35) right 4px top 4px/calc(50% - 63px) 1px no-repeat}
+.frame-crest,.detail>.frame-crest,.modal>.frame-crest{background:url('../../assets/registry/design/crest63.svg') center/100% 100% no-repeat;width:128px;height:27px;top:-13px}
+.detail{bottom:9px;left:9px;right:9px;height:215px;border-bottom:0;border-radius:4px 4px 0 0;padding:16px 16px 12px;grid-template-rows:minmax(0,1fr)}
+.detail::before{border-bottom:0;border-radius:4px 4px 0 0}.detail>.frame-corner.bl,.detail>.frame-corner.br{display:none}
+.archive-figure{height:100%;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center}.archive-figure svg,.archive-figure img{height:100%;max-height:100%;min-height:0;min-width:0;max-width:100%;padding:5px}.archive-figure.empty{display:none}
+.paper .paper-signature{left:8%;top:451px;width:73%;height:86px;background-size:contain;background-position:left center}.paper .paper-signature img{opacity:0}
+.paper[data-kind=crystals] .paper-signature{background-image:url('../../assets/registry/design/ink63-crystals.svg')}.paper[data-kind=artifacts] .paper-signature{background-image:url('../../assets/registry/design/ink63-artifacts.svg')}.paper[data-kind=people] .paper-signature{background-image:url('../../assets/registry/design/ink63-people.svg')}.paper[data-kind=permits] .paper-signature{background-image:url('../../assets/registry/design/ink63-permits.svg')}
+.paper #paperStamp{z-index:3}.modal{padding-top:32px}.spark-layer{inset:-28px -24px;width:calc(100% + 48px);height:calc(100% + 56px)}
+
+
+/* v0.64 — continuous double rail and an integrated centrepiece.
+   All coordinates are in CSS pixels: the crest has its two rail endpoints
+   at y=15.5 and 19.5, matching the top rail at y=0.5 and 4.5. */
+.task-note::before,.registry::before,.detail::before,.modal::before{
+  background:linear-gradient(#b78a54,#b78a54) left top/calc(50% - 60px) 1px no-repeat,
+             linear-gradient(#b78a54,#b78a54) right top/calc(50% - 60px) 1px no-repeat,
+             linear-gradient(#8e653d,#8e653d) left 4px top 4px/calc(50% - 64px) 1px no-repeat,
+             linear-gradient(#8e653d,#8e653d) right 4px top 4px/calc(50% - 64px) 1px no-repeat;
+  background-origin:border-box;
+}
+.frame-crest,.detail>.frame-crest,.modal>.frame-crest{
+  width:128px;height:32px;top:-15px;
+  background:url('../../assets/registry/design/crest64.svg') center/128px 32px no-repeat;
+}
+/* Marking a document colours its body, independently of the current selection.
+   The current document has a much brighter rim, distinct text and a green-black
+   fill when still unanswered. No additional decision dot or check before grading. */
+.doc-nav button.marked-choice:not(.current):not([data-correct]){
+  --fill:linear-gradient(180deg,#9a7045,#80582f 53%,#644523);
+  color:#fff0d3;text-shadow:0 1px 2px #38231688;
+}
+.doc-nav button.marked-choice:not([data-correct]) .doc-num{color:#ffe0a6}
+.doc-nav button.current{
+  --fill:linear-gradient(180deg,#3b5549,#263b31 55%,#202e28);
+  --rim-filter:brightness(1.95) drop-shadow(0 0 4px #ffe0a8c9) drop-shadow(0 0 8px #f9b86a55);
+  color:#fff8e4;text-shadow:0 0 6px #ffe0a855;
+}
+.doc-nav button.current.marked-choice:not([data-correct]){
+  --fill:linear-gradient(180deg,#a87845,#895f34 52%,#6a4828);
+}
+.doc-nav button.current .doc-num{color:#fff5cb;font-weight:bold}
+.doc-nav button.current .doc-owner{font-weight:bold}
+/* Keep the selected surface gently illuminated as well as the surrounding rim. */
+.fx-active .decision::before,.fx-active #submitBatch::before{
+  animation:fill64 3.1s ease-in-out infinite;
+}
+.fx-active .decision.accept{--fill:radial-gradient(ellipse at 50% 40%,#416947,#254333 55%,#16271d)}
+.fx-active .decision.reject{--fill:radial-gradient(ellipse at 50% 40%,#764437,#482923 55%,#281a17)}
+.fx-active #submitBatch{--fill:radial-gradient(ellipse at 50% 40%,#426b42,#274733 55%,#1b2b20)}
+@keyframes fill64{0%,100%{filter:brightness(1)}50%{filter:brightness(1.16)}}
+/* Once the packet is ready, keep the choice visible but at half effect strength.
+   Only the ready-to-submit control retains the full glint, trails and halo. */
+#game.packet-ready .decision-shell.fx-active>.spark-layer{opacity:.5}
+#game.packet-ready .decision-shell.fx-active::before{animation:halo64-half 3.2s ease-in-out infinite}
+#game.packet-ready .decision-shell.fx-active .decision{
+  --rim-filter:brightness(1.35) drop-shadow(0 0 2px #ffce7b99);
+  animation:selection64-half 2.8s ease-in-out infinite;
+}
+#game.packet-ready .accept-shell.fx-active .decision{--fill:radial-gradient(ellipse at 50% 40%,#35583d,#20392b 55%,#15231b)}
+#game.packet-ready .reject-shell.fx-active .decision{--fill:radial-gradient(ellipse at 50% 40%,#65392e,#3e2520 55%,#261817)}
+#game.packet-ready .decision-shell.fx-active .decision::before{animation:fill64-half 3.1s ease-in-out infinite}
+@keyframes halo64-half{0%,100%{opacity:.22}50%{opacity:.5}}
+@keyframes selection64-half{0%,100%{filter:drop-shadow(0 0 1.5px rgba(var(--glow),.165))}50%{filter:drop-shadow(0 0 5px rgba(var(--glow),.335))}}
+@keyframes fill64-half{0%,100%{filter:brightness(1)}50%{filter:brightness(1.08)}}
+@media(prefers-reduced-motion:reduce){.fx-active .decision::before,.fx-active #submitBatch::before,#game.packet-ready .decision-shell.fx-active .decision,#game.packet-ready .decision-shell.fx-active .decision::before,#game.packet-ready .decision-shell.fx-active::before{animation:none}}
+
+/* v0.65: independent paper silhouettes and the approved #16 letterhead. */
+.paper,.paper[data-kind]{background-color:transparent!important;background-image:none!important;background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important;border:0!important;box-shadow:none!important;filter:drop-shadow(3px 8px 8px #0008);border-radius:0!important}
+.paper-head{top:17px;gap:6px}
+.paper-head .paper-ornament{display:block;width:258px;height:53px;object-fit:fill;flex:none;pointer-events:none;mix-blend-mode:multiply}
+.paper-head svg{display:none}
+.paper #paperStamp{right:7.5%;bottom:22px}
+
+/* v0.66: real image layer, independent from the old type-specific background. */
+.paper>.paper-surface{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;z-index:-1;pointer-events:none;user-select:none;-webkit-user-drag:none}
+
+/* v0.68: approved printed artwork; each sheet retains its native aspect ratio. */
+.registry-heading{top:11px;width:255px;gap:0}.registry-heading strong{font-size:30px;letter-spacing:.35px}.registry-heading::after{margin-top:7px;width:220px}
+.paper,.paper[data-kind]{--paper-ratio:.63;--paper-angle:0deg;left:610px;top:56px;width:calc(620px * var(--paper-ratio));height:620px;transform:translateX(-50%) rotate(var(--paper-angle))!important;transform-origin:50% 50%;overflow:hidden}
+.paper>.paper-surface{object-fit:contain;inset:0;width:100%;height:100%}
+/* The original compass ornament is printed directly on the image. No duplicate icon. */
+.paper-head{top:13%;left:8%;right:8%;gap:5px}
+.paper-head span{font-size:11px;line-height:1.16;letter-spacing:.08px;max-width:96%}
+.paper-head strong{font-size:24px;letter-spacing:.1px;line-height:1.1}
+.paper[data-kind=artifacts] .paper-head strong{font-size:22px}
+.paper-sub{top:154px;left:8%;width:84%;font-size:17px;line-height:1.16}
+.paper-id{top:187px;left:8%;width:84%;font-size:21px;padding-bottom:7px}
+.paper #paperEmblem{left:8%;top:232px;width:24%;height:209px}
+.paper #paperEmblem img,.paper #paperEmblem svg{padding:4px}
+.paper .fields{left:35%;right:7%;top:232px;height:228px;grid-template-rows:repeat(5,minmax(0,1fr))}
+.paper .field{font-size:13px;grid-template-columns:45% 55%;line-height:1.14;gap:0;padding:2px 0}
+.paper .field strong{font-size:15px;line-height:1.12;overflow-wrap:anywhere;word-break:normal;hyphens:auto}
+.paper[data-kind=people] .fields{left:9%;right:9%}
+.paper[data-kind=people] .field{font-size:15px;grid-template-columns:39% 61%}
+.paper[data-kind=people] .field strong{font-size:16px}
+.paper #paperRegistrar{top:477px;left:8%;width:83%;font-size:12px}
+.paper .paper-signature{left:9%;top:505px;width:76%;height:85px;background-size:contain;background-position:left center}
+.paper #paperStamp{width:112px;height:112px;right:8%;bottom:23px}
+.review-note{top:681px;height:18px}.doc-controls{top:700px;height:29px}
+.accept-shell,.reject-shell{top:737px;height:43px}.batch{top:791px;height:47px}
+/* Restore warm document selection. Only the metal edge breathes, not the text. */
+.doc-nav button.current{--fill:linear-gradient(180deg,#714924,#39291d 55%,#33251b);--rim-filter:brightness(1.7) drop-shadow(0 0 4px #ffbd60aa);color:#fff0c8;text-shadow:0 0 6px #ffbd6066}
+.doc-nav button.current.marked-choice:not([data-correct]){--fill:linear-gradient(180deg,#a87845,#895f34 52%,#6a4828)}
+.doc-nav button.current::after{animation:doc-rim68 2.25s ease-in-out infinite}
+@keyframes doc-rim68{0%,100%{filter:brightness(1.35) drop-shadow(0 0 2px #f4c47e88)}50%{filter:brightness(2.15) drop-shadow(0 0 5px #ffe0a8e8) drop-shadow(0 0 9px #f9b86a66)}}
+@media(prefers-reduced-motion:reduce){.doc-nav button.current::after{animation:none}}
+
+
+/* v0.69 — larger sheets, stronger optical states. Layout is unchanged outside the central stack. */
+.paper,.paper[data-kind]{left:618px;top:40px;transform:translateX(-50%) rotate(var(--paper-angle)) scale(1.09)!important;transform-origin:50% 50%}
+.review-note{top:694px;height:17px;font-size:12px}
+.doc-controls{top:713px;height:26px}
+.accept-shell,.reject-shell{top:746px;height:43px}
+.batch{top:800px;height:43px}
+/* Distinct gold pulse, restricted to the metal rim. */
+.doc-nav button.current::after{animation:doc-rim69 1.8s ease-in-out infinite}
+@keyframes doc-rim69{0%,100%{filter:brightness(1.65) drop-shadow(0 0 2px #ffc56caa)}50%{filter:brightness(2.8) drop-shadow(0 0 4px #fff0b8) drop-shadow(0 0 10px #ffba43d9)}}
+/* Stronger green/red fill. No orbital particles on decisions; their rising embers are retained. */
+.fx-active .decision.accept{--fill:radial-gradient(ellipse at 50% 40%,#4e905b,#315b3c 59%,#1b3726);--rim-filter:brightness(1.9) drop-shadow(0 0 4px #b1f49c)}
+.fx-active .decision.reject{--fill:radial-gradient(ellipse at 50% 40%,#a45b48,#69372e 59%,#3b211c);--rim-filter:brightness(1.9) drop-shadow(0 0 4px #ffc0a0)}
+.fx-active .decision::before{animation:fill69 2.8s ease-in-out infinite}
+.fx-active .decision.accept span::before{color:#d5ffc0;text-shadow:0 0 9px #8df187}
+.fx-active .decision.reject span::before{color:#ffd0bc;text-shadow:0 0 9px #ff7655}
+@keyframes fill69{0%,100%{filter:brightness(1)}50%{filter:brightness(1.19)}}
+/* The ready-to-send control has the strongest green illumination and retains three comets. */
+.batch.fx-active{--glow:142,244,117}
+.batch.fx-active::before{background:radial-gradient(ellipse,rgba(131,245,105,.42),rgba(92,197,75,.12) 48%,transparent 73%);animation:send-halo69 2.4s ease-in-out infinite}
+.batch.fx-active #submitBatch{--fill:radial-gradient(ellipse at 50% 38%,#559e58,#2e633d 55%,#1b3723);--rim-filter:brightness(2.05) drop-shadow(0 0 4px #c4ffac) drop-shadow(0 0 9px #82f46e88);color:#f3ffe2;text-shadow:0 0 5px #b9ff9f66;animation:send69 2.4s ease-in-out infinite}
+.batch.fx-active #submitBatch::before{animation:fill69 2.4s ease-in-out infinite}
+@keyframes send-halo69{0%,100%{opacity:.64}50%{opacity:1}}
+@keyframes send69{0%,100%{filter:drop-shadow(0 0 4px #70dc6077)}50%{filter:drop-shadow(0 0 10px #93f87da0)}}
+/* Keep the selected verdict clear, but less luminous than the ready-to-send action. */
+#game.packet-ready .accept-shell.fx-active .decision{--fill:radial-gradient(ellipse at 50% 40%,#40734b,#2a4c34 59%,#1b3022);--rim-filter:brightness(1.55) drop-shadow(0 0 3px #a5e78d99)}
+#game.packet-ready .reject-shell.fx-active .decision{--fill:radial-gradient(ellipse at 50% 40%,#864b3b,#542f27 59%,#342019);--rim-filter:brightness(1.55) drop-shadow(0 0 3px #f4a58c99)}
+@media(prefers-reduced-motion:reduce){.doc-nav button.current::after,.fx-active .decision::before,.batch.fx-active::before,.batch.fx-active #submitBatch,.batch.fx-active #submitBatch::before{animation:none!important}}
+
+/* v0.71: native paper raster + separately traced printed ornament, no extra paper scaling/filter. */
+.paper,.paper[data-kind]{left:626px;top:12px;width:calc(675.8px * var(--paper-ratio));height:675.8px;transform:translateX(-50%) rotate(var(--paper-angle))!important;filter:none!important;overflow:hidden}
+.paper>.paper-surface,.paper>.paper-ink{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;user-select:none;-webkit-user-drag:none;filter:none;image-rendering:auto}
+.paper>.paper-ink{z-index:-1}
+.paper-head{top:13%;gap:5.45px}
+.paper-head span{font-size:11.99px}.paper-head strong{font-size:26.16px}.paper[data-kind=artifacts] .paper-head strong{font-size:23.98px}
+.paper-sub{top:167.86px;font-size:18.53px}.paper-id{top:203.83px;font-size:22.89px;padding-bottom:7.63px}
+.paper #paperEmblem{top:252.88px;height:227.81px}.paper #paperEmblem img,.paper #paperEmblem svg{padding:4.36px}
+.paper .fields{top:252.88px;height:248.52px}.paper .field{font-size:14.17px;padding:2.18px 0}.paper .field strong{font-size:16.35px}.paper[data-kind=people] .field{font-size:16.35px}.paper[data-kind=people] .field strong{font-size:17.44px}
+.paper #paperRegistrar{top:519.93px;font-size:13.08px}.paper .paper-signature{top:550.45px;height:92.65px}.paper #paperStamp{width:122.08px;height:122.08px;bottom:25.07px}
+
+/* v0.72: centered paper and side navigation; vertical left header. */
+.banner{left:92px;top:-8px;width:126px;height:151px;filter:drop-shadow(0 3px 4px #0009);z-index:0}
+.registry-heading{left:14px;top:17px;width:282px;align-items:center;text-align:center;gap:4px;z-index:2;pointer-events:none}
+.registry-heading .heading-ornament{display:block;width:264px;height:auto;object-fit:contain;filter:drop-shadow(0 1px 2px #0f0905)}
+.registry-heading strong{font-size:27px;line-height:1.2;letter-spacing:.1px;text-shadow:0 1px 3px #10090a,0 0 6px #10090a,0 0 12px #10090a;white-space:nowrap}
+.registry-heading::after{content:'';display:block;width:138px;height:8px;margin:2px 0 0;background:linear-gradient(90deg,transparent,#c19560,transparent) center/100% 1px no-repeat}
+.toolbar{top:150px;left:15px;width:280px;gap:6px;z-index:2}
+.toolbar>*{height:45px;font-size:19px;gap:10px}
+.toolbar svg{width:21px;height:21px;flex:none;fill:none;stroke:#e6be83;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.task-note{top:263px;height:580px;padding:20px 15px 14px}
+.doc-nav{gap:4px}.doc-nav button{height:42px;font-size:15px}
+/* The painted rim expands and fades independently of the button content. */
+.doc-nav button.current::after{animation:doc-rim72 1.65s ease-in-out infinite;transform-origin:center;z-index:0}
+.doc-nav button.current .doc-num,.doc-nav button.current .doc-owner,.doc-nav button.current .doc-result{position:relative;z-index:1}
+@keyframes doc-rim72{0%,100%{transform:scale(1,1);filter:brightness(1.45) drop-shadow(0 0 2px #e6b369aa)}50%{transform:scale(1.045,1.16);filter:brightness(2.4) drop-shadow(0 0 6px #ffdb8b) drop-shadow(0 0 10px #ffbf5577)}}
+.paper,.paper[data-kind]{left:599px;top:45px}
+.paper-head{top:13%;gap:15px}
+.paper-head span{font-size:9.5px;line-height:1.14;letter-spacing:.2px}
+.paper-head strong{font-size:26px;line-height:1.12}
+.paper-sub{top:151px;line-height:1.15}
+.paper-id{top:183px}
+/* Prev/next are independent hit targets on either side of the physical sheet. */
+.doc-controls{left:304px;top:358px;width:590px;height:50px;pointer-events:none;z-index:5}
+.doc-controls button{width:50px;height:50px;min-width:50px;flex:none;padding:9px;pointer-events:auto}
+.doc-controls button::before{inset:2px;clip-path:polygon(25% 0,75% 0,100% 25%,100% 75%,75% 100%,25% 100%,0 75%,0 25%)}
+.doc-controls button::after{border-width:10px 12px}
+.doc-controls svg{width:28px;height:28px;fill:none;stroke:#eac18a;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 1px #000)}
+.doc-controls button:hover svg{stroke:#fff2cf}
+.review-note{left:330px;top:725px;width:550px;height:17px;font-size:12px}
+@media(prefers-reduced-motion:reduce){.doc-nav button.current::after{animation:none!important}}
+
+/* v0.73: original textile insignia, reference-inspired compact title, common alignment rails. */
+.banner{left:91px;top:31px;width:128px;height:114px;object-fit:contain;filter:drop-shadow(0 3px 4px #0009);z-index:0}
+.registry-heading{left:14px;top:5px;width:282px;gap:0;align-items:center;text-align:center;z-index:2;pointer-events:none}
+.registry-heading .heading-ornament{width:274px;height:24px;object-fit:contain;filter:none}
+.registry-heading strong{font-family:Georgia,'Times New Roman',serif;font-size:33px;line-height:1.04;font-weight:normal;letter-spacing:1px;color:#e3b27e;text-shadow:0 1px 3px #150b08,0 0 7px #140b0b;}
+.registry-heading .heading-under{display:block;width:144px;height:10px;object-fit:contain;margin-top:1px;pointer-events:none}
+.registry-heading::after{display:none}
+/* Exact shared bottom edge, at 843 design pixels. */
+#game{--bottom-rail:843px;--registry-top:43px}
+.registry-caption{position:absolute;left:902px;top:9px;width:619px;height:19px;text-align:center;font-size:14px;line-height:19px;letter-spacing:.25px;color:#dec29c;text-shadow:0 1px 4px #000;white-space:nowrap;pointer-events:none}
+.registry{top:var(--registry-top);height:calc(var(--bottom-rail) - var(--registry-top))}
+.task-note{height:calc(var(--bottom-rail) - 263px)}
+.paper,.paper[data-kind]{left:599px;top:39px}
+.doc-controls{top:calc(39px + 675.8px / 2 - 25px)}
+.review-note{top:718px;height:12px;font-size:11px}
+.accept-shell,.reject-shell{top:732px;height:49px}
+.batch{top:788px;height:calc(var(--bottom-rail) - 788px)}
+.batch button{font-size:19px;padding:4px 23px}
+.decision{font-size:21px}
+
+
+
+/* v0.75: original banner, matching gold vector corners, and two independent copies of the native button edge. */
+.banner-shell{position:absolute;left:106px;top:0;width:98px;height:147px;pointer-events:none;z-index:0}
+.banner-shell::before{content:'';position:absolute;left:0;top:0;width:100%;height:34px;background:url('../../assets/registry/banner.png?v=073') center top/100% auto no-repeat}
+.banner-shell .banner{position:absolute;left:0;top:30px;width:98px;height:auto;object-fit:contain;filter:none;z-index:0}
+.registry-heading{left:14px;top:1px;width:282px;align-items:center;text-align:center;gap:0;z-index:2}
+.registry-heading .heading-ornament{width:274px;height:21px}
+.registry-heading strong{font-size:30px;line-height:1;letter-spacing:.8px}
+.registry-heading .heading-under{width:144px;height:8px;margin:0}
+/* The original contour stays stationary. Its identical border-image copy expands and dissolves. */
+.doc-nav button.current{box-shadow:none;animation:none}
+.doc-nav button.current::after{animation:doc-inner75 1.8s ease-in-out infinite;transform:none}
+.doc-nav .doc-rim-echo{display:none;position:absolute;inset:0;border:10px solid transparent;border-left-width:24px;border-right-width:24px;border-image:url('../../assets/registry/design/button-rim62.png') 13 29 stretch;pointer-events:none;z-index:2;transform-origin:center}
+.doc-nav button.current .doc-rim-echo{display:block;animation:doc-echo75 1.8s ease-in-out infinite}
+@keyframes doc-inner75{0%,100%{filter:brightness(1.4) drop-shadow(0 0 2px #ffc66a80)}50%{filter:brightness(2.1) drop-shadow(0 0 5px #ffe2aa)}}
+@keyframes doc-echo75{0%{transform:scale(1.015,1.05);opacity:.88;filter:brightness(2.05) drop-shadow(0 0 3px #ffd087)}100%{transform:scale(1.075,1.32);opacity:0;filter:brightness(1.4) drop-shadow(0 0 5px #f4ba67)}}
+/* Crisp corner tracery aligned to the same double rails as crest64.svg. */
+.frame-corner,.modal .frame-corner{width:34px;height:34px;background:url('../../assets/registry/design/corner75.svg') 0 0/100% 100% no-repeat}
+.detail>.frame-corner.bl,.detail>.frame-corner.br{display:none}
+/* Fixed-size detail panel, no inner scrolling, including the four-field personal file. */
+.detail{height:250px;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:10px;padding:17px 15px 12px;overflow:visible}
+.records{bottom:272px}
+.detail .archive-info{overflow:visible;max-height:none;align-self:start;min-width:0}
+.detail h3{font-size:16px;line-height:1.2;margin-bottom:8px;overflow-wrap:anywhere}
+.detail .field{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);align-items:start;gap:7px;padding:6px 0;font-size:13px;line-height:1.19;overflow-wrap:anywhere}
+.detail .field strong{font-size:14px;line-height:1.19;overflow-wrap:anywhere}
+.detail:has(.archive-figure.empty) .field{grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr)}
+.archive-figure{height:100%;min-height:0}
+/* Native disabled button remains genuinely disabled. Separate, transparent keyboard/touch hit target. */
+.batch .send-hint-hit{position:absolute;inset:0;width:100%;height:100%;z-index:6;opacity:1;background:transparent;border:0;box-shadow:none;padding:0;cursor:pointer}
+.batch .send-hint-hit::before,.batch .send-hint-hit::after{display:none}
+.batch .send-hint-hit:focus-visible{outline:2px solid #e8ba7a;outline-offset:3px}
+.mini-toast{position:absolute;left:327px;top:669px;width:557px;min-height:46px;padding:9px 16px;display:grid;place-items:center;text-align:center;font-size:16px;line-height:1.25;color:#f5e5c7;background:linear-gradient(180deg,#30241d,#171314);border:3px double #b78a54;border-radius:4px;box-shadow:0 6px 18px #000b;z-index:30;pointer-events:none;opacity:1}
+.mini-toast.show{animation:hint75 .2s ease-out both}@keyframes hint75{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.doc-nav button.current::after,.doc-nav button.current .doc-rim-echo,.mini-toast.show{animation:none!important}.doc-nav button.current .doc-rim-echo{transform:scale(1.035,1.15);opacity:.75}}
+
+/* v0.76: single continuous original banner; new approved ink signatures. */
+.banner-shell::before{display:none!important;content:none!important}
+.banner-shell .banner{top:0;width:98px;height:auto;object-fit:contain;filter:none}
+.paper .paper-signature{left:auto;right:24%;top:568px;width:40%;height:51px;background-size:contain;background-position:right center;background-repeat:no-repeat;mix-blend-mode:multiply;opacity:.88;z-index:1;pointer-events:none}
+.paper .paper-signature img{opacity:0}
+.paper[data-kind=crystals] .paper-signature{background-image:url('../../assets/registry/design/ink76-crystals.png?v=076')}
+.paper[data-kind=artifacts] .paper-signature{background-image:url('../../assets/registry/design/ink76-artifacts.png?v=076')}
+.paper[data-kind=people] .paper-signature{background-image:url('../../assets/registry/design/ink76-people.png?v=076')}
+.paper[data-kind=permits] .paper-signature{background-image:url('../../assets/registry/design/ink76-permits.png?v=076')}
+
+/* v0.77: approved department ink impressions, localized arc text separate from the transparent artwork. */
+.paper #paperStamp .stamp77{display:block;width:100%;height:100%;overflow:visible}
+.paper #paperStamp{mix-blend-mode:multiply;opacity:.94}

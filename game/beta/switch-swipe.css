@@ -1,0 +1,37 @@
+/* v1.18: a fine, open pair of light rails. No enclosing circle or fill. */
+#p-switch {width:6.1cqw;height:11.4cqw;padding:0;border:0;background:transparent;overflow:visible;touch-action:none;isolation:isolate;display:grid;place-items:center;user-select:none;-webkit-user-select:none;}
+#p-switch[hidden]{display:none!important}
+#p-switch .switch-ring,#p-switch .switch-icon{display:none!important}
+#p-switch .switch-swipe-shell{position:relative;width:100%;height:100%;display:block;pointer-events:none;}
+#p-switch .switch-rail{position:absolute;top:10%;bottom:10%;width:clamp(1px,.105cqw,1.5px);background:none;}
+#p-switch .switch-rail::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 0%,#edc68d 20%,#fff0c9 50%,#edc68d 80%,transparent 100%);clip-path:polygon(50% 0,100% 20%,100% 80%,50% 100%,0 80%,0 20%);}
+#p-switch .switch-rail-left{left:25%}
+#p-switch .switch-rail-right{right:25%}
+#p-switch .switch-rail::before{content:'';position:absolute;top:0;bottom:0;width:1.05cqw;pointer-events:none;mask-image:linear-gradient(180deg,transparent,#000 22%,#000 78%,transparent);-webkit-mask-image:linear-gradient(180deg,transparent,#000 22%,#000 78%,transparent);}
+#p-switch .switch-rail-left::before{right:100%;background:linear-gradient(90deg,transparent,#dca15e12 45%,#f2c48466 100%);}
+#p-switch .switch-rail-right::before{left:100%;background:linear-gradient(270deg,transparent,#dca15e12 45%,#f2c48466 100%);}
+#p-switch .switch-arrow-stack{position:absolute;inset:15% 29%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.45cqw;opacity:1;transition:opacity .16s ease-out;}
+#p-switch .switch-arrow-stack.is-fading{opacity:0;transition-duration:.10s;}
+#p-switch svg.switch-chevron{display:block;width:1.8cqw;height:1.2cqw;flex:none;transform:none!important;fill:none;stroke:none;filter:none;opacity:.8;overflow:visible;}
+#p-switch .switch-chevron .chevron-outline{fill:#4a2d1f;stroke:#ad7848;stroke-width:.7;stroke-linejoin:round;}
+#p-switch .switch-chevron .chevron-gold{fill:#f4d09a;stroke:none;}
+#p-switch .switch-chevron .chevron-highlight{fill:#fff0c6;stroke:none;opacity:.82;}
+#p-switch[data-swipe-direction="up"] .chevron-down,#p-switch[data-swipe-direction="down"] .chevron-up{display:none;}
+#stage:not(.still) #p-switch .switch-chevron{animation:algar-swipe-wave 1.25s ease-in-out infinite;}
+#stage:not(.still) #p-switch[data-swipe-direction="up"] .switch-chevron:nth-child(1),#stage:not(.still) #p-switch[data-swipe-direction="down"] .switch-chevron:nth-child(3){animation-delay:.28s;}
+#stage:not(.still) #p-switch .switch-chevron:nth-child(2){animation-delay:.14s;}
+#stage:not(.still) #p-switch[data-swipe-direction="up"] .switch-chevron:nth-child(3),#stage:not(.still) #p-switch[data-swipe-direction="down"] .switch-chevron:nth-child(1){animation-delay:0s;}
+@keyframes algar-swipe-wave{0%,100%{opacity:.34;filter:drop-shadow(0 0 .1cqw #e3b46b33)}42%{opacity:1;filter:drop-shadow(0 0 .25cqw #f7d399b3)}70%{opacity:.72;filter:drop-shadow(0 0 .14cqw #e3b46b66)}}
+#p-switch.swipe-ready .switch-arrow-stack{filter:brightness(1.25)}
+#p-switch:focus-visible{outline:1px solid #d6ad75;outline-offset:3px;}
+@media(prefers-reduced-motion:reduce){#stage:not(.still) #p-switch .switch-chevron{animation:none;}#p-switch .switch-arrow-stack{transition:none;}}
+/* Same diamond and hand glyph as the other visible interaction points. */
+#p-chair.p-look{display:flex;width:4.9cqw;height:4.9cqw;padding:.35cqw;}
+#p-chair[hidden],#p-chair .chair-tag{display:none!important;}
+#p-chair .look-mark{width:4.2cqw;height:4.2cqw;}
+#p-chair svg{width:72%;height:72%;stroke-width:1.65;}
+#stage:not(.still) #p-chair:not([hidden]) .look-diamond::after{animation:algar-chair-echo 2.4s ease-in-out infinite!important;}
+@keyframes algar-chair-echo{0%,100%{transform:scale(1.04);opacity:.85}50%{transform:scale(1.32);opacity:.32}}
+@media(prefers-reduced-motion:reduce){#stage:not(.still) #p-chair:not([hidden]) .look-diamond::after{animation:none!important;}}
+/* The note remains a usable (unlit) hotspot after being put back. */
+.p-look[data-look="note"].note-read .note-outer-ring{display:none!important;animation:none!important;box-shadow:none!important;}

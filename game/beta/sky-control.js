@@ -1,0 +1,2 @@
+
+(()=>{const stage=document.getElementById('stage'),prologue=document.getElementById('prologue'),mini=document.getElementById('registryFrame');const sync=()=>stage.classList.toggle('sky-paused',document.hidden||!prologue.hidden||(mini&&!mini.hidden));const obs=new MutationObserver(sync);obs.observe(prologue,{attributes:true,attributeFilter:['hidden']});if(mini)obs.observe(mini,{attributes:true,attributeFilter:['hidden']});document.addEventListener('visibilitychange',sync);sync()})();

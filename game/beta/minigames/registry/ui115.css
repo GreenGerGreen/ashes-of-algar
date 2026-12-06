@@ -1,0 +1,36 @@
+/* v1.15: registry wording, tab sizing, number styling, and permit blank cleanup */
+.registry-heading {
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:1px;
+}
+.registry-heading .heading-ornament { margin-bottom:2px; }
+.registry-heading strong { line-height:1; }
+.registry-heading .registry-abbr {
+  display:block; font-size:11px; line-height:1.02; letter-spacing:.02em;
+  color:#c6a581; margin-top:0;
+}
+.registry-heading .heading-under { margin-top:2px; }
+.registry-caption { display:none; }
+.tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; height:48px; }
+.tabs button { min-height:0; height:48px; padding:4px 5px; gap:4px; }
+.tabs button .tab-art { width:20px; height:20px; flex:none; margin:0; }
+.tabs button span {
+  display:block; text-align:center; line-height:1.05; font-size:12px;
+  white-space:normal; word-break:normal; hyphens:none;
+}
+/* Numeric styling across the registry mini-game. */
+:root {
+  --digits-font: Georgia, 'Times New Roman', serif;
+}
+#docNumber, #progress, .doc-num, .paper-id, .record span:nth-child(2),
+.result-number, .summary-row strong, .field strong, #paperFields .field strong {
+  font-family:var(--algar-text-font);
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing:.02em;
+}
+.record-head span:nth-child(2), #paperId {
+  font-family:var(--algar-text-font);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.paper[data-kind="permits"] #paperEmblem {display:none!important;}

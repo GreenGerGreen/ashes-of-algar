@@ -1,0 +1,8 @@
+/* Accent has no advance width, and the complete name stays on one line. */
+.algar-stress-name{white-space:nowrap;display:inline;}
+.algar-stress-a{position:relative;display:inline;}
+.algar-stress-a::before{content:"";position:absolute;left:55%;top:-.055em;width:.31em;height:.063em;min-height:1px;background:currentColor;border-radius:.04em;transform:translateX(-50%) rotate(-58deg);pointer-events:none;}
+/* The original note has transparent contour pixels, not a second rectangular sheet. */
+#p-note-modal[data-note-style="cutout"] #p-note-sheet{background:none;box-shadow:none;border-radius:0;overflow:visible;}
+#p-note-modal[data-note-style="cutout"] #p-note-sheet img{filter:drop-shadow(0 1cqw 1.5cqw #0009);}
+#p-note-modal.note-wait119 #p-note-sheet{visibility:hidden!important;background:none!important;box-shadow:none!important;}

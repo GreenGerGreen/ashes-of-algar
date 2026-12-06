@@ -1,0 +1,8 @@
+/* Actual lining glyphs; no dependence on local() font-face access on iOS. */
+:root {--algar-text-font:Georgia,'Times New Roman',serif;--digits-font:'Times New Roman',Arial,sans-serif;}
+html,body{font-family:var(--algar-text-font);font-variant-numeric:lining-nums tabular-nums;}
+button,input,select,textarea{font-family:var(--algar-text-font);font-variant-numeric:lining-nums tabular-nums;}
+.algar-digit{font-family:var(--digits-font)!important;font-size:1em;font-weight:inherit;font-style:inherit;line-height:inherit;vertical-align:baseline;font-variant-numeric:lining-nums tabular-nums;font-feature-settings:'lnum' 1,'tnum' 1;}
+/* Native editable input, and only the digit runs in the SVG seals. */
+#code,input[inputmode="numeric"],input[type="number"]{font-family:var(--digits-font)!important;font-variant-numeric:lining-nums tabular-nums;}
+.algar-svg-digit{font-family:var(--digits-font)!important;font-variant-numeric:lining-nums tabular-nums;}
