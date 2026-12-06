@@ -282,7 +282,7 @@ function toDesk(){ if(flipping)return;leafCache.clear();scene.style.visibility='
 function turn(delta){if(flipping||mode!=='inspect')return;const rec=records[current];if(!rec||rec.type!=='folder')return;const n=page+delta;if(n<0||n>=rec.pages.length)return;flipping={from:page,to:n,start:Infinity,duration:matchMedia('(prefers-reduced-motion: reduce)').matches?1:760};updateUI();rebuild();flipping.start=performance.now();requestDraw();}
 function hint(s){ clearTimeout(toastTimer); $('hint').textContent=s; $('hint').hidden=false; toastTimer=setTimeout(()=>$('hint').hidden=true,5200); }
 
-// Registry polish.js glints, constrained to four straight, outward rail paths.
+// A central crest flash splits into two outward moving rail bursts.
 let verdictRAF=0;
 const verdictMotion=matchMedia('(prefers-reduced-motion: reduce)');
 function stopVerdictFX(){if(verdictRAF)cancelAnimationFrame(verdictRAF);verdictRAF=0;const c=$('verdictTop');if(c){const ctx=c.getContext('2d');ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,c.width,c.height);ctx.restore();}}
@@ -290,14 +290,15 @@ function startVerdictFX(ok){
  stopVerdictFX();if(verdictMotion.matches)return;
  const tau=Math.PI*2,color=ok?[193,240,153]:[242,136,102];
  const ratio=Math.min(2,window.devicePixelRatio||1);
- const canvas=$('verdictTop'),rail=canvas.parentElement,crest=rail.querySelector('.banner-crest');
- const r=canvas.getBoundingClientRect(),line=rail.getBoundingClientRect(),orn=crest.getBoundingClientRect();
+ const canvas=$('verdictTop'),rail=canvas.parentElement;
+ const r=canvas.getBoundingClientRect(),line=rail.getBoundingClientRect();
  if(r.width<=0||r.height<=0||line.width<=0)return;
  const unit=line.width/208;
  canvas.width=Math.max(1,Math.round(r.width*ratio));canvas.height=Math.max(1,Math.round(r.height*ratio));
  const ctx=canvas.getContext('2d'),w=r.width/unit,h=r.height/unit;ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
  const y=(line.top-r.top+line.height*15.5/32)/unit;
- const left=[(orn.left-r.left)/unit,(line.left-r.left)/unit], right=[(orn.right-r.left)/unit,(line.right-r.left)/unit];
+ const cx=(line.left+line.width*.5-r.left)/unit;
+ const leftEnd=(line.left-r.left)/unit,rightEnd=(line.right-r.left)/unit;
  function light(ctx,x,y,radius,alpha,color,angle=null){
    if(alpha<.012)return;
    const c=color.join(',');
@@ -311,6 +312,7 @@ function startVerdictFX(ok){
  }
  const start=performance.now();
  function trail(x1,x2,fade){
+   if(Math.abs(x2-x1)<.05)return;
    for(let k=1;k<=22;k++){
      const v=k/22,alpha=fade*Math.pow(v,2.35)*.82;
      const xa=x1+(x2-x1)*((k-1)/22),xb=x1+(x2-x1)*v;
@@ -321,22 +323,35 @@ function startVerdictFX(ok){
  function draw(now){
    verdictRAF=0;if($('finalState').hidden||document.hidden||verdictMotion.matches)return;
    const sec=(now-start)/1000;ctx.clearRect(0,0,w,h);
-   const period=.98,burst=.74,t=sec%period;
+   const period=.98,burst=.62,t=Math.max(0,sec)%period;
    if(t<burst){
-     const q=t/burst,fade=Math.pow(Math.sin(Math.PI*q),1.18),flash=Math.max(0,1-q/.26),tail=Math.min(q,.32);
-     if(flash>.01){const cx=(left[0]+right[0])*.5;light(ctx,cx,y,1.45+.95*flash,.32+.68*flash,color,null);}
-     const lx=left[0]+(left[1]-left[0])*q, rx=right[0]+(right[1]-right[0])*q;
-     const lTail=left[0]+(left[1]-left[0])*Math.max(0,q-tail), rTail=right[0]+(right[1]-right[0])*Math.max(0,q-tail);
-     if(fade>.012){trail(lTail,lx,fade);trail(rTail,rx,fade);light(ctx,lx,y,.92+.34*fade,fade,color,Math.PI);light(ctx,rx,y,.92+.34*fade,fade,color,0);}
+     const q=t/burst;
+     // Peak brightness on the very first frame; the flash immediately divides at the emblem.
+     const flash=Math.pow(Math.max(0,1-t/.135),2);
+     if(flash>.012){light(ctx,cx,y,1.15+1.55*flash,flash,color,null);light(ctx,cx,y,.9+1.0*flash,flash*.85,color,0);}
+     const travel=v=>1-Math.pow(1-Math.max(0,Math.min(1,v)),1.28);
+     const fade=Math.pow(1-q,1.2);
+     for(const end of [leftEnd,rightEnd]){
+       const at=v=>cx+(end-cx)*travel(v);
+       const x=at(q),tail=at(q-.21);
+       if(fade>.012){
+         trail(tail,x,fade);light(ctx,x,y,.75+.48*fade,fade,color,end<cx?Math.PI:0);
+         // Short secondary sparks follow the same horizontal rail, not a separate origin.
+         for(let j=1;j<=4;j++){
+           const v=q-j*.052;if(v<0)continue;
+           const f=fade*(.56-j*.09);light(ctx,at(v),y,.27+(4-j)*.08,f,color,end<cx?Math.PI:0);
+         }
+       }
+     }
    }
    verdictRAF=requestAnimationFrame(draw);
  }
- verdictRAF=requestAnimationFrame(draw);
+ draw(start);
 }
 
 function resetVerification(){ stopVerdictFX(); $('verification').classList.remove('verdict-visible'); $('result').textContent=''; $('result').className=''; $('result').hidden=true; $('finalState').hidden=true; $('resultBanner').dataset.state=''; $('resultBannerMain').textContent=''; $('resultBannerSub').textContent=''; $('codeForm').hidden=false; $('returnDesk').hidden=false; $('continueBtn').dataset.outcome=''; $('submitCode').textContent='Подтвердить'; }
 function showVerdict(ok){ $('codeForm').hidden=true; $('returnDesk').hidden=true; $('finalState').hidden=false; $('resultBanner').dataset.state=ok?'success':'error'; $('resultBannerMain').textContent=ok?'УСПЕХ':'НЕ ВЕРНО'; $('resultBannerSub').textContent=ok?'Код документа принят':'Номер не совпал'; $('continueBtn').dataset.outcome=ok?'success':'error'; $('submitCode').textContent=ok?'Код документа принят':'Номер не совпал'; $('verification').classList.add('verdict-visible'); $('continueBtn').focus({preventScroll:true}); startVerdictFX(ok); }
-function verify(){if(flipping)return; mode='verify';$('leave').hidden=true;showAction(null,null); $('clearSight').hidden=true; scene.style.visibility='hidden';vision.style.visibility='hidden';$('lighting').hidden=true; $('controls').hidden=true; $('hint').hidden=true; $('verifyPrompt').textContent='Вы покинули архив. Укажите номер кристалла владельца: '+target.name+'.'; $('verification').hidden=false; $('code').value=''; resetVerification(); $('code').focus(); }
+function verify(){if(flipping)return; mode='verify';$('leave').hidden=true;showAction(null,null); $('clearSight').hidden=true; scene.style.visibility='hidden';vision.style.visibility='hidden';$('lighting').hidden=true; $('controls').hidden=true; $('hint').hidden=true; $('verifyPrompt').textContent='Укажите номер кристалла владельца: '+target.name+'.'; $('verification').hidden=false; $('code').value=''; resetVerification(); $('code').focus(); }
 function close(){ stopVerdictFX(); if(window.parent!==window) window.parent.postMessage('algar-archive-close-v1',location.origin); else location.href='../../index.html'; }
 function position(e){ const r=scene.getBoundingClientRect(); return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]; }
 function insideShard(x,y){ let px=(x-lens.x)/RX, py=(y-lens.y)/RY, hit=false; for(let i=0,j=vertices.length-1;i<vertices.length;j=i++){ const [a,b]=vertices[i], [c,d]=vertices[j]; if((b>py)!==(d>py)&&px<(c-a)*(py-b)/(d-b)+a) hit=!hit; } return hit; }
