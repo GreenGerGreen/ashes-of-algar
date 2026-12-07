@@ -89,6 +89,6 @@ window.algarBetaEditorBridge={
  return null;
  },
  scene:()=>({id:String(scene)+(committeeCurrent?':'+committeeCurrent:''),mode, busy, room:committeeCurrent, dialogue:dialog.dataset.side||''}),
- routes:()=> (committeeGraph[committeeCurrent]||[]).filter(id=>committeePinState(id)==='ready').map(id=>({id,label:committeeName(id)})),
- travel:id=>{if(!prologueActive||busy||!(committeeGraph[committeeCurrent]||[]).includes(id)||committeePinState(id)!=='ready')return false;committeeTravel(id);return true;}
+ routes:()=>Object.keys(committeePins).map(id=>({id,group:'ККМН-2',label:committeeName(id),state:committeePinState(id)})),
+ travel:id=>{if(!prologueActive||busy||!Object.hasOwn(committeePins,id))return false;if(id===committeeCurrent)return true;if(id==='office'&&betaDirectorOpened){betaKnock();return true;}committeeTravel(id);return true;}
 };
