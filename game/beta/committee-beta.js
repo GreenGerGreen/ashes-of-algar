@@ -65,7 +65,20 @@ const committeeBaseJump=window.algarStoryJump;window.algarStoryJump=function(tar
 
 
 /* BETA scene editor: use real scene IDs and guarded existing navigation. */
+const editorCharacters=new Map();
+const editorPoses={alan:poses.filter(Boolean),katrin:[...katrinPoseSrcs,'assets/characters/katrin/beta-standing.webp'],irel:['beta-standing','skeptic','glasses','smirk','annoyed','tired','pleased','plea'].map(x=>'assets/characters/irel/'+x+'.webp'),kelt:['beta-standing','welcome','serious','thoughtful'].map(x=>'assets/characters/kelt/'+x+'.webp')};
+function editorRegister(id,n){if(id)editorCharacters.set(id,{id,name:n||labels.ru[id]||id,poses:editorPoses[id]||[]});}
+for(const row of script)if(row[1])editorRegister(row[1]);
+for(const row of katrinDialogue)editorRegister(row[0],row[0]==='katrin'?katrinNames.ru:labels.ru[row[0]]);
+for(const row of ALGAR_KELT_DIALOGUES)editorRegister(row[0],row[0]==='kelt'?'Вэран Кельт':labels.ru[row[0]]);
+new MutationObserver(()=>{if(!dialog.hidden)editorRegister(dialog.dataset.speaker,name.textContent);}).observe(dialog,{subtree:true,childList:true,attributes:true,attributeFilter:['data-speaker','hidden']});
+let editorDialogue=null;
+const editorActor=document.createElement('img');editorActor.id='ae-dialogue-actor';editorActor.hidden=true;editorActor.style.cssText='position:absolute;left:25%;top:10%;height:80%;max-width:70%;object-fit:contain;pointer-events:none;z-index:3';betaRoot.append(editorActor);
+function editorDialogueLine(){const row=editorDialogue.rows[editorDialogue.index],c=editorCharacters.get(row.speaker);dialog.hidden=false;dialog.dataset.speaker=row.speaker;dialog.dataset.side=row.side;dialog.classList.remove('thought-mode','p-final');name.textContent=c?.name||row.speaker;line.textContent=row.text;next.hidden=false;editorActor.hidden=!c?.poses.includes(row.pose);if(!editorActor.hidden)editorActor.src=row.pose;dialog.classList.remove('p-reveal');void dialog.offsetWidth;if(motion)dialog.classList.add('p-reveal');}
+function editorDialogueStart(rows){if(!prologueActive||busy||editorDialogue)return;editorDialogue={rows,index:0,navHidden:nav.hidden,dialogHidden:dialog.hidden,oldName:name.textContent,oldLine:line.textContent,side:dialog.dataset.side,speaker:dialog.dataset.speaker,nextHidden:next.hidden,classes:dialog.className};nav.hidden=true;editorDialogueLine();}
+betaRoot.addEventListener('click',ev=>{if(!editorDialogue||betaRoot.classList.contains('algar-editor-active')||!dialog.contains(ev.target))return;ev.preventDefault();ev.stopImmediatePropagation();if(++editorDialogue.index<editorDialogue.rows.length){editorDialogueLine();return;}const old=editorDialogue;editorDialogue=null;editorActor.hidden=true;nav.hidden=old.navHidden;dialog.hidden=old.dialogHidden;name.textContent=old.oldName;line.textContent=old.oldLine;dialog.dataset.side=old.side||'';dialog.dataset.speaker=old.speaker||'';next.hidden=old.nextHidden;dialog.className=old.classes;},true);
 window.algarBetaEditorBridge={
+ characters:()=>Array.from(editorCharacters.values()),customDialogue:editorDialogueStart,
  sliderSound:kind=>playSliderSound(kind),
  discovery:()=>playDiscovery(),
  visual:kind=>{
