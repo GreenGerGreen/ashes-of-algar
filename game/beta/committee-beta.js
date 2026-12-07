@@ -62,3 +62,11 @@ committeeMapBtn.addEventListener('click',committeeOpenMap);committeeMap.querySel
 const committeeBaseLeave=leave;leave=function(...args){committeeMap.hidden=true;committeeMapOpen=false;committeeMapBtn.hidden=true;committeeCaption.hidden=true;committeeOverlay.hidden=true;committeeKatrinActors.hidden=true;committeeCurrent=null;return committeeBaseLeave.apply(this,args);};
 // Developer checkpoints preserve the author’s opening and restore only necessary story flags.
 const committeeBaseJump=window.algarStoryJump;window.algarStoryJump=function(target){if(!target.startsWith('floor:'))return committeeBaseJump(target);const id=target.slice(6);if(!committeeArt[id])throw Error('Unknown floor checkpoint: '+id);if(prologueActive)leave();const startedHere=start();++token;stopEffects();cleanNav();busy=false;guardDenied=true;corridorOccupied=true;committeeShow(id);return startedHere;};
+
+
+/* BETA scene editor: use real scene IDs and guarded existing navigation. */
+window.algarBetaEditorBridge={
+ scene:()=>({id:String(scene)+(committeeCurrent?':'+committeeCurrent:''),mode, busy, room:committeeCurrent, dialogue:dialog.dataset.side||''}),
+ routes:()=> (committeeGraph[committeeCurrent]||[]).filter(id=>committeePinState(id)==='ready').map(id=>({id,label:committeeName(id)})),
+ travel:id=>{if(!prologueActive||busy||!(committeeGraph[committeeCurrent]||[]).includes(id)||committeePinState(id)!=='ready')return false;committeeTravel(id);return true;}
+};
