@@ -91,7 +91,7 @@ const visible=e=>e.isConnected&&!e.closest('[hidden]')&&getComputedStyle(e).disp
 const elements=()=>Array.from(root.querySelectorAll(selector)).filter(visible);
 const find=k=>elements().find(e=>key(e)===k&&!item(k)?.deleted);
 const title=e=>e.getAttribute('aria-label')||({'p-alan':'А́лан','p-dialogue':'Окно диалога','p-katrin-pose':'Катрин'}[e.id])||(e.parentElement.id==='beta-office-actors'?'Персонаж кабинета '+(Array.from(e.parentElement.children).indexOf(e)+1):e.parentElement.id==='committee-katrin-actors'?'Персонаж приёмной '+(Array.from(e.parentElement.children).indexOf(e)+1):key(e));
-const props=['transformOrigin','translate','rotate','scale','opacity','filter','width','height'];const labels=new WeakMap();const detached=new Map();const labelOf=e=>e.querySelector('.way-label,.chair-tag,.look-label');
+const props=['transform','transformOrigin','translate','rotate','scale','opacity','filter','width','height'];const labels=new WeakMap();const detached=new Map();const labelOf=e=>e.querySelector('.way-label,.chair-tag,.look-label');
 function removeLabel(e){const d=detached.get(e);if(d){d.node.remove();if(d.original)d.original.style.visibility=d.visibility;detached.delete(e);}}
 function placeLabel(e,p){if(!(e instanceof HTMLButtonElement)){return;}const original=labelOf(e);const show=p?.caption??!!(original&&!original.hidden);if(!show||p?.deleted||p?.removed&&!active){removeLabel(e);if(original)original.style.visibility=p?.caption===false?'hidden':'';return;}let d=detached.get(e);if(!d){const node=document.createElement('span');node.className='ae-detached-label';node.setAttribute('aria-hidden','true');root.append(node);d={node,original,visibility:original?.style.visibility||''};detached.set(e,d);if(original)original.style.visibility='hidden';}const value=p?.label??original?.textContent??title(e);if(d.node.textContent!==value)d.node.textContent=value;d.node.hidden=!value;const mark=e.querySelector('.way-mark,.look-mark,.note-outer-ring,.switch-ring')||e;const b=mark.getBoundingClientRect(),r=root.getBoundingClientRect();d.node.style.left=(b.left+b.width/2-r.left)+'px';d.node.style.top=(b.bottom-r.top+4)+'px';d.node.style.opacity=String((p?.opacity??100)/100);}
 const originalVisual=new WeakMap();
@@ -108,8 +108,8 @@ function apply(e,p){
  if(!p){if(base.has(e))clear(e);return;}if(e instanceof HTMLButtonElement)visual(e,p.kind||({arrow:'arrow',eye:'eye',hand:'hand',chat:'chat'}[p.icon]));
  if(!base.has(e))base.set(e,Object.fromEntries(props.map(k=>[k,e.style[k]])));
  const b=base.get(e),r=root.getBoundingClientRect(),f=(p.scale??100)/100;
- e.style.translate=(p.x||0)*r.width/100+'px '+(p.y||0)*r.height/100+'px';
- const mark=e.querySelector('.way-mark,.look-mark,.note-outer-ring');e.style.transformOrigin=mark?(mark.offsetLeft+mark.offsetWidth/2)+'px '+(mark.offsetTop+mark.offsetHeight/2)+'px':'50% 50%';e.style.rotate=(p.rotation||0)+'deg';e.style.scale=(p.mirror?-f:f)+' '+f;
+ e.style.translate='none';e.style.rotate='none';e.style.scale='none';
+ e.style.transformOrigin='50% 50%';const native=b.transform|| (e instanceof HTMLButtonElement?'translate(-50%,-50%)':'');e.style.transform='translate('+((p.x||0)*r.width/100)+'px,'+((p.y||0)*r.height/100)+'px) '+(native==='none'?'':native)+' rotate('+(p.rotation||0)+'deg) scale('+(p.mirror?-f:f)+','+f+')';
  e.style.opacity=p.opacity===undefined?b.opacity:String(p.opacity/100);
  e.style.filter=(p.brightness!==undefined?'brightness('+p.brightness+'%) ':'')+(p.glow?'drop-shadow(0 0 '+(p.glow/8)+'px #ffd88c)':'')||b.filter;
  e.style.width=p.width?p.width+'%':b.width;e.style.height=p.height?p.height+'%':b.height;
@@ -176,7 +176,7 @@ function renderFields(){
    if(kind==='arrow'){const routes=bridge()?.routes()||[];selectControl(fields,'Переход в сцену',p.route||'',[['','Без нового перехода'],...routes.map(x=>[x.id,x.label])],v=>{change('route',v);if(v)change('action','');});}
    if(kind!=='arrow'){const actions=elements().filter(x=>x instanceof HTMLButtonElement&&x!==e&&!x.dataset.aeExtra&&!item(key(x))?.deleted&&nativeKind(x)===kind);selectControl(fields,'Игровое действие',p.action||'',[['',e.dataset.aeExtra?'Без события':'Исходное действие'],...actions.map(x=>[key(x),title(x)])],v=>{change('action',v);if(v)change('route','');});}
   }
-  for(const [k,label,min,max,def,step] of specs)if(k!=='mirror')control(fields,label,p[k]??def,min,max,step,v=>change(k,v));
+  for(const [k,label,min,max,def,step] of specs)if(!['mirror','x','y'].includes(k))control(fields,label,p[k]??def,min,max,step,v=>change(k,v));
   const mirror=document.createElement('button');mirror.type='button';mirror.textContent=p.mirror?'Отразить: вкл.':'Отразить: выкл.';mirror.setAttribute('aria-pressed',String(!!p.mirror));mirror.onclick=()=>{snapshot();change('mirror',p.mirror?0:1);persist();renderFields();};fields.append(mirror);
 
  }
@@ -238,7 +238,7 @@ panel.onclick=ev=>{
  if(a==='reset'&&selected){snapshot();const r=rec(true);const k=selected;if(r.extra[k]){delete r.extra[k];selected='';}delete r.elements[k];lastSignature='';refresh();persist();}
  if(a==='add'){const box=q('#ae-add-types');box.hidden=!box.hidden;box.replaceChildren();for(const [kind,label] of types){const b=document.createElement('button');const preview=document.createElement('span');preview.className='ae-thumbnail';const template=bridge()?.visual(kind);if(template){preview.classList.add(...template.className.split(' '));preview.innerHTML=template.html;}if(kind==='hidden')preview.classList.add('ae-hidden-thumbnail');preview.dataset.swipeDirection='up';const name=document.createElement('span');name.textContent=label;b.className='ae-type-tile';b.append(preview,name);b.onclick=()=>{box.hidden=true;add(false,kind);};box.append(b);}}if(a==='duplicate')add(true);if(a==='preview')mode(false);
  if(a==='import'){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{try{const f=i.files[0];if(!f||f.size>2000000)throw Error('size');const v=JSON.parse(await f.text());if(v.format!==FORMAT||!v.changes||typeof v.changes!=='object'||Array.isArray(v.changes))throw Error('format');snapshot();data=sanitize(v.changes);lastSignature='';refresh();persist();renderFields();}catch{say('Не удалось прочитать файл редактора');}};i.click();}
- if(a==='export'){const blob=new Blob([JSON.stringify({format:FORMAT,version:'1.30',changes:data},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='algar-beta-scene-edits.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);}
+ if(a==='export'){const blob=new Blob([JSON.stringify({format:FORMAT,version:'1.31',changes:data},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='algar-beta-scene-edits.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);}
 };
 const sliderDirections=new Map();
 window.algarBetaSliderDirection=e=>{const p=item(key(e));if(!p?.swipeMode&&!p?.swipeDirection)return null;return sliderDirections.get(key(e))||p.swipeDirection||'up';};
