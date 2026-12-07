@@ -44,6 +44,7 @@ function sanitize(raw){
  return out;
 }
 let data=dictionary();try{data=sanitize(JSON.parse(localStorage.getItem(STORAGE)||'{}'));}catch{}
+let replaySource=null;
 let active=false,selected='',undo=[],redo=[],lastScene='',lastSignature='',drag=null,pinch=null,seq=0,frame=0,dirty=false;
 const touches=new Map(),base=new WeakMap(),extras=new Map();
 const style=document.createElement('style');
@@ -76,10 +77,10 @@ const visible=e=>e.isConnected&&!e.closest('[hidden]')&&getComputedStyle(e).disp
 const elements=()=>Array.from(root.querySelectorAll(selector)).filter(visible);
 const find=k=>elements().find(e=>key(e)===k);
 const title=e=>e.getAttribute('aria-label')||({'p-alan':'А́лан','p-dialogue':'Окно диалога','p-katrin-pose':'Катрин'}[e.id])||(e.parentElement.id==='beta-office-actors'?'Персонаж кабинета '+(Array.from(e.parentElement.children).indexOf(e)+1):e.parentElement.id==='committee-katrin-actors'?'Персонаж приёмной '+(Array.from(e.parentElement.children).indexOf(e)+1):key(e));
-const props=['translate','rotate','scale','opacity','filter','width','height'];
+const props=['translate','rotate','scale','opacity','filter','width','height'];const labels=new WeakMap();
 function clear(e){
  const b=base.get(e);if(b){for(const p of props)e.style[p]=b[p];base.delete(e);}
- e.removeAttribute('data-ae-removed');e.classList.remove('ae-custom-icon');
+ const label=e.querySelector('.way-label');if(label&&labels.has(e)){label.textContent=labels.get(e);labels.delete(e);}e.removeAttribute('data-ae-removed');e.classList.remove('ae-custom-icon');
  e.querySelector(':scope > .ae-icon-override')?.remove();
 }
 function apply(e,p){
@@ -92,6 +93,7 @@ function apply(e,p){
  e.style.filter=(p.brightness!==undefined?'brightness('+p.brightness+'%) ':'')+(p.glow?'drop-shadow(0 0 '+(p.glow/8)+'px #ffd88c)':'')||b.filter;
  e.style.width=p.width?p.width+'%':b.width;e.style.height=p.height?p.height+'%':b.height;
  e.toggleAttribute('data-ae-removed',!!p.removed);
+ const label=e.querySelector('.way-label');if(label){if(!labels.has(e))labels.set(e,label.textContent);const target=p.route&&bridge()?.routes().find(x=>x.id===p.route);const value=target?.label||labels.get(e);if(label.textContent!==value)label.textContent=value;}
  if(e instanceof HTMLButtonElement){
   const glyph={arrow:'↑',eye:'◉',hand:'✋',chat:'◌',diamond:'◆'}[p.icon];
   let icon=e.querySelector(':scope > .ae-icon-override');
@@ -110,7 +112,7 @@ function makeExtra(k,config){
  }else if(config.route){
   e=document.createElement('button');e.type='button';e.className='p-way';e.style.left='50%';e.style.top='70%';e.innerHTML='<span class="way-mark" aria-hidden="true" style="font-size:2em;color:#f4d8a4">↑</span><span class="way-label"></span>';
  }else return null;
- e.classList.add('ae-extra');e.dataset.aeExtra=k;e.setAttribute('aria-label',source?title(source):'Новая стрелка');
+ e.classList.add('ae-extra');e.dataset.aeExtra=k;const label=source?title(source):(bridge()?.routes().find(x=>x.id===config.route)?.label||'Новая стрелка');e.setAttribute('aria-label',label);if(!source&&e.querySelector('.way-label'))e.querySelector('.way-label').textContent=label;
  nav.append(e);extras.set(k,e);return e;
 }
 function applyLight(r){
@@ -196,9 +198,9 @@ root.addEventListener('click',ev=>{
  if(panel.contains(ev.target)||toggle.contains(ev.target))return;
  if(active){ev.preventDefault();ev.stopImmediatePropagation();return;}
  const e=ev.target.closest(selector);if(!e)return;const k=key(e),p=item(k),c=rec()?.extra[k],t=rec()?.transition;
- if(p?.removed){ev.preventDefault();ev.stopImmediatePropagation();return;}
+ if(p?.removed&&replaySource!==e){ev.preventDefault();ev.stopImmediatePropagation();return;}
  const route=p?.route||c?.route;
- if(route||c){ev.preventDefault();ev.stopImmediatePropagation();if(route){if(bridge()?.travel(route))fade(t);}else{const source=find(c.source);if(source&&source!==e)source.click();}return;}
+ if(route||c){ev.preventDefault();ev.stopImmediatePropagation();if(route){if(bridge()?.travel(route))fade(t);}else{const source=find(c.source);if(source&&source!==e){replaySource=source;try{source.click();}finally{replaySource=null;}}}return;}
  if(e.classList.contains('p-way')&&t?.type==='fade')requestAnimationFrame(()=>fade(t));
 },true);
 root.addEventListener('keydown',ev=>{if(active&&!panel.contains(ev.target)&&!toggle.contains(ev.target)&&['Enter',' ','ArrowLeft','ArrowRight','Escape'].includes(ev.key)){ev.preventDefault();ev.stopImmediatePropagation();if(ev.key==='Escape')mode(false);}},true);
@@ -217,7 +219,7 @@ panel.onclick=ev=>{
  if(a==='undo'&&undo.length){redo.push(JSON.stringify(data));data=sanitize(JSON.parse(undo.pop()));lastSignature='';refresh();persist();renderFields();}
  if(a==='redo'&&redo.length){undo.push(JSON.stringify(data));data=sanitize(JSON.parse(redo.pop()));lastSignature='';refresh();persist();renderFields();}
  if(a==='remove'&&selected){snapshot();const p=item(selected,true);p.removed=!p.removed;lastSignature='';refresh();persist();}
- if(a==='reset'&&selected){snapshot();delete rec(true).elements[selected];lastSignature='';refresh();persist();}
+ if(a==='reset'&&selected){snapshot();const r=rec(true);const k=selected;if(r.extra[k]){delete r.extra[k];selected='';}delete r.elements[k];lastSignature='';refresh();persist();}
  if(a==='add')add(false);if(a==='duplicate')add(true);if(a==='preview')mode(false);
  if(a==='import'){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{try{const f=i.files[0];if(!f||f.size>2000000)throw Error('size');const v=JSON.parse(await f.text());if(v.format!==FORMAT||!v.changes||typeof v.changes!=='object'||Array.isArray(v.changes))throw Error('format');snapshot();data=sanitize(v.changes);lastSignature='';refresh();persist();renderFields();}catch{say('Не удалось прочитать файл редактора');}};i.click();}
  if(a==='export'){const blob=new Blob([JSON.stringify({format:FORMAT,version:'1.23',changes:data},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='algar-beta-scene-edits.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);}
