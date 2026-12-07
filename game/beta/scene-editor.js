@@ -86,11 +86,11 @@ const find=k=>elements().find(e=>key(e)===k);
 const title=e=>e.getAttribute('aria-label')||({'p-alan':'А́лан','p-dialogue':'Окно диалога','p-katrin-pose':'Катрин'}[e.id])||(e.parentElement.id==='beta-office-actors'?'Персонаж кабинета '+(Array.from(e.parentElement.children).indexOf(e)+1):e.parentElement.id==='committee-katrin-actors'?'Персонаж приёмной '+(Array.from(e.parentElement.children).indexOf(e)+1):key(e));
 const props=['translate','rotate','scale','opacity','filter','width','height'];const labels=new WeakMap();const detached=new Map();const labelOf=e=>e.querySelector('.way-label,.chair-tag');
 function removeLabel(e){const d=detached.get(e);if(d){d.node.remove();d.original.style.visibility=d.visibility;detached.delete(e);}}
-function placeLabel(e,p){const original=labelOf(e);if(!original||original.hidden||!p||p.removed&&!active){removeLabel(e);return;}let d=detached.get(e);if(!d){const node=document.createElement('span');node.className='ae-detached-label';node.setAttribute('aria-hidden','true');root.append(node);d={node,original,visibility:original.style.visibility};detached.set(e,d);original.style.visibility='hidden';}const value=p.label??original.textContent;if(d.node.textContent!==value)d.node.textContent=value;const mark=e.querySelector('.ae-icon-override')||e.querySelector('.way-mark,.look-mark')||e;const b=mark.getBoundingClientRect(),r=root.getBoundingClientRect();d.node.style.left=(b.left+b.width/2-r.left)+'px';d.node.style.top=(b.bottom-r.top+4)+'px';d.node.style.opacity=String((p.opacity??100)/100);}
+function placeLabel(e,p){const original=labelOf(e);if(!original||original.hidden||!p||p.removed&&!active){removeLabel(e);return;}let d=detached.get(e);if(!d){const node=document.createElement('span');node.className='ae-detached-label';node.setAttribute('aria-hidden','true');root.append(node);d={node,original,visibility:original.style.visibility};detached.set(e,d);original.style.visibility='hidden';}const value=p.label??original.textContent;if(d.node.textContent!==value)d.node.textContent=value;d.node.hidden=!value;const mark=e.querySelector('.ae-icon-override')||e.querySelector('.way-mark,.look-mark')||e;const b=mark.getBoundingClientRect(),r=root.getBoundingClientRect();d.node.style.left=(b.left+b.width/2-r.left)+'px';d.node.style.top=(b.bottom-r.top+4)+'px';d.node.style.opacity=String((p.opacity??100)/100);}
 function clear(e){
  removeLabel(e);
  const b=base.get(e);if(b){for(const p of props)e.style[p]=b[p];base.delete(e);}
- const label=labelOf(e);if(label&&labels.has(e)){label.textContent=labels.get(e);labels.delete(e);}e.removeAttribute('data-ae-removed');e.classList.remove('ae-custom-icon');
+ const label=labelOf(e);if(label&&labels.has(e)){if(label.textContent!==labels.get(e))label.textContent=labels.get(e);labels.delete(e);}e.removeAttribute('data-ae-removed');e.classList.remove('ae-custom-icon');
  e.querySelector(':scope > .ae-icon-override')?.remove();
 }
 function apply(e,p){
@@ -185,7 +185,7 @@ function renderFields(){
 function select(k){selected=k;choices.value=k;refresh(false);renderFields();}
 function mode(on){
  active=on;root.classList.toggle('algar-editor-active',on);panel.hidden=!on;toggle.textContent=on?'Закрыть редактор':'⚙ Редактор';
- if(on){lastSignature='';refresh();}else{selected='';drag=pinch=null;touches.clear();refresh(false);if(dirty)persist();}
+ if(on){lastSignature='';refresh();if(panel.style.left)positionPanel(parseFloat(panel.style.left),parseFloat(panel.style.top));}else{selected='';drag=pinch=null;touches.clear();refresh(false);if(dirty)persist();}
 }
 toggle.onclick=()=>mode(!active);choices.onchange=()=>select(choices.value);
 function canEdit(ev){return active&&!panel.contains(ev.target)&&!toggle.contains(ev.target);}
