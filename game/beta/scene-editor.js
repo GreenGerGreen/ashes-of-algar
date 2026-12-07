@@ -132,7 +132,7 @@ function makeExtra(k,config){
  (nav.hidden?root:nav).append(e);extras.set(k,e);return e;
 }
 function applyLight(r){
- const p=r?.light||{},a=(p.intensity||0)/100;
+ const p={},a=(p.intensity||0)/100;
  light.style.backgroundColor=p.color||'#ffc67a';light.style.opacity=String(a);
  light.style.setProperty('--ae-low',String(a*(1-(p.pulse||0)/100)));light.style.setProperty('--ae-high',String(a));
  light.classList.toggle('ae-pulse',a>0&&p.pulse>0);
@@ -144,7 +144,7 @@ function refresh(rebuild=true){
  for(const [id,c] of Object.entries(r?.extra||{}))makeExtra(id,c);
  const list=elements();for(const e of detached.keys())if(!list.includes(e))removeLabel(e);
  for(const e of list){const p=item(key(e));apply(e,p);placeLabel(e,p);e.classList.toggle('algar-editor-selected',active&&key(e)===selected);}
- applyLight(r);
+ applyLight(null);
  const sig=list.map(e=>key(e)).join('|');
  if(active&&rebuild&&sig!==lastSignature){lastSignature=sig;renderList(list);renderFields();}
 }
@@ -242,6 +242,7 @@ panel.onclick=ev=>{
 };
 const sliderDirections=new Map();
 window.algarBetaSliderDirection=e=>{const p=item(key(e));if(!p?.swipeMode&&!p?.swipeDirection)return null;return sliderDirections.get(key(e))||p.swipeDirection||'up';};
+window.algarBetaSliderSoundChoice=e=>item(key(e))?.sound||'light';
 window.algarBetaSliderActivated=e=>{const p=item(key(e));if(e.id!=='p-switch')bridge()?.sliderSound?.(p?.sound||'light');if(p?.swipeMode==='invert'){const dir=window.algarBetaSliderDirection(e);sliderDirections.set(key(e),dir==='up'?'down':'up');}};
 let customSwipe=null;
 root.addEventListener('pointerdown',ev=>{if(active)return;const e=ev.target.closest('button');if(!e||e.id==='p-switch'||item(key(e))?.kind!=='switch')return;customSwipe={e,id:ev.pointerId,x:ev.clientX,y:ev.clientY};try{e.setPointerCapture(ev.pointerId);}catch{}ev.preventDefault();},true);
