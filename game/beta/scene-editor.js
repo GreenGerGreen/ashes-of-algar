@@ -22,7 +22,7 @@ function sanitize(raw){
    if(p.removed===true)q.removed=true;if(p.deleted===true)q.deleted=true;if(typeof p.trashName==='string')q.trashName=p.trashName.slice(0,200);
    if(typeof p.route==='string'&&p.route.length<100)q.route=p.route;
    if(['original','arrow','eye','hand','chat','diamond'].includes(p.icon))q.icon=p.icon;
-   if(types.some(([k])=>k===p.kind))q.kind=p.kind;if(['once','invert'].includes(p.swipeMode))q.swipeMode=p.swipeMode;if(['up','down'].includes(p.swipeDirection))q.swipeDirection=p.swipeDirection;if(['light','cut','lever-up','lever-down','none'].includes(p.sound))q.sound=p.sound;if(p.permanent===true)q.permanent=true;if(typeof p.caption==='boolean')q.caption=p.caption;if(typeof p.action==='string')q.action=p.action.slice(0,200);
+   if(types.some(([k])=>k===p.kind))q.kind=p.kind;if(['once','invert'].includes(p.swipeMode))q.swipeMode=p.swipeMode;if(['up','down'].includes(p.swipeDirection))q.swipeDirection=p.swipeDirection;if(['light','cut','lever-up','lever-down','none'].includes(p.sound))q.sound=p.sound;if(p.permanent===true){q.permanent=true;q.deleted=true;}if(typeof p.caption==='boolean')q.caption=p.caption;if(typeof p.action==='string')q.action=p.action.slice(0,200);
    if(typeof p.label==='string')q.label=p.label.slice(0,100);
    rec.elements[k]=q;
   }
@@ -212,7 +212,7 @@ function fade(t){if(t?.type==='fade'&&t.duration!==0&&typeof bg.animate==='funct
 root.addEventListener('click',ev=>{
  if(panel.contains(ev.target)||toggle.contains(ev.target))return;
  if(active){ev.preventDefault();ev.stopImmediatePropagation();return;}
- const e=ev.target.closest(selector);if(!e)return;const k=key(e),p=item(k),c=rec()?.extra[k],t=rec()?.transition;
+ const e=ev.target.closest(selector);if(!e)return;const k=key(e),p=item(k),c=rec()?.extra[k],t=null;
  if((p?.removed||p?.deleted)&&replaySource!==e){ev.preventDefault();ev.stopImmediatePropagation();return;}
  const kind=p?.kind;if(!active&&kind==='switch'&&e.id!=='p-switch'&&replaySource!==e&&!e.dataset.aeSwipeActivated){ev.preventDefault();ev.stopImmediatePropagation();return;}if(kind==='hidden'&&(c||nativeKind(e)!=='hidden')&&!p.action){ev.preventDefault();ev.stopImmediatePropagation();if(!e.classList.contains('ae-discovered')){e.classList.add('ae-discovered','p-look','look-discovered');e.dataset.aeStableKey=k;e.dataset.look='note';e.classList.remove('p-hidden-detail');e.innerHTML='<span class="note-outer-ring" aria-hidden="true"></span>';bridge()?.discovery?.();}return;}if(replaySource!==e&&kind&&kind!=='original'&&kind!==nativeKind(e)&&!(kind==='arrow'?(p.route||c?.route):p.action)){ev.preventDefault();ev.stopImmediatePropagation();say('Выберите игровое действие');return;}const route=(!kind||kind==='original'?nativeKind(e)==='arrow':kind==='arrow')?(p?.route||c?.route):null;if(!route&&p?.action&&replaySource!==e&&kind!=='arrow'){const source=find(p.action);ev.preventDefault();ev.stopImmediatePropagation();if(source&&source!==e&&nativeKind(source)===kind){replaySource=source;try{if(source.id==='p-switch')window.algarBetaNativeSliderActivate?.();else source.click();}finally{replaySource=null;}}return;}
  if(route||c){ev.preventDefault();ev.stopImmediatePropagation();if(route){if(bridge()?.travel(route))fade(t);}else{const source=find(c.source);if(source&&source!==e){replaySource=source;try{source.click();}finally{replaySource=null;}}}return;}
@@ -250,7 +250,7 @@ root.addEventListener('pointerup',ev=>{const p=customSwipe;if(!p||p.id!==ev.poin
 root.addEventListener('pointercancel',()=>{customSwipe=null;},true);
 function schedule(){if(frame)return;frame=requestAnimationFrame(()=>{frame=0;const s=state();const mapButton=document.getElementById('committee-map-button');if(mapButton&&!mapButton.hidden){const m=mapButton.getBoundingClientRect(),r=root.getBoundingClientRect();toggle.style.top=(m.bottom-r.top+5)+'px';}else toggle.style.top='9%';toggle.hidden=!!s.busy||root.hidden||!document.getElementById('committee-map')?.hidden&&!!document.getElementById('committee-map');if(root.hidden||s.busy){if(active)mode(false);}refresh();});}
 new MutationObserver(records=>{if(records.some(r=>!panel.contains(r.target)&&r.target!==toggle&&r.target!==light&&!(r.target instanceof Element&&r.target.closest('.ae-icon-override'))))schedule();}).observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['src','hidden','data-side','data-area']});
-window.algarBetaEditorWalkSpeed=n=>{const candidates=[sceneKey(),n===2?'2:guard|guard':n===1?'1:department|hall':''];for(const k of candidates){const p=data[k]?.transition?.speed;if(k.split(':')[0].split('|')[0]===String(n)&&Number.isFinite(p))return clamp(p,25,300)/100;}return 1;};
+window.algarBetaEditorWalkSpeed=()=>1;
 document.addEventListener('algar-story-ready',schedule);window.addEventListener('resize',schedule);
 schedule();
 })();
