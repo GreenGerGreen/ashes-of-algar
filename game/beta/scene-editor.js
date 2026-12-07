@@ -22,7 +22,7 @@ function sanitize(raw){
    if(p.removed===true)q.removed=true;if(p.deleted===true)q.deleted=true;if(typeof p.trashName==='string')q.trashName=p.trashName.slice(0,200);
    if(typeof p.route==='string'&&p.route.length<100)q.route=p.route;
    if(['original','arrow','eye','hand','chat','diamond'].includes(p.icon))q.icon=p.icon;
-   if(types.some(([k])=>k===p.kind))q.kind=p.kind;if(['once','invert'].includes(p.swipeMode))q.swipeMode=p.swipeMode;if(['up','down'].includes(p.swipeDirection))q.swipeDirection=p.swipeDirection;if(typeof p.caption==='boolean')q.caption=p.caption;if(typeof p.action==='string')q.action=p.action.slice(0,200);
+   if(types.some(([k])=>k===p.kind))q.kind=p.kind;if(['once','invert'].includes(p.swipeMode))q.swipeMode=p.swipeMode;if(['up','down'].includes(p.swipeDirection))q.swipeDirection=p.swipeDirection;if(['light','cut','lever-up','lever-down','none'].includes(p.sound))q.sound=p.sound;if(p.permanent===true){q.permanent=true;q.deleted=true;}if(typeof p.caption==='boolean')q.caption=p.caption;if(typeof p.action==='string')q.action=p.action.slice(0,200);
    if(typeof p.label==='string')q.label=p.label.slice(0,100);
    rec.elements[k]=q;
   }
@@ -55,9 +55,10 @@ style.textContent += '#algar-editor-toggle{right:9.5%;top:9%;font-size:clamp(10p
 
 style.textContent+='#algar-editor-panel{overflow:hidden;display:flex;flex-direction:column}#ae-handle{flex:none}#ae-scroll{overflow:auto;min-height:0;overscroll-behavior:contain;touch-action:pan-y}';
 style.textContent+='#algar-editor-panel select,#algar-editor-panel input[type=text],#algar-editor-panel option{color:#000!important;background:#fff!important}#prologue [data-ae-deleted]{visibility:hidden!important;pointer-events:none!important}#prologue .ae-extra.p-hidden-detail.ae-discovered{opacity:1!important;visibility:visible!important}';
+style.textContent+='#ae-add-types:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}#ae-add-types .ae-type-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:65px;gap:4px}#ae-add-types .ae-thumbnail{position:relative!important;left:auto!important;top:auto!important;transform:none!important;display:grid;place-items:center;width:34px;height:40px;pointer-events:none}#ae-add-types .ae-hidden-thumbnail,#prologue.algar-editor-active .p-hidden-detail{border:1.5px dashed #f3cf93!important;border-radius:50%!important;background:#f3cf9322!important;outline:none!important;opacity:.65!important}';
 document.head.append(style);
 const toggle=document.createElement('button');toggle.type='button';toggle.id='algar-editor-toggle';toggle.textContent='⚙ Редактор';root.append(toggle);
-const panel=document.createElement('section');panel.id='algar-editor-panel';panel.hidden=true;panel.innerHTML='<strong id="ae-handle">⠿ Редактор сцены</strong><div id="ae-scroll"><p id="ae-scene"></p><button data-act="add">Добавить тип взаимодействия</button><div id="ae-add-types" hidden></div><div id="ae-fields"></div><div id="ae-actions"><button data-act="duplicate">Дублировать</button><button data-act="remove">Скрыть / вернуть</button><button data-act="delete">Удалить</button><button data-act="reset">Сброс элемента</button></div><details id="ae-trash"><summary>Корзина удалённых элементов</summary><div id="ae-trash-list"></div></details><details><summary>Свет и переходы</summary><div id="ae-scene-fields"></div></details><button data-act="undo">Отмена</button><button data-act="redo">Повтор</button><button data-act="import">Импорт</button><button data-act="export">Экспорт JSON</button><button data-act="preview">Предпросмотр</button><p id="ae-status" role="status"></p></div>';
+const panel=document.createElement('section');panel.id='algar-editor-panel';panel.hidden=true;panel.innerHTML='<strong id="ae-handle">⠿ Редактор сцены</strong><div id="ae-scroll"><p id="ae-scene"></p><button data-act="add">Добавить тип взаимодействия</button><div id="ae-add-types" hidden></div><div id="ae-fields"></div><div id="ae-actions"><button data-act="duplicate">Дублировать</button><button data-act="remove">Скрыть / вернуть</button><button data-act="delete">В корзину</button><button data-act="reset">Сброс элемента</button></div><details id="ae-trash"><summary>Корзина удалённых элементов</summary><div id="ae-trash-list"></div></details><p id="ae-status" role="status"></p></div>';
 root.append(panel);
 const handle=panel.querySelector('#ae-handle');let panelDrag=null;
 function positionPanel(x,y){const r=root.getBoundingClientRect(),p=panel.getBoundingClientRect();panel.style.right='auto';panel.style.left=clamp(x,0,Math.max(0,r.width-p.width))+'px';panel.style.top=clamp(y,0,Math.max(0,r.height-p.height))+'px';}
@@ -66,14 +67,14 @@ handle.addEventListener('pointermove',e=>{if(panelDrag?.id===e.pointerId)positio
 for(const event of ['pointerup','pointercancel','lostpointercapture'])handle.addEventListener(event,()=>{panelDrag=null;});
 window.addEventListener('resize',()=>{if(!panel.hidden&&panel.style.left)positionPanel(parseFloat(panel.style.left),parseFloat(panel.style.top));});
 const light=document.createElement('div');light.id='algar-editor-light';light.setAttribute('aria-hidden','true');document.getElementById('p-world').append(light);
-const q=s=>panel.querySelector(s),fields=q('#ae-fields'),status=q('#ae-status'),sceneFields=q('#ae-scene-fields');
+const q=s=>panel.querySelector(s),fields=q('#ae-fields'),status=q('#ae-status');
 const say=s=>status.textContent=s;
 function rec(create=false){const k=sceneKey();if(!own(data,k)&&create)data[k]={elements:dictionary(),extra:dictionary(),light:{},transition:{}};return data[k];}
 function item(k,create=false){const r=rec(create);if(!r)return undefined;if(!own(r.elements,k)&&create)r.elements[k]={};return r.elements[k];}
-function persist(){try{localStorage.setItem(STORAGE,JSON.stringify(data));say('Сохранено на устройстве');}catch{say('Хранилище недоступно — экспортируйте JSON');}dirty=false;}
+function persist(){try{localStorage.setItem(STORAGE,JSON.stringify(data));}catch{say('Хранилище недоступно');}dirty=false;}
 function restoreScene(raw){const k=sceneKey(),v=JSON.parse(raw);if(v)data[k]=sanitize({[k]:v})[k];else delete data[k];}
 function snapshot(){undo.push(JSON.stringify(rec()||null));if(undo.length>80)undo.shift();redo=[];buttons();}
-function buttons(){q('[data-act=undo]').disabled=!undo.length;q('[data-act=redo]').disabled=!redo.length;}
+function buttons(){}
 function change(k,v){if(!selected)return;item(selected,true)[k]=v;if(k==='swipeMode'||k==='swipeDirection'){sliderDirections.delete(selected);window.algarBetaNativeSliderSync?.();}dirty=true;refresh(false);}
 function key(e){
  if(e.dataset.aeExtra)return e.dataset.aeExtra;if(e.dataset.aeStableKey)return e.dataset.aeStableKey;
@@ -131,7 +132,7 @@ function makeExtra(k,config){
  (nav.hidden?root:nav).append(e);extras.set(k,e);return e;
 }
 function applyLight(r){
- const p=r?.light||{},a=(p.intensity||0)/100;
+ const p={},a=(p.intensity||0)/100;
  light.style.backgroundColor=p.color||'#ffc67a';light.style.opacity=String(a);
  light.style.setProperty('--ae-low',String(a*(1-(p.pulse||0)/100)));light.style.setProperty('--ae-high',String(a));
  light.classList.toggle('ae-pulse',a>0&&p.pulse>0);
@@ -143,11 +144,11 @@ function refresh(rebuild=true){
  for(const [id,c] of Object.entries(r?.extra||{}))makeExtra(id,c);
  const list=elements();for(const e of detached.keys())if(!list.includes(e))removeLabel(e);
  for(const e of list){const p=item(key(e));apply(e,p);placeLabel(e,p);e.classList.toggle('algar-editor-selected',active&&key(e)===selected);}
- applyLight(r);
+ applyLight(null);
  const sig=list.map(e=>key(e)).join('|');
  if(active&&rebuild&&sig!==lastSignature){lastSignature=sig;renderList(list);renderFields();}
 }
-function renderTrash(){const box=q('#ae-trash-list');box.replaceChildren();for(const [k,p] of Object.entries(rec()?.elements||{})){if(!p.deleted)continue;const row=document.createElement('div'),b=document.createElement('button');row.textContent=p.trashName||k;b.textContent='Вернуть';b.onclick=()=>{snapshot();delete p.deleted;delete p.trashName;delete p.removed;selected=k;lastSignature='';refresh();persist();renderFields();};row.append(b);box.append(row);}if(!box.children.length)box.textContent='Корзина пуста';}
+function renderTrash(){const box=q('#ae-trash-list');box.replaceChildren();for(const [k,p] of Object.entries(rec()?.elements||{})){if(!p.deleted||p.permanent)continue;const row=document.createElement('div'),b=document.createElement('button');row.textContent=p.trashName||k;b.textContent='Вернуть';b.onclick=()=>{snapshot();delete p.deleted;delete p.trashName;delete p.removed;selected=k;lastSignature='';refresh();persist();renderFields();};const del=document.createElement('button');del.textContent='Удалить окончательно';del.onclick=()=>{if(!confirm('Удалить элемент окончательно?'))return;const r=rec();if(r.extra[k]){delete r.extra[k];delete r.elements[k];extras.get(k)?.remove();extras.delete(k);}else{p.permanent=true;}undo=[];redo=[];lastSignature='';refresh();persist();renderFields();};row.append(b,del);box.append(row);}if(!box.children.length)box.textContent='Корзина пуста';}
 function renderList(list=elements()){
  q('#ae-scene').textContent='Сцена: '+sceneKey();
  if(!find(selected))selected='';renderTrash();
@@ -163,14 +164,14 @@ function selectControl(parent,label,value,options,callback){
  i.onchange=()=>{snapshot();callback(i.value);persist();};l.append(i);parent.append(l);
 }
 function renderFields(){
- fields.replaceChildren();sceneFields.replaceChildren();const e=find(selected),p=item(selected)||{},r=rec();
+ fields.replaceChildren();const e=find(selected),p=item(selected)||{},r=rec();
  if(e){
   if(e instanceof HTMLButtonElement){
    selectControl(fields,'Тип взаимодействия',p.kind&&p.kind!=='original'?p.kind:nativeKind(e),types,v=>{const p=item(selected,true);delete p.action;delete p.route;delete p.icon;change('kind',v);renderFields();});
    const l=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=p.caption??!!(labelOf(e)&&!labelOf(e).hidden);check.style.width='auto';l.append(check,document.createTextNode(' Добавить подпись'));check.onchange=()=>{snapshot();change('caption',check.checked);persist();renderFields();};fields.append(l);
    if(check.checked){const l=document.createElement('label'),i=document.createElement('input');i.type='text';i.maxLength=100;i.value=p.label??labelOf(e)?.textContent??title(e);l.append(document.createTextNode('Подпись'),i);i.onchange=()=>{snapshot();change('label',i.value);persist();};fields.append(l);}
    const kind=p.kind==='original'||!p.kind?nativeKind(e):p.kind;
-   if(kind==='switch'){selectControl(fields,'Режим слайдера',p.swipeMode||'invert',[['once','Одно направление'],['invert','Инвертировать после срабатывания']],v=>change('swipeMode',v));selectControl(fields,'Начальное направление',p.swipeDirection||'up',[['up','Вверх'],['down','Вниз']],v=>change('swipeDirection',v));}
+   if(kind==='switch'){selectControl(fields,'Звук слайдера',p.sound||'light',[['light','Переключатель света'],['cut','Разрез'],['lever-up','Подъём рубильника'],['lever-down','Опускание рубильника'],['none','Без звука']],v=>{change('sound',v);bridge()?.sliderSound?.(v);});selectControl(fields,'Режим слайдера',p.swipeMode||'invert',[['once','Одно направление'],['invert','Инвертировать после срабатывания']],v=>change('swipeMode',v));selectControl(fields,'Начальное направление',p.swipeDirection||'up',[['up','Вверх'],['down','Вниз']],v=>change('swipeDirection',v));}
    if(kind==='hidden'){const info=document.createElement('p');info.textContent='Невидимая область до обнаружения. После нажатия — оригинальное обнаружение предмета, если привязано игровое действие.';fields.append(info);}
    if(kind==='arrow'){const routes=bridge()?.routes()||[];selectControl(fields,'Переход в сцену',p.route||'',[['','Без нового перехода'],...routes.map(x=>[x.id,x.label])],v=>{change('route',v);if(v)change('action','');});}
    if(kind!=='arrow'){const actions=elements().filter(x=>x instanceof HTMLButtonElement&&x!==e&&!x.dataset.aeExtra&&!item(key(x))?.deleted&&nativeKind(x)===kind);selectControl(fields,'Игровое действие',p.action||'',[['',e.dataset.aeExtra?'Без события':'Исходное действие'],...actions.map(x=>[key(x),title(x)])],v=>{change('action',v);if(v)change('route','');});}
@@ -182,12 +183,6 @@ function renderFields(){
  q('[data-act=duplicate]').disabled=!(e instanceof HTMLButtonElement);
  q('[data-act=remove]').disabled=!e;q('[data-act=reset]').disabled=!e;
  q('[data-act=add]').disabled=false;q('[data-act=delete]').disabled=!e;renderTrash();
- const l=document.createElement('label'),color=document.createElement('input');color.type='color';color.value=r?.light?.color||'#ffc67a';l.append(document.createTextNode('Цвет дополнительного света '),color);sceneFields.append(l);color.onchange=()=>{snapshot();rec(true).light.color=color.value;refresh(false);persist();};
- control(sceneFields,'Интенсивность света, %',r?.light?.intensity||0,0,100,1,v=>{rec(true).light.intensity=v;refresh(false);});
- control(sceneFields,'Пульсация света, %',r?.light?.pulse||0,0,100,1,v=>{rec(true).light.pulse=v;refresh(false);});
- selectControl(sceneFields,'Переход через стрелку',r?.transition?.type||'original',[['original','Исходный'],['fade','Плавное появление'],['instant','Без дополнительного эффекта']],v=>{rec(true).transition.type=v;});
- control(sceneFields,'Длительность появления, мс',r?.transition?.duration??300,0,2000,50,v=>{rec(true).transition.duration=v;});
- control(sceneFields,'Скорость ходьбы из / к сцене, %',r?.transition?.speed??100,25,300,5,v=>{rec(true).transition.speed=v;});
  buttons();
 }
 function select(k){selected=k;refresh(false);renderFields();}
@@ -217,7 +212,7 @@ function fade(t){if(t?.type==='fade'&&t.duration!==0&&typeof bg.animate==='funct
 root.addEventListener('click',ev=>{
  if(panel.contains(ev.target)||toggle.contains(ev.target))return;
  if(active){ev.preventDefault();ev.stopImmediatePropagation();return;}
- const e=ev.target.closest(selector);if(!e)return;const k=key(e),p=item(k),c=rec()?.extra[k],t=rec()?.transition;
+ const e=ev.target.closest(selector);if(!e)return;const k=key(e),p=item(k),c=rec()?.extra[k],t=null;
  if((p?.removed||p?.deleted)&&replaySource!==e){ev.preventDefault();ev.stopImmediatePropagation();return;}
  const kind=p?.kind;if(!active&&kind==='switch'&&e.id!=='p-switch'&&replaySource!==e&&!e.dataset.aeSwipeActivated){ev.preventDefault();ev.stopImmediatePropagation();return;}if(kind==='hidden'&&(c||nativeKind(e)!=='hidden')&&!p.action){ev.preventDefault();ev.stopImmediatePropagation();if(!e.classList.contains('ae-discovered')){e.classList.add('ae-discovered','p-look','look-discovered');e.dataset.aeStableKey=k;e.dataset.look='note';e.classList.remove('p-hidden-detail');e.innerHTML='<span class="note-outer-ring" aria-hidden="true"></span>';bridge()?.discovery?.();}return;}if(replaySource!==e&&kind&&kind!=='original'&&kind!==nativeKind(e)&&!(kind==='arrow'?(p.route||c?.route):p.action)){ev.preventDefault();ev.stopImmediatePropagation();say('Выберите игровое действие');return;}const route=(!kind||kind==='original'?nativeKind(e)==='arrow':kind==='arrow')?(p?.route||c?.route):null;if(!route&&p?.action&&replaySource!==e&&kind!=='arrow'){const source=find(p.action);ev.preventDefault();ev.stopImmediatePropagation();if(source&&source!==e&&nativeKind(source)===kind){replaySource=source;try{if(source.id==='p-switch')window.algarBetaNativeSliderActivate?.();else source.click();}finally{replaySource=null;}}return;}
  if(route||c){ev.preventDefault();ev.stopImmediatePropagation();if(route){if(bridge()?.travel(route))fade(t);}else{const source=find(c.source);if(source&&source!==e){replaySource=source;try{source.click();}finally{replaySource=null;}}}return;}
@@ -241,20 +236,21 @@ panel.onclick=ev=>{
  if(a==='remove'&&selected){snapshot();const p=item(selected,true);p.removed=!p.removed;lastSignature='';refresh();persist();}
  if(a==='delete'&&selected){snapshot();const e=find(selected),p=item(selected,true);p.trashName=e?title(e):selected;p.deleted=true;selected='';lastSignature='';refresh();persist();renderFields();}
  if(a==='reset'&&selected){snapshot();const r=rec(true);const k=selected;if(r.extra[k]){delete r.extra[k];selected='';}delete r.elements[k];lastSignature='';refresh();persist();}
- if(a==='add'){const box=q('#ae-add-types');box.hidden=!box.hidden;box.replaceChildren();for(const [kind,label] of types){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{box.hidden=true;add(false,kind);};box.append(b);}}if(a==='duplicate')add(true);if(a==='preview')mode(false);
+ if(a==='add'){const box=q('#ae-add-types');box.hidden=!box.hidden;box.replaceChildren();for(const [kind,label] of types){const b=document.createElement('button');const preview=document.createElement('span');preview.className='ae-thumbnail';const template=bridge()?.visual(kind);if(template){preview.classList.add(...template.className.split(' '));preview.innerHTML=template.html;}if(kind==='hidden')preview.classList.add('ae-hidden-thumbnail');preview.dataset.swipeDirection='up';const name=document.createElement('span');name.textContent=label;b.className='ae-type-tile';b.append(preview,name);b.onclick=()=>{box.hidden=true;add(false,kind);};box.append(b);}}if(a==='duplicate')add(true);if(a==='preview')mode(false);
  if(a==='import'){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{try{const f=i.files[0];if(!f||f.size>2000000)throw Error('size');const v=JSON.parse(await f.text());if(v.format!==FORMAT||!v.changes||typeof v.changes!=='object'||Array.isArray(v.changes))throw Error('format');snapshot();data=sanitize(v.changes);lastSignature='';refresh();persist();renderFields();}catch{say('Не удалось прочитать файл редактора');}};i.click();}
- if(a==='export'){const blob=new Blob([JSON.stringify({format:FORMAT,version:'1.29',changes:data},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='algar-beta-scene-edits.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);}
+ if(a==='export'){const blob=new Blob([JSON.stringify({format:FORMAT,version:'1.30',changes:data},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='algar-beta-scene-edits.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);}
 };
 const sliderDirections=new Map();
 window.algarBetaSliderDirection=e=>{const p=item(key(e));if(!p?.swipeMode&&!p?.swipeDirection)return null;return sliderDirections.get(key(e))||p.swipeDirection||'up';};
-window.algarBetaSliderActivated=e=>{const p=item(key(e));if(p?.swipeMode==='invert'){const dir=window.algarBetaSliderDirection(e);sliderDirections.set(key(e),dir==='up'?'down':'up');}};
+window.algarBetaSliderSoundChoice=e=>item(key(e))?.sound||'light';
+window.algarBetaSliderActivated=e=>{const p=item(key(e));if(e.id!=='p-switch')bridge()?.sliderSound?.(p?.sound||'light');if(p?.swipeMode==='invert'){const dir=window.algarBetaSliderDirection(e);sliderDirections.set(key(e),dir==='up'?'down':'up');}};
 let customSwipe=null;
 root.addEventListener('pointerdown',ev=>{if(active)return;const e=ev.target.closest('button');if(!e||e.id==='p-switch'||item(key(e))?.kind!=='switch')return;customSwipe={e,id:ev.pointerId,x:ev.clientX,y:ev.clientY};try{e.setPointerCapture(ev.pointerId);}catch{}ev.preventDefault();},true);
 root.addEventListener('pointerup',ev=>{const p=customSwipe;if(!p||p.id!==ev.pointerId)return;customSwipe=null;const dx=ev.clientX-p.x,dy=ev.clientY-p.y,dir=window.algarBetaSliderDirection(p.e)||'up';if(Math.abs(dy)>=Math.min(34,Math.max(14,p.e.getBoundingClientRect().height*.3))&&Math.abs(dy)>=Math.abs(dx)*1.18&&(dir==='up'?dy<0:dy>0)){p.e.dataset.aeSwipeActivated='1';try{p.e.click();window.algarBetaSliderActivated(p.e);p.e.dataset.swipeDirection=window.algarBetaSliderDirection(p.e)||'up';}finally{delete p.e.dataset.aeSwipeActivated;}}ev.preventDefault();},true);
 root.addEventListener('pointercancel',()=>{customSwipe=null;},true);
 function schedule(){if(frame)return;frame=requestAnimationFrame(()=>{frame=0;const s=state();const mapButton=document.getElementById('committee-map-button');if(mapButton&&!mapButton.hidden){const m=mapButton.getBoundingClientRect(),r=root.getBoundingClientRect();toggle.style.top=(m.bottom-r.top+5)+'px';}else toggle.style.top='9%';toggle.hidden=!!s.busy||root.hidden||!document.getElementById('committee-map')?.hidden&&!!document.getElementById('committee-map');if(root.hidden||s.busy){if(active)mode(false);}refresh();});}
 new MutationObserver(records=>{if(records.some(r=>!panel.contains(r.target)&&r.target!==toggle&&r.target!==light&&!(r.target instanceof Element&&r.target.closest('.ae-icon-override'))))schedule();}).observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['src','hidden','data-side','data-area']});
-window.algarBetaEditorWalkSpeed=n=>{const candidates=[sceneKey(),n===2?'2:guard|guard':n===1?'1:department|hall':''];for(const k of candidates){const p=data[k]?.transition?.speed;if(k.split(':')[0].split('|')[0]===String(n)&&Number.isFinite(p))return clamp(p,25,300)/100;}return 1;};
+window.algarBetaEditorWalkSpeed=()=>1;
 document.addEventListener('algar-story-ready',schedule);window.addEventListener('resize',schedule);
 schedule();
 })();
