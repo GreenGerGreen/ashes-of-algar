@@ -19,7 +19,7 @@ function sanitize(raw){
   for(const [k,p] of Object.entries(v.elements||{}).slice(0,200)){
    if(!p||typeof p!=='object')continue;const q={};
    for(const [n,,min,max] of specs)if(typeof p[n]==='number'&&Number.isFinite(p[n]))q[n]=clamp(p[n],min,max);
-   if(p.removed===true)q.removed=true;
+   if(p.removed===true)q.removed=true;if(p.deleted===true)q.deleted=true;if(typeof p.trashName==='string')q.trashName=p.trashName.slice(0,200);
    if(typeof p.route==='string'&&p.route.length<100)q.route=p.route;
    if(['original','arrow','eye','hand','chat','diamond'].includes(p.icon))q.icon=p.icon;
    if(types.some(([k])=>k===p.kind))q.kind=p.kind;if(['once','invert'].includes(p.swipeMode))q.swipeMode=p.swipeMode;if(['up','down'].includes(p.swipeDirection))q.swipeDirection=p.swipeDirection;if(typeof p.caption==='boolean')q.caption=p.caption;if(typeof p.action==='string')q.action=p.action.slice(0,200);
@@ -54,9 +54,10 @@ style.textContent='#algar-editor-toggle{position:absolute;right:2%;top:2%;z-inde
 style.textContent += '#algar-editor-toggle{right:9.5%;top:9%;font-size:clamp(10px,1.08cqw,14px);padding:.4cqw .65cqw}#algar-editor-panel{width:min(310px,46%);padding:6px;font-size:clamp(10px,1.15cqw,12px);max-height:88%}#ae-handle{display:block;cursor:grab;touch-action:none;padding:5px;background:#473725;user-select:none}#algar-editor-panel label{margin:3px 0}#algar-editor-panel .ae-range{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 3.2em;align-items:center;gap:4px}#algar-editor-panel .ae-range input{margin:0;min-width:0}#algar-editor-panel .ae-range output{text-align:right;font-variant-numeric:tabular-nums}#algar-editor-panel button{padding:3px;margin:2px 1px}#algar-editor-panel p{margin:3px 0}.ae-detached-label{position:absolute!important;transform:translateX(-50%)!important;pointer-events:none!important;z-index:10;white-space:normal;text-align:center;max-width:19cqw;color:#f4d8a4;background:#211b16e8;padding:.25cqw .5cqw;border-radius:3px;font-size:1.08cqw;line-height:1.15}';
 style.textContent+='.ae-native-switch{width:5.1cqw;height:5.1cqw;display:grid;place-items:center}.ae-native-switch .switch-ring{position:absolute;inset:12%;border:1px solid #e8c08b;border-radius:50%;box-shadow:0 0 .65cqw #d9a76270;animation:switch-idle 2.2s ease-out infinite}.ae-native-switch .switch-icon{position:absolute;left:50%;top:50%;width:2.55cqw;height:2.55cqw;transform:translate(-50%,-50%) rotate(45deg);display:grid;place-items:center;border:1px solid #cfa774;background:linear-gradient(145deg,#4b3525ed,#181316f5);border-radius:3px}.ae-native-switch .switch-icon svg{width:75%;height:75%;transform:rotate(-45deg)}.ae-native-switch:active .switch-icon{animation:switch-press .32s ease-out both}#prologue.algar-editor-active .p-hidden-detail{outline:1px dashed #d7b17a;touch-action:none}';
 style.textContent+='#algar-editor-panel{overflow:hidden;display:flex;flex-direction:column}#ae-handle{flex:none}#ae-scroll{overflow:auto;min-height:0;overscroll-behavior:contain;touch-action:pan-y}';
+style.textContent+='#algar-editor-panel select,#algar-editor-panel input[type=text],#algar-editor-panel option{color:#000!important;background:#fff!important}#prologue [data-ae-deleted]{visibility:hidden!important;pointer-events:none!important}#prologue .ae-extra.p-hidden-detail.ae-discovered{opacity:1!important;visibility:visible!important}';
 document.head.append(style);
 const toggle=document.createElement('button');toggle.type='button';toggle.id='algar-editor-toggle';toggle.textContent='⚙ Редактор';root.append(toggle);
-const panel=document.createElement('section');panel.id='algar-editor-panel';panel.hidden=true;panel.innerHTML='<strong id="ae-handle">⠿ Редактор сцены</strong><div id="ae-scroll"><p id="ae-scene"></p><label>Элемент<select id="ae-elements"></select></label><div id="ae-fields"></div><div id="ae-actions"><button data-act="add">+ Стрелка</button><button data-act="duplicate">Дублировать</button><button data-act="remove">Удалить / вернуть</button><button data-act="reset">Сброс элемента</button></div><details><summary>Свет и переходы</summary><div id="ae-scene-fields"></div></details><button data-act="undo">Отмена</button><button data-act="redo">Повтор</button><button data-act="import">Импорт</button><button data-act="export">Экспорт JSON</button><button data-act="preview">Предпросмотр</button><p id="ae-status" role="status"></p></div>';
+const panel=document.createElement('section');panel.id='algar-editor-panel';panel.hidden=true;panel.innerHTML='<strong id="ae-handle">⠿ Редактор сцены</strong><div id="ae-scroll"><p id="ae-scene"></p><button data-act="add">Добавить тип взаимодействия</button><div id="ae-add-types" hidden></div><div id="ae-fields"></div><div id="ae-actions"><button data-act="duplicate">Дублировать</button><button data-act="remove">Скрыть / вернуть</button><button data-act="delete">Удалить</button><button data-act="reset">Сброс элемента</button></div><details id="ae-trash"><summary>Корзина удалённых элементов</summary><div id="ae-trash-list"></div></details><details><summary>Свет и переходы</summary><div id="ae-scene-fields"></div></details><button data-act="undo">Отмена</button><button data-act="redo">Повтор</button><button data-act="import">Импорт</button><button data-act="export">Экспорт JSON</button><button data-act="preview">Предпросмотр</button><p id="ae-status" role="status"></p></div>';
 root.append(panel);
 const handle=panel.querySelector('#ae-handle');let panelDrag=null;
 function positionPanel(x,y){const r=root.getBoundingClientRect(),p=panel.getBoundingClientRect();panel.style.right='auto';panel.style.left=clamp(x,0,Math.max(0,r.width-p.width))+'px';panel.style.top=clamp(y,0,Math.max(0,r.height-p.height))+'px';}
@@ -65,7 +66,7 @@ handle.addEventListener('pointermove',e=>{if(panelDrag?.id===e.pointerId)positio
 for(const event of ['pointerup','pointercancel','lostpointercapture'])handle.addEventListener(event,()=>{panelDrag=null;});
 window.addEventListener('resize',()=>{if(!panel.hidden&&panel.style.left)positionPanel(parseFloat(panel.style.left),parseFloat(panel.style.top));});
 const light=document.createElement('div');light.id='algar-editor-light';light.setAttribute('aria-hidden','true');document.getElementById('p-world').append(light);
-const q=s=>panel.querySelector(s),fields=q('#ae-fields'),choices=q('#ae-elements'),status=q('#ae-status'),sceneFields=q('#ae-scene-fields');
+const q=s=>panel.querySelector(s),fields=q('#ae-fields'),status=q('#ae-status'),sceneFields=q('#ae-scene-fields');
 const say=s=>status.textContent=s;
 function rec(create=false){const k=sceneKey();if(!own(data,k)&&create)data[k]={elements:dictionary(),extra:dictionary(),light:{},transition:{}};return data[k];}
 function item(k,create=false){const r=rec(create);if(!r)return undefined;if(!own(r.elements,k)&&create)r.elements[k]={};return r.elements[k];}
@@ -83,14 +84,14 @@ function key(e){
  if(e.matches('#beta-office-actors img,#committee-katrin-actors img'))return e.parentElement.id+':'+Array.from(e.parentElement.children).indexOf(e);
  return 'control:'+(e.getAttribute('aria-label')||e.dataset.look||Array.from(nav.children).indexOf(e));
 }
-const selector='#p-nav button,#p-door-next,#p-switch,#p-chair,#p-alan,#p-katrin-pose,#beta-office-actors img,#committee-katrin-actors img,#p-dialogue';
+const selector='button.ae-extra,#p-nav button,#p-door-next,#p-switch,#p-chair,#p-alan,#p-katrin-pose,#beta-office-actors img,#committee-katrin-actors img,#p-dialogue';
 const visible=e=>e.isConnected&&!e.closest('[hidden]')&&getComputedStyle(e).display!=='none';
 const elements=()=>Array.from(root.querySelectorAll(selector)).filter(visible);
-const find=k=>elements().find(e=>key(e)===k);
+const find=k=>elements().find(e=>key(e)===k&&!item(k)?.deleted);
 const title=e=>e.getAttribute('aria-label')||({'p-alan':'А́лан','p-dialogue':'Окно диалога','p-katrin-pose':'Катрин'}[e.id])||(e.parentElement.id==='beta-office-actors'?'Персонаж кабинета '+(Array.from(e.parentElement.children).indexOf(e)+1):e.parentElement.id==='committee-katrin-actors'?'Персонаж приёмной '+(Array.from(e.parentElement.children).indexOf(e)+1):key(e));
 const props=['transformOrigin','translate','rotate','scale','opacity','filter','width','height'];const labels=new WeakMap();const detached=new Map();const labelOf=e=>e.querySelector('.way-label,.chair-tag,.look-label');
 function removeLabel(e){const d=detached.get(e);if(d){d.node.remove();if(d.original)d.original.style.visibility=d.visibility;detached.delete(e);}}
-function placeLabel(e,p){if(!(e instanceof HTMLButtonElement)){return;}const original=labelOf(e);const show=p?.caption??!!(original&&!original.hidden);if(!show||p?.removed&&!active){removeLabel(e);if(original)original.style.visibility=p?.caption===false?'hidden':'';return;}let d=detached.get(e);if(!d){const node=document.createElement('span');node.className='ae-detached-label';node.setAttribute('aria-hidden','true');root.append(node);d={node,original,visibility:original?.style.visibility||''};detached.set(e,d);if(original)original.style.visibility='hidden';}const value=p?.label??original?.textContent??title(e);if(d.node.textContent!==value)d.node.textContent=value;d.node.hidden=!value;const mark=e.querySelector('.way-mark,.look-mark,.note-outer-ring,.switch-ring')||e;const b=mark.getBoundingClientRect(),r=root.getBoundingClientRect();d.node.style.left=(b.left+b.width/2-r.left)+'px';d.node.style.top=(b.bottom-r.top+4)+'px';d.node.style.opacity=String((p?.opacity??100)/100);}
+function placeLabel(e,p){if(!(e instanceof HTMLButtonElement)){return;}const original=labelOf(e);const show=p?.caption??!!(original&&!original.hidden);if(!show||p?.deleted||p?.removed&&!active){removeLabel(e);if(original)original.style.visibility=p?.caption===false?'hidden':'';return;}let d=detached.get(e);if(!d){const node=document.createElement('span');node.className='ae-detached-label';node.setAttribute('aria-hidden','true');root.append(node);d={node,original,visibility:original?.style.visibility||''};detached.set(e,d);if(original)original.style.visibility='hidden';}const value=p?.label??original?.textContent??title(e);if(d.node.textContent!==value)d.node.textContent=value;d.node.hidden=!value;const mark=e.querySelector('.way-mark,.look-mark,.note-outer-ring,.switch-ring')||e;const b=mark.getBoundingClientRect(),r=root.getBoundingClientRect();d.node.style.left=(b.left+b.width/2-r.left)+'px';d.node.style.top=(b.bottom-r.top+4)+'px';d.node.style.opacity=String((p?.opacity??100)/100);}
 const originalVisual=new WeakMap();
 function nativeKind(e){if(originalVisual.has(e))return originalVisual.get(e).kind;if(e.id==='p-switch')return 'switch';if(e.matches('.p-hidden-detail,[data-look=note]'))return 'hidden';if(e.matches('.p-way,#p-door-next'))return 'arrow';if(e.matches('[data-look=talk],[data-look=reception]'))return 'chat';if(e.matches('[data-look=beta-action],#p-chair'))return 'hand';return 'eye';}
 function restoreVisual(e){const v=originalVisual.get(e);if(!v)return;removeLabel(e);e.className=v.className;delete e.dataset.aeVisual;e.replaceChildren(...v.children);originalVisual.delete(e);}
@@ -98,7 +99,7 @@ function visual(e,kind){if(!kind||kind==='original'||kind===nativeKind(e)&&!orig
 function clear(e){
  removeLabel(e);restoreVisual(e);delete e.dataset.aeVisual;
  const b=base.get(e);if(b){for(const p of props)e.style[p]=b[p];base.delete(e);}
- const label=labelOf(e);if(label&&labels.has(e)){if(label.textContent!==labels.get(e))label.textContent=labels.get(e);labels.delete(e);}e.removeAttribute('data-ae-removed');e.classList.remove('ae-custom-icon');
+ const label=labelOf(e);if(label&&labels.has(e)){if(label.textContent!==labels.get(e))label.textContent=labels.get(e);labels.delete(e);}e.removeAttribute('data-ae-deleted');e.removeAttribute('data-ae-removed');e.classList.remove('ae-custom-icon');
  e.querySelector(':scope > .ae-icon-override')?.remove();
 }
 function apply(e,p){
@@ -110,23 +111,23 @@ function apply(e,p){
  e.style.opacity=p.opacity===undefined?b.opacity:String(p.opacity/100);
  e.style.filter=(p.brightness!==undefined?'brightness('+p.brightness+'%) ':'')+(p.glow?'drop-shadow(0 0 '+(p.glow/8)+'px #ffd88c)':'')||b.filter;
  e.style.width=p.width?p.width+'%':b.width;e.style.height=p.height?p.height+'%':b.height;
- e.toggleAttribute('data-ae-removed',!!p.removed);if(p.kind==='switch'&&e.id!=='p-switch')e.dataset.swipeDirection=window.algarBetaSliderDirection?.(e)||'up';
+ e.toggleAttribute('data-ae-deleted',!!p.deleted);e.toggleAttribute('data-ae-removed',!!p.removed);if(p.kind==='switch'&&e.id!=='p-switch')e.dataset.swipeDirection=window.algarBetaSliderDirection?.(e)||'up';
  const label=labelOf(e);if(label){if(!labels.has(e))labels.set(e,label.textContent);const target=p.route&&bridge()?.routes().find(x=>x.id===p.route);const value=p.label??(target?.label||labels.get(e));if(label.textContent!==value)label.textContent=value;}
 
 }
 function makeExtra(k,config){
  let e=extras.get(k);if(e&&e.isConnected)return e;
  const source=find(config.source);
- if(source&&source instanceof HTMLButtonElement&&nav.contains(source)){
+ if(source&&source instanceof HTMLButtonElement){
   e=source.cloneNode(true);
   for(const n of [e,...e.querySelectorAll('[id]')])if(n.id){const prev=n.id,next=k+'-'+prev;n.id=next;for(const p of e.querySelectorAll('[fill],[stroke],[href]'))for(const a of ['fill','stroke','href'])if(p.getAttribute(a)?.includes('#'+prev))p.setAttribute(a,p.getAttribute(a).replace('#'+prev,'#'+next));}
   e.removeAttribute('data-ae-removed');e.classList.remove('algar-editor-selected','ae-custom-icon');e.querySelector('.ae-icon-override')?.remove();
   const b=base.get(source);if(b)for(const p of props)e.style[p]=b[p];
- }else if(config.route){
+ }else{
   e=document.createElement('button');e.type='button';e.className='p-way';e.style.left='50%';e.style.top='70%';e.innerHTML='<span class="way-mark" aria-hidden="true" style="font-size:2em;color:#f4d8a4">↑</span><span class="way-label"></span>';
- }else return null;
- e.classList.add('ae-extra');e.dataset.aeExtra=k;const label=source?title(source):(bridge()?.routes().find(x=>x.id===config.route)?.label||'Новая стрелка');e.setAttribute('aria-label',label);if(!source&&e.querySelector('.way-label'))e.querySelector('.way-label').textContent=label;
- nav.append(e);extras.set(k,e);return e;
+ }
+ e.classList.add('ae-extra');e.dataset.aeExtra=k;const label=source?title(source):(bridge()?.routes().find(x=>x.id===config.route)?.label||types.find(([id])=>id===item(k)?.kind)?.[1]||'Взаимодействие');e.setAttribute('aria-label',label);if(!source&&e.querySelector('.way-label'))e.querySelector('.way-label').textContent=label;
+ (nav.hidden?root:nav).append(e);extras.set(k,e);return e;
 }
 function applyLight(r){
  const p=r?.light||{},a=(p.intensity||0)/100;
@@ -138,18 +139,17 @@ function refresh(rebuild=true){
  const k=sceneKey(),r=rec();
  if(k!==lastScene){for(const e of root.querySelectorAll(selector))clear(e);for(const e of extras.values())e.remove();extras.clear();selected='';drag=pinch=null;touches.clear();lastScene=k;lastSignature='';}
  for(const [id,e] of extras)if(!r?.extra[id]){e.remove();extras.delete(id);}
- if(!nav.hidden)for(const [id,c] of Object.entries(r?.extra||{}))makeExtra(id,c);
+ for(const [id,c] of Object.entries(r?.extra||{}))makeExtra(id,c);
  const list=elements();for(const e of detached.keys())if(!list.includes(e))removeLabel(e);
  for(const e of list){const p=item(key(e));apply(e,p);placeLabel(e,p);e.classList.toggle('algar-editor-selected',active&&key(e)===selected);}
  applyLight(r);
  const sig=list.map(e=>key(e)).join('|');
  if(active&&rebuild&&sig!==lastSignature){lastSignature=sig;renderList(list);renderFields();}
 }
+function renderTrash(){const box=q('#ae-trash-list');box.replaceChildren();for(const [k,p] of Object.entries(rec()?.elements||{})){if(!p.deleted)continue;const row=document.createElement('div'),b=document.createElement('button');row.textContent=p.trashName||k;b.textContent='Вернуть';b.onclick=()=>{snapshot();delete p.deleted;delete p.trashName;delete p.removed;selected=k;lastSignature='';refresh();persist();renderFields();};row.append(b);box.append(row);}if(!box.children.length)box.textContent='Корзина пуста';}
 function renderList(list=elements()){
  q('#ae-scene').textContent='Сцена: '+sceneKey();
- choices.replaceChildren(new Option('Выберите элемент',''));
- for(const e of list){const k=key(e);choices.add(new Option((item(k)?.removed?'[скрыт] ':'')+title(e),k));}
- if(!find(selected))selected='';choices.value=selected;
+ if(!find(selected))selected='';renderTrash();
 }
 function control(parent,label,value,min,max,step,callback){
  const l=document.createElement('label'),s=document.createElement('span'),i=document.createElement('input');const o=document.createElement('output');l.className='ae-range';s.textContent=label;o.textContent=value;i.type='range';i.min=min;i.max=max;i.step=step;i.value=value;
@@ -172,15 +172,15 @@ function renderFields(){
    if(kind==='switch'){selectControl(fields,'Режим слайдера',p.swipeMode||'invert',[['once','Одно направление'],['invert','Инвертировать после срабатывания']],v=>change('swipeMode',v));selectControl(fields,'Начальное направление',p.swipeDirection||'up',[['up','Вверх'],['down','Вниз']],v=>change('swipeDirection',v));}
    if(kind==='hidden'){const info=document.createElement('p');info.textContent='Невидимая область до обнаружения. После нажатия — оригинальное обнаружение предмета, если привязано игровое действие.';fields.append(info);}
    if(kind==='arrow'){const routes=bridge()?.routes()||[];selectControl(fields,'Куда ведёт',p.route||'',[['','Исходное действие'],...routes.map(x=>[x.id,x.label])],v=>change('route',v));}
-   else{const actions=elements().filter(x=>x instanceof HTMLButtonElement&&x!==e&&!x.dataset.aeExtra&&nativeKind(x)===kind);selectControl(fields,'Игровое действие',p.action||'',[['','Исходное действие'],...actions.map(x=>[key(x),title(x)])],v=>change('action',v));}
+   else{const actions=elements().filter(x=>x instanceof HTMLButtonElement&&x!==e&&!x.dataset.aeExtra&&!item(key(x))?.deleted&&nativeKind(x)===kind);selectControl(fields,'Игровое действие',p.action||'',[['',e.dataset.aeExtra?'Без события':'Исходное действие'],...actions.map(x=>[key(x),title(x)])],v=>change('action',v));}
   }
   for(const [k,label,min,max,def,step] of specs)if(k!=='mirror')control(fields,label,p[k]??def,min,max,step,v=>change(k,v));
   const mirror=document.createElement('button');mirror.type='button';mirror.textContent=p.mirror?'Отразить: вкл.':'Отразить: выкл.';mirror.setAttribute('aria-pressed',String(!!p.mirror));mirror.onclick=()=>{snapshot();change('mirror',p.mirror?0:1);persist();renderFields();};fields.append(mirror);
 
  }
- q('[data-act=duplicate]').disabled=!(e instanceof HTMLButtonElement&&nav.contains(e));
+ q('[data-act=duplicate]').disabled=!(e instanceof HTMLButtonElement);
  q('[data-act=remove]').disabled=!e;q('[data-act=reset]').disabled=!e;
- q('[data-act=add]').disabled=nav.hidden||!(bridge()?.routes()?.length);
+ q('[data-act=add]').disabled=false;q('[data-act=delete]').disabled=!e;renderTrash();
  const l=document.createElement('label'),color=document.createElement('input');color.type='color';color.value=r?.light?.color||'#ffc67a';l.append(document.createTextNode('Цвет дополнительного света '),color);sceneFields.append(l);color.onchange=()=>{snapshot();rec(true).light.color=color.value;refresh(false);persist();};
  control(sceneFields,'Интенсивность света, %',r?.light?.intensity||0,0,100,1,v=>{rec(true).light.intensity=v;refresh(false);});
  control(sceneFields,'Пульсация света, %',r?.light?.pulse||0,0,100,1,v=>{rec(true).light.pulse=v;refresh(false);});
@@ -189,16 +189,16 @@ function renderFields(){
  control(sceneFields,'Скорость ходьбы из / к сцене, %',r?.transition?.speed??100,25,300,5,v=>{rec(true).transition.speed=v;});
  buttons();
 }
-function select(k){selected=k;choices.value=k;refresh(false);renderFields();}
+function select(k){selected=k;refresh(false);renderFields();}
 function mode(on){
  active=on;root.classList.toggle('algar-editor-active',on);panel.hidden=!on;toggle.textContent=on?'Закрыть редактор':'⚙ Редактор';
  if(on){lastSignature='';refresh();if(panel.style.left)positionPanel(parseFloat(panel.style.left),parseFloat(panel.style.top));}else{selected='';drag=pinch=null;touches.clear();refresh(false);if(dirty)persist();}
 }
-toggle.onclick=()=>mode(!active);choices.onchange=()=>select(choices.value);
+toggle.onclick=()=>mode(!active);
 function canEdit(ev){return active&&!panel.contains(ev.target)&&!toggle.contains(ev.target);}
 root.addEventListener('pointerdown',ev=>{
  if(!canEdit(ev))return;const e=ev.target.closest(selector);
- if(!e&&!drag&&!pinch)return;ev.preventDefault();ev.stopImmediatePropagation();
+ if(!e&&!drag&&!pinch){select('');return;}ev.preventDefault();ev.stopImmediatePropagation();
  if(touches.size>=2)return;
  touches.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});try{root.setPointerCapture(ev.pointerId);}catch{}
  if(touches.size===2&&selected){const [a,b]=Array.from(touches.values());pinch={distance:Math.hypot(b.x-a.x,b.y-a.y)||1,angle:Math.atan2(b.y-a.y,b.x-a.x),scale:item(selected)?.scale??100,rotation:item(selected)?.rotation??0};drag=null;return;}
@@ -217,20 +217,20 @@ root.addEventListener('click',ev=>{
  if(panel.contains(ev.target)||toggle.contains(ev.target))return;
  if(active){ev.preventDefault();ev.stopImmediatePropagation();return;}
  const e=ev.target.closest(selector);if(!e)return;const k=key(e),p=item(k),c=rec()?.extra[k],t=rec()?.transition;
- if(p?.removed&&replaySource!==e){ev.preventDefault();ev.stopImmediatePropagation();return;}
- const kind=p?.kind;if(!active&&kind==='switch'&&e.id!=='p-switch'&&replaySource!==e&&!e.dataset.aeSwipeActivated){ev.preventDefault();ev.stopImmediatePropagation();return;}if(replaySource!==e&&kind&&kind!=='original'&&kind!==nativeKind(e)&&!(kind==='arrow'?(p.route||c?.route):p.action)){ev.preventDefault();ev.stopImmediatePropagation();say('Выберите игровое действие');return;}const route=(!kind||kind==='original'||kind==='arrow')?(p?.route||c?.route):null;if(p?.action&&replaySource!==e&&kind!=='arrow'){const source=find(p.action);ev.preventDefault();ev.stopImmediatePropagation();if(source&&source!==e&&nativeKind(source)===kind){replaySource=source;try{if(source.id==='p-switch')window.algarBetaNativeSliderActivate?.();else source.click();}finally{replaySource=null;}}return;}
+ if((p?.removed||p?.deleted)&&replaySource!==e){ev.preventDefault();ev.stopImmediatePropagation();return;}
+ const kind=p?.kind;if(!active&&kind==='switch'&&e.id!=='p-switch'&&replaySource!==e&&!e.dataset.aeSwipeActivated){ev.preventDefault();ev.stopImmediatePropagation();return;}if(kind==='hidden'&&(c||nativeKind(e)!=='hidden')&&!p.action){ev.preventDefault();ev.stopImmediatePropagation();if(!e.classList.contains('ae-discovered')){e.classList.add('ae-discovered','p-look','look-discovered');e.classList.remove('p-hidden-detail');e.innerHTML='<span class="note-outer-ring" aria-hidden="true"></span>';bridge()?.discovery?.();}return;}if(replaySource!==e&&kind&&kind!=='original'&&kind!==nativeKind(e)&&!(kind==='arrow'?(p.route||c?.route):p.action)){ev.preventDefault();ev.stopImmediatePropagation();say('Выберите игровое действие');return;}const route=(!kind||kind==='original'||kind==='arrow')?(p?.route||c?.route):null;if(p?.action&&replaySource!==e&&kind!=='arrow'){const source=find(p.action);ev.preventDefault();ev.stopImmediatePropagation();if(source&&source!==e&&nativeKind(source)===kind){replaySource=source;try{if(source.id==='p-switch')window.algarBetaNativeSliderActivate?.();else source.click();}finally{replaySource=null;}}return;}
  if(route||c){ev.preventDefault();ev.stopImmediatePropagation();if(route){if(bridge()?.travel(route))fade(t);}else{const source=find(c.source);if(source&&source!==e){replaySource=source;try{source.click();}finally{replaySource=null;}}}return;}
  if(e.classList.contains('p-way')&&t?.type==='fade')requestAnimationFrame(()=>fade(t));
 },true);
 root.addEventListener('keydown',ev=>{if(active&&!panel.contains(ev.target)&&!toggle.contains(ev.target)&&['Enter',' ','ArrowLeft','ArrowRight','Escape'].includes(ev.key)){ev.preventDefault();ev.stopImmediatePropagation();if(ev.key==='Escape')mode(false);}},true);
-function add(duplicate){
+function add(duplicate,kind='arrow'){
  const e=find(selected),r=rec(true),routes=bridge()?.routes()||[];
- if(duplicate&&!(e instanceof HTMLButtonElement&&nav.contains(e)))return;
- if(!duplicate&&(!routes.length||nav.hidden))return;
+ if(duplicate&&!(e instanceof HTMLButtonElement))return;
+ 
  snapshot();let k;do{k='extra-'+Date.now().toString(36)+'-'+(++seq).toString(36);}while(own(r.extra,k));
  const source=duplicate?(r.extra[selected]?.source||selected):'';
- r.extra[k]={source};if(!duplicate)r.extra[k].route=routes[0].id;else if(r.extra[selected]?.route)r.extra[k].route=r.extra[selected].route;
- r.elements[k]=duplicate?{...item(selected),removed:false,x:(item(selected)?.x||0)+4,y:(item(selected)?.y||0)+4}:{x:0,y:0,kind:'arrow'};
+ r.extra[k]={source};if(duplicate&&r.extra[selected]?.route)r.extra[k].route=r.extra[selected].route;
+ r.elements[k]=duplicate?{kind:nativeKind(e),...item(selected),removed:false,deleted:false,x:(item(selected)?.x||0)+4,y:(item(selected)?.y||0)+4}:{x:0,y:0,kind,caption:false};
  selected=k;lastSignature='';refresh();select(k);persist();
 }
 panel.onclick=ev=>{
@@ -238,10 +238,11 @@ panel.onclick=ev=>{
  if(a==='undo'&&undo.length){redo.push(JSON.stringify(data));data=sanitize(JSON.parse(undo.pop()));lastSignature='';refresh();persist();renderFields();}
  if(a==='redo'&&redo.length){undo.push(JSON.stringify(data));data=sanitize(JSON.parse(redo.pop()));lastSignature='';refresh();persist();renderFields();}
  if(a==='remove'&&selected){snapshot();const p=item(selected,true);p.removed=!p.removed;lastSignature='';refresh();persist();}
+ if(a==='delete'&&selected){snapshot();const e=find(selected),p=item(selected,true);p.trashName=e?title(e):selected;p.deleted=true;selected='';lastSignature='';refresh();persist();renderFields();}
  if(a==='reset'&&selected){snapshot();const r=rec(true);const k=selected;if(r.extra[k]){delete r.extra[k];selected='';}delete r.elements[k];lastSignature='';refresh();persist();}
- if(a==='add')add(false);if(a==='duplicate')add(true);if(a==='preview')mode(false);
+ if(a==='add'){const box=q('#ae-add-types');box.hidden=!box.hidden;box.replaceChildren();for(const [kind,label] of types){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{box.hidden=true;add(false,kind);};box.append(b);}}if(a==='duplicate')add(true);if(a==='preview')mode(false);
  if(a==='import'){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{try{const f=i.files[0];if(!f||f.size>2000000)throw Error('size');const v=JSON.parse(await f.text());if(v.format!==FORMAT||!v.changes||typeof v.changes!=='object'||Array.isArray(v.changes))throw Error('format');snapshot();data=sanitize(v.changes);lastSignature='';refresh();persist();renderFields();}catch{say('Не удалось прочитать файл редактора');}};i.click();}
- if(a==='export'){const blob=new Blob([JSON.stringify({format:FORMAT,version:'1.26',changes:data},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='algar-beta-scene-edits.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);}
+ if(a==='export'){const blob=new Blob([JSON.stringify({format:FORMAT,version:'1.27',changes:data},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='algar-beta-scene-edits.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);}
 };
 const sliderDirections=new Map();
 window.algarBetaSliderDirection=e=>{const p=item(key(e));if(!p?.swipeMode&&!p?.swipeDirection)return null;return sliderDirections.get(key(e))||p.swipeDirection||'up';};
