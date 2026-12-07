@@ -168,7 +168,7 @@ function renderFields(){
   if(e instanceof HTMLButtonElement){
    const l=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=p.caption??!!(labelOf(e)&&!labelOf(e).hidden);check.style.width='auto';l.append(check,document.createTextNode(' Добавить подпись'));check.onchange=()=>{snapshot();change('caption',check.checked);persist();renderFields();};fields.append(l);
    if(check.checked){const l=document.createElement('label'),i=document.createElement('input');i.type='text';i.maxLength=100;i.value=p.label??labelOf(e)?.textContent??title(e);l.append(document.createTextNode('Подпись'),i);i.onchange=()=>{snapshot();change('label',i.value);persist();};fields.append(l);}
-   selectControl(fields,'Тип взаимодействия',p.kind||'original',types,v=>{change('kind',v);renderFields();});
+   selectControl(fields,'Тип взаимодействия',p.kind||'original',types,v=>{const p=item(selected,true);delete p.action;delete p.route;delete p.icon;change('kind',v);renderFields();});
    const kind=p.kind==='original'||!p.kind?nativeKind(e):p.kind;
    if(kind==='arrow'){const routes=bridge()?.routes()||[];selectControl(fields,'Куда ведёт',p.route||'',[['','Исходное действие'],...routes.map(x=>[x.id,x.label])],v=>change('route',v));}
    else{const actions=elements().filter(x=>x instanceof HTMLButtonElement&&x!==e&&!x.dataset.aeExtra&&nativeKind(x)===kind);selectControl(fields,'Игровое действие',p.action||'',[['','Исходное действие'],...actions.map(x=>[key(x),title(x)])],v=>change('action',v));}
@@ -214,7 +214,7 @@ root.addEventListener('click',ev=>{
  if(active){ev.preventDefault();ev.stopImmediatePropagation();return;}
  const e=ev.target.closest(selector);if(!e)return;const k=key(e),p=item(k),c=rec()?.extra[k],t=rec()?.transition;
  if(p?.removed&&replaySource!==e){ev.preventDefault();ev.stopImmediatePropagation();return;}
- const kind=p?.kind;if(kind&&kind!=='original'&&kind!==nativeKind(e)&&!p.action&&!p.route&&!c?.route){ev.preventDefault();ev.stopImmediatePropagation();say('Выберите игровое действие');return;}const route=(!kind||kind==='original'||kind==='arrow')?(p?.route||c?.route):null;if(p?.action&&replaySource!==e&&kind!=='arrow'){const source=find(p.action);ev.preventDefault();ev.stopImmediatePropagation();if(source&&source!==e&&nativeKind(source)===kind){replaySource=source;try{source.click();}finally{replaySource=null;}}return;}
+ const kind=p?.kind;if(replaySource!==e&&kind&&kind!=='original'&&kind!==nativeKind(e)&&!(kind==='arrow'?(p.route||c?.route):p.action)){ev.preventDefault();ev.stopImmediatePropagation();say('Выберите игровое действие');return;}const route=(!kind||kind==='original'||kind==='arrow')?(p?.route||c?.route):null;if(p?.action&&replaySource!==e&&kind!=='arrow'){const source=find(p.action);ev.preventDefault();ev.stopImmediatePropagation();if(source&&source!==e&&nativeKind(source)===kind){replaySource=source;try{source.click();}finally{replaySource=null;}}return;}
  if(route||c){ev.preventDefault();ev.stopImmediatePropagation();if(route){if(bridge()?.travel(route))fade(t);}else{const source=find(c.source);if(source&&source!==e){replaySource=source;try{source.click();}finally{replaySource=null;}}}return;}
  if(e.classList.contains('p-way')&&t?.type==='fade')requestAnimationFrame(()=>fade(t));
 },true);
