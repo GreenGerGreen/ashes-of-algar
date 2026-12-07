@@ -49,10 +49,17 @@ let active=false,selected='',undo=[],redo=[],lastScene='',lastSignature='',drag=
 const touches=new Map(),base=new WeakMap(),extras=new Map();
 const style=document.createElement('style');
 style.textContent='#algar-editor-toggle{position:absolute;right:2%;top:2%;z-index:10001;padding:.55em .8em;color:#f4d8a4;background:#211b16e8;border:1px solid #ad8c57;border-radius:6px;font:600 14px system-ui;touch-action:manipulation}#algar-editor-panel{position:absolute;right:2%;top:11%;width:min(330px,43%);max-height:84%;overflow:auto;z-index:10002;background:#211b16f5;color:#f4d8a4;padding:10px;border:1px solid #ad8c57;border-radius:8px;font:13px system-ui;touch-action:pan-y;overscroll-behavior:contain;box-sizing:border-box}#algar-editor-panel[hidden],#algar-editor-toggle[hidden]{display:none!important}#algar-editor-panel label{display:block;margin:7px 0}#algar-editor-panel input:not([type=color]),#algar-editor-panel select{width:100%;box-sizing:border-box}#algar-editor-panel button{margin:3px 2px;padding:6px;background:#473725;color:#ffe7b8;border:1px solid #9a7950;border-radius:4px;font:inherit}#algar-editor-panel button:disabled{opacity:.4}#algar-editor-panel p{margin:6px 0}#algar-editor-panel summary{cursor:pointer;margin:8px 0}#prologue.algar-editor-active #p-nav button,#prologue.algar-editor-active #p-door-next,#prologue.algar-editor-active #p-switch,#prologue.algar-editor-active #p-chair,#prologue.algar-editor-active #p-dialogue,#prologue.algar-editor-active #p-alan,#prologue.algar-editor-active #beta-office-actors img,#prologue.algar-editor-active #committee-katrin-actors img,#prologue.algar-editor-active #p-katrin-pose{touch-action:none;pointer-events:auto}#prologue.algar-editor-active [data-ae-removed]{visibility:visible!important;opacity:.35!important}#prologue:not(.algar-editor-active) [data-ae-removed]{visibility:hidden!important;pointer-events:none!important}.algar-editor-selected{outline:2px dashed #ffdc8f!important;outline-offset:2px!important}#algar-editor-light{position:absolute;inset:0;pointer-events:none;z-index:1;mix-blend-mode:screen;opacity:0}#algar-editor-light.ae-pulse{animation:ae-light-pulse 2s ease-in-out infinite alternate}@keyframes ae-light-pulse{from{opacity:var(--ae-low)}to{opacity:var(--ae-high)}}.ae-icon-override{position:absolute;inset:0;display:grid;place-items:center;color:#ffe7b8;font:700 2em system-ui;pointer-events:none;text-shadow:0 0 8px #dba34a}.ae-custom-icon .way-mark,.ae-custom-icon .look-mark,.ae-custom-icon .note-outer-ring{visibility:hidden}.ae-extra{z-index:9}';
+style.textContent += '#algar-editor-toggle{right:9.5%;top:9%;font-size:clamp(10px,1.08cqw,14px);padding:.4cqw .65cqw}#algar-editor-panel{width:min(310px,46%);padding:6px;font-size:clamp(10px,1.15cqw,12px);max-height:88%}#ae-handle{display:block;cursor:grab;touch-action:none;padding:5px;background:#473725;user-select:none}#algar-editor-panel label{margin:3px 0}#algar-editor-panel .ae-range{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 3.2em;align-items:center;gap:4px}#algar-editor-panel .ae-range input{margin:0;min-width:0}#algar-editor-panel .ae-range output{text-align:right;font-variant-numeric:tabular-nums}#algar-editor-panel button{padding:3px;margin:2px 1px}#algar-editor-panel p{margin:3px 0}.ae-detached-label{position:absolute!important;transform:translateX(-50%)!important;pointer-events:none!important;z-index:10;white-space:normal;text-align:center;max-width:19cqw;color:#f4d8a4;background:#211b16e8;padding:.25cqw .5cqw;border-radius:3px;font-size:1.08cqw;line-height:1.15}';
 document.head.append(style);
 const toggle=document.createElement('button');toggle.type='button';toggle.id='algar-editor-toggle';toggle.textContent='⚙ Редактор';root.append(toggle);
-const panel=document.createElement('section');panel.id='algar-editor-panel';panel.hidden=true;panel.innerHTML='<strong>Редактор сцены · BETA</strong><p id="ae-scene"></p><label>Элемент<select id="ae-elements"></select></label><div id="ae-fields"></div><div id="ae-actions"><button data-act="add">+ Стрелка</button><button data-act="duplicate">Дублировать</button><button data-act="remove">Удалить / вернуть</button><button data-act="reset">Сброс элемента</button></div><details><summary>Свет и переходы</summary><div id="ae-scene-fields"></div></details><button data-act="undo">Отмена</button><button data-act="redo">Повтор</button><button data-act="import">Импорт</button><button data-act="export">Экспорт JSON</button><button data-act="preview">Предпросмотр</button><p id="ae-status" role="status"></p>';
+const panel=document.createElement('section');panel.id='algar-editor-panel';panel.hidden=true;panel.innerHTML='<strong id="ae-handle">⠿ Редактор сцены</strong><p id="ae-scene"></p><label>Элемент<select id="ae-elements"></select></label><div id="ae-fields"></div><div id="ae-actions"><button data-act="add">+ Стрелка</button><button data-act="duplicate">Дублировать</button><button data-act="remove">Удалить / вернуть</button><button data-act="reset">Сброс элемента</button></div><details><summary>Свет и переходы</summary><div id="ae-scene-fields"></div></details><button data-act="undo">Отмена</button><button data-act="redo">Повтор</button><button data-act="import">Импорт</button><button data-act="export">Экспорт JSON</button><button data-act="preview">Предпросмотр</button><p id="ae-status" role="status"></p>';
 root.append(panel);
+const handle=panel.querySelector('#ae-handle');let panelDrag=null;
+function positionPanel(x,y){const r=root.getBoundingClientRect(),p=panel.getBoundingClientRect();panel.style.right='auto';panel.style.left=clamp(x,0,Math.max(0,r.width-p.width))+'px';panel.style.top=clamp(y,0,Math.max(0,r.height-p.height))+'px';}
+handle.addEventListener('pointerdown',e=>{if(e.button>0)return;const p=panel.getBoundingClientRect(),r=root.getBoundingClientRect();panelDrag={id:e.pointerId,x:e.clientX,y:e.clientY,left:p.left-r.left,top:p.top-r.top};handle.setPointerCapture(e.pointerId);e.preventDefault();});
+handle.addEventListener('pointermove',e=>{if(panelDrag?.id===e.pointerId)positionPanel(panelDrag.left+e.clientX-panelDrag.x,panelDrag.top+e.clientY-panelDrag.y);});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])handle.addEventListener(event,()=>{panelDrag=null;});
+window.addEventListener('resize',()=>{if(!panel.hidden&&panel.style.left)positionPanel(parseFloat(panel.style.left),parseFloat(panel.style.top));});
 const light=document.createElement('div');light.id='algar-editor-light';light.setAttribute('aria-hidden','true');document.getElementById('p-world').append(light);
 const q=s=>panel.querySelector(s),fields=q('#ae-fields'),choices=q('#ae-elements'),status=q('#ae-status'),sceneFields=q('#ae-scene-fields');
 const say=s=>status.textContent=s;
@@ -77,10 +84,13 @@ const visible=e=>e.isConnected&&!e.closest('[hidden]')&&getComputedStyle(e).disp
 const elements=()=>Array.from(root.querySelectorAll(selector)).filter(visible);
 const find=k=>elements().find(e=>key(e)===k);
 const title=e=>e.getAttribute('aria-label')||({'p-alan':'А́лан','p-dialogue':'Окно диалога','p-katrin-pose':'Катрин'}[e.id])||(e.parentElement.id==='beta-office-actors'?'Персонаж кабинета '+(Array.from(e.parentElement.children).indexOf(e)+1):e.parentElement.id==='committee-katrin-actors'?'Персонаж приёмной '+(Array.from(e.parentElement.children).indexOf(e)+1):key(e));
-const props=['translate','rotate','scale','opacity','filter','width','height'];const labels=new WeakMap();
+const props=['translate','rotate','scale','opacity','filter','width','height'];const labels=new WeakMap();const detached=new Map();const labelOf=e=>e.querySelector('.way-label,.chair-tag');
+function removeLabel(e){const d=detached.get(e);if(d){d.node.remove();d.original.style.visibility=d.visibility;detached.delete(e);}}
+function placeLabel(e,p){const original=labelOf(e);if(!original||original.hidden||!p||p.removed&&!active){removeLabel(e);return;}let d=detached.get(e);if(!d){const node=document.createElement('span');node.className='ae-detached-label';node.setAttribute('aria-hidden','true');root.append(node);d={node,original,visibility:original.style.visibility};detached.set(e,d);original.style.visibility='hidden';}const value=p.label??original.textContent;if(d.node.textContent!==value)d.node.textContent=value;const mark=e.querySelector('.ae-icon-override,.way-mark,.look-mark')||e;const b=mark.getBoundingClientRect(),r=root.getBoundingClientRect();d.node.style.left=(b.left+b.width/2-r.left)+'px';d.node.style.top=(b.bottom-r.top+4)+'px';d.node.style.opacity=String((p.opacity??100)/100);}
 function clear(e){
+ removeLabel(e);
  const b=base.get(e);if(b){for(const p of props)e.style[p]=b[p];base.delete(e);}
- const label=e.querySelector('.way-label');if(label&&labels.has(e)){label.textContent=labels.get(e);labels.delete(e);}e.removeAttribute('data-ae-removed');e.classList.remove('ae-custom-icon');
+ const label=labelOf(e);if(label&&labels.has(e)){label.textContent=labels.get(e);labels.delete(e);}e.removeAttribute('data-ae-removed');e.classList.remove('ae-custom-icon');
  e.querySelector(':scope > .ae-icon-override')?.remove();
 }
 function apply(e,p){
@@ -93,7 +103,7 @@ function apply(e,p){
  e.style.filter=(p.brightness!==undefined?'brightness('+p.brightness+'%) ':'')+(p.glow?'drop-shadow(0 0 '+(p.glow/8)+'px #ffd88c)':'')||b.filter;
  e.style.width=p.width?p.width+'%':b.width;e.style.height=p.height?p.height+'%':b.height;
  e.toggleAttribute('data-ae-removed',!!p.removed);
- const label=e.querySelector('.way-label');if(label){if(!labels.has(e))labels.set(e,label.textContent);const target=p.route&&bridge()?.routes().find(x=>x.id===p.route);const value=target?.label||labels.get(e);if(label.textContent!==value)label.textContent=value;}
+ const label=labelOf(e);if(label){if(!labels.has(e))labels.set(e,label.textContent);const target=p.route&&bridge()?.routes().find(x=>x.id===p.route);const value=p.label??(target?.label||labels.get(e));if(label.textContent!==value)label.textContent=value;}
  if(e instanceof HTMLButtonElement){
   const glyph={arrow:'↑',eye:'◉',hand:'✋',chat:'◌',diamond:'◆'}[p.icon];
   let icon=e.querySelector(':scope > .ae-icon-override');
@@ -126,8 +136,8 @@ function refresh(rebuild=true){
  if(k!==lastScene){for(const e of root.querySelectorAll(selector))clear(e);for(const e of extras.values())e.remove();extras.clear();selected='';drag=pinch=null;touches.clear();lastScene=k;lastSignature='';}
  for(const [id,e] of extras)if(!r?.extra[id]){e.remove();extras.delete(id);}
  if(!nav.hidden)for(const [id,c] of Object.entries(r?.extra||{}))makeExtra(id,c);
- const list=elements();
- for(const e of list){const p=item(key(e));apply(e,p);e.classList.toggle('algar-editor-selected',active&&key(e)===selected);}
+ const list=elements();for(const e of detached.keys())if(!list.includes(e))removeLabel(e);
+ for(const e of list){const p=item(key(e));apply(e,p);placeLabel(e,p);e.classList.toggle('algar-editor-selected',active&&key(e)===selected);}
  applyLight(r);
  const sig=list.map(e=>key(e)).join('|');
  if(active&&rebuild&&sig!==lastSignature){lastSignature=sig;renderList(list);renderFields();}
@@ -139,9 +149,9 @@ function renderList(list=elements()){
  if(!find(selected))selected='';choices.value=selected;
 }
 function control(parent,label,value,min,max,step,callback){
- const l=document.createElement('label'),s=document.createElement('span'),i=document.createElement('input');s.textContent=label+': '+value;i.type='range';i.min=min;i.max=max;i.step=step;i.value=value;
+ const l=document.createElement('label'),s=document.createElement('span'),i=document.createElement('input');const o=document.createElement('output');l.className='ae-range';s.textContent=label;o.textContent=value;i.type='range';i.min=min;i.max=max;i.step=step;i.value=value;
  i.addEventListener('pointerdown',snapshot);i.addEventListener('keydown',e=>{if(!e.repeat)snapshot();});
- i.addEventListener('input',()=>{s.textContent=label+': '+i.value;callback(+i.value);});i.addEventListener('change',persist);l.append(s,i);parent.append(l);
+ i.addEventListener('input',()=>{o.textContent=i.value;callback(+i.value);});i.addEventListener('change',persist);l.append(s,i,o);parent.append(l);
 }
 function selectControl(parent,label,value,options,callback){
  const l=document.createElement('label'),i=document.createElement('select');l.append(document.createTextNode(label));
@@ -152,6 +162,7 @@ function renderFields(){
  fields.replaceChildren();sceneFields.replaceChildren();const e=find(selected),p=item(selected)||{},r=rec();
  if(e){
   for(const [k,label,min,max,def,step] of specs)control(fields,label,p[k]??def,min,max,step,v=>change(k,v));
+  if(e instanceof HTMLButtonElement&&labelOf(e)){const l=document.createElement('label'),i=document.createElement('input');i.type='text';i.maxLength=100;i.value=p.label??labelOf(e).textContent;l.append(document.createTextNode('Подпись'),i);i.onchange=()=>{snapshot();change('label',i.value);persist();};fields.append(l);}
   if(e instanceof HTMLButtonElement&&nav.contains(e)){
    selectControl(fields,'Внешний вид',p.icon||'original',[['original','Исходный'],['arrow','Стрелка'],['eye','Осмотр'],['hand','Действие'],['chat','Разговор'],['diamond','Метка']],v=>change('icon',v));
    if(e.classList.contains('p-way')||e.dataset.aeExtra){
@@ -223,7 +234,7 @@ panel.onclick=ev=>{
  if(a==='reset'&&selected){snapshot();const r=rec(true);const k=selected;if(r.extra[k]){delete r.extra[k];selected='';}delete r.elements[k];lastSignature='';refresh();persist();}
  if(a==='add')add(false);if(a==='duplicate')add(true);if(a==='preview')mode(false);
  if(a==='import'){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{try{const f=i.files[0];if(!f||f.size>2000000)throw Error('size');const v=JSON.parse(await f.text());if(v.format!==FORMAT||!v.changes||typeof v.changes!=='object'||Array.isArray(v.changes))throw Error('format');snapshot();data=sanitize(v.changes);lastSignature='';refresh();persist();renderFields();}catch{say('Не удалось прочитать файл редактора');}};i.click();}
- if(a==='export'){const blob=new Blob([JSON.stringify({format:FORMAT,version:'1.23',changes:data},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='algar-beta-scene-edits.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);}
+ if(a==='export'){const blob=new Blob([JSON.stringify({format:FORMAT,version:'1.24',changes:data},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='algar-beta-scene-edits.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);}
 };
 function schedule(){if(frame)return;frame=requestAnimationFrame(()=>{frame=0;const s=state();toggle.hidden=!!s.busy||root.hidden||!document.getElementById('committee-map')?.hidden&&!!document.getElementById('committee-map');if(root.hidden||s.busy){if(active)mode(false);}refresh();});}
 new MutationObserver(records=>{if(records.some(r=>!panel.contains(r.target)&&r.target!==toggle&&r.target!==light&&!(r.target instanceof Element&&r.target.closest('.ae-icon-override'))))schedule();}).observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['src','hidden','data-side','data-area']});
