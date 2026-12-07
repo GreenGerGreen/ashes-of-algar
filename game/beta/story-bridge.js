@@ -29,8 +29,60 @@ openNote=function(...args){
   if(lang==='ru'){if(letterReady119)showLetter();else window.algarNoteReady.then(showLetter);}
   return result;
 };
+/* BETA-02: directive access and Kelt conversation, within the existing prologue closure. */
+let betaDirectorAccess=false,betaDirectorOpened=false,betaKeltFinished=false,betaKeltPage=0;
+const betaL=(ru,en,es)=>({ru,en,es})[lang]||ru;
+const betaRoot=$('p-world');
+const betaActors=document.createElement('div');betaActors.id='beta-office-actors';betaActors.hidden=true;
+betaActors.innerHTML='<img id="beta-irel-actor" alt="" aria-hidden="true"><img id="beta-kelt-actor" alt="" aria-hidden="true"><div id="beta-office-desk"></div>';betaRoot.append(betaActors);
+const betaIrel=$('beta-irel-actor'),betaKelt=$('beta-kelt-actor');
+const betaProp=document.createElement('div');betaProp.id='beta-access-prop';betaProp.hidden=true;betaProp.setAttribute('aria-hidden','true');
+betaProp.innerHTML='<svg viewBox="0 0 64 122"><defs><linearGradient id="betaLinkorCore" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c6ffba"/><stop offset=".48" stop-color="#69d9b8"/><stop offset="1" stop-color="#207eaf"/></linearGradient><linearGradient id="betaLinkorRim" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#f3d9a1"/><stop offset=".5" stop-color="#8d592e"/><stop offset="1" stop-color="#d6aa6a"/></linearGradient></defs><path d="M32 4 55 27 52 96 32 118 10 96 9 27Z" fill="#241c15" stroke="url(#betaLinkorRim)" stroke-width="3"/><path d="M32 13 47 31 44 91 32 108 18 91 17 31Z" fill="url(#betaLinkorCore)" stroke="#d5e9bb"/><path d="M32 13 32 108M17 31 32 43 47 31M18 91 32 78 44 91" fill="none" stroke="#d6ffda" stroke-opacity=".6"/><path d="M10 28 17 34M47 34 55 28M10 93 18 86M44 86 52 93" stroke="#e7c68c" stroke-width="3"/></svg>';betaRoot.append(betaProp);
+const betaDoorLayer=document.createElement('div');betaDoorLayer.id='beta-access-door';betaDoorLayer.hidden=true;betaDoorLayer.setAttribute('aria-hidden','true');betaDoorLayer.innerHTML='<div id="beta-door-portal"><div id="beta-door-leaf"></div></div><div id="beta-door-halo"></div><div id="beta-door-crystal"></div>';betaRoot.append(betaDoorLayer);
+for(const arr of Object.values(sceneLanguages))arr.push('assets/locations/beta-directorate.webp','assets/locations/beta-kelt-door.webp','assets/locations/beta-kelt-office.webp');
+const betaPreload=[];
+for(const path of ['skeptic','glasses','smirk','annoyed','tired','pleased','plea'].map(x=>'assets/characters/irel/'+x+'.webp').concat(['welcome','serious','thoughtful'].map(x=>'assets/characters/kelt/'+x+'.webp'))){const img=new Image();img.src=path;betaPreload.push(img);}
+// Do not change the existing conversation opener, except its formerly premature exit.
+katrinDialogue.splice(katrinDialogue.length-1,1,...ALGAR_KATRIN_CONTINUATION);
+const betaKatrinInitial=7;
+for(const l of Object.keys(navWords))Object.assign(navWords[l],{betaCorridor:({ru:'В коридор дирекции',en:'To the directorate corridor',es:'Al corredor de dirección'})[l],betaKeltDoor:({ru:'К кабинету Вэрана Кельта',en:'To Veran Kelt’s office',es:'Al despacho de Veran Kelt'})[l],betaBack:({ru:'Вернуться',en:'Return',es:'Volver'})[l],betaLeave:({ru:'Покинуть кабинет',en:'Leave the office',es:'Salir del despacho'})[l]});
+function betaLine(who,ru,en,es,thought=false){nav.hidden=true;dialog.hidden=false;dialog.dataset.speaker=who;dialog.dataset.side=who==='irel'?(scene===17?'left':'right'):'right';name.textContent=who==='kelt'?betaL('Вэран Кельт','Veran Kelt','Veran Kelt'):who==='katrin'?katrinNames[lang]:labels[lang].irel;line.textContent=betaL(ru,en,es);next.hidden=false;dialog.classList.toggle('thought-mode',thought);dialog.classList.remove('p-final','p-reveal');void dialog.offsetWidth;if(motion)dialog.classList.add('p-reveal');}
+function betaHand(label,x,y,action){const b=document.createElement('button');b.type='button';b.className='p-look';b.dataset.look='beta-action';b.style.left=x+'%';b.style.top=y+'%';b.setAttribute('aria-label',label);b.title=label;b.innerHTML='<span class="look-mark" aria-hidden="true"><span class="look-diamond">'+pointSvg('hand')+'</span></span>';b.addEventListener('click',action);nav.append(b);return b;}
+const betaSetSceneBase=setScene;setScene=function(n){betaSetSceneBase(n);betaActors.hidden=n!==17;betaProp.hidden=true;betaDoorLayer.hidden=true;if(n>=15)scoreSet('hall');};
+const betaRenderKatrinBase=renderKatrinLine;
+renderKatrinLine=function(){const row=katrinDialogue[katrinPage];if(!row)return;const [who,ps,ru,en,es,effect]=row;
+ if(who==='kelt'){setKatrinPose(2);$('p-katrin-pose').classList.add('quiet');betaLine('kelt',ru,en,es);busy=false;}else betaRenderKatrinBase();
+ betaProp.hidden=!effect;betaProp.dataset.action=effect||'';
+ if(effect==='handover')betaProp.setAttribute('aria-label',betaL('Рабочий Линкор','Office Linkor','Linkor de trabajo'));
+};
+const betaOriginalOpenKatrin=openKatrin;
+openKatrin=function(){if(betaDirectorAccess){if(mode!=='admin'||busy)return;stopEffects();cleanNav();mode='admin-line';setScene(13);betaLine('irel','Допуск уже получен. Не стоит задерживаться.','I already have access. No need to linger.','Ya tengo acceso. No hace falta entretenerme.',true);return;}betaOriginalOpenKatrin();};
+const betaOriginalPlaceholder=adminPlaceholder;
+adminPlaceholder=function(key){if(key!=='deputy')return betaOriginalPlaceholder(key);if(!prologueActive||mode!=='admin'||busy)return;if(!betaDirectorAccess){mode='admin-line';betaLine('irel','Без разрешения руководства я туда не попаду. Нужно поговорить с Катрин.','I won’t get in without management’s permission. I need to talk to Katrin.','Sin permiso de la dirección no podré entrar. Tengo que hablar con Katrin.',true);return;}if(betaDirectorOpened){betaCorridor();return;}betaAccessDoor();};
+function betaAccessDoor(){stopEffects();cleanNav();mode='beta-access';setScene(13);betaDoorLayer.hidden=false;betaDoorLayer.dataset.lit='false';betaDoorLayer.dataset.open='false';$('beta-door-leaf').style.backgroundImage='url("'+sceneLanguages[lang][13]+'")';nav.hidden=false;
+ betaHand(betaL('Приложить рабочий Линкор','Touch the lock with the office Linkor','Acercar el Linkor de trabajo'),78.6,42,betaUnlock);
+ marker('betaBack',61,88,225,showAdmin);}
+async function betaUnlock(){if(mode!=='beta-access'||busy||!betaDirectorAccess)return;busy=true;const t=token;nav.hidden=true;betaDoorLayer.dataset.lit='true';betaProp.hidden=false;betaProp.dataset.action='door';playDiscovery();
+ if(!await later(motion?360:0,t))return;betaDoorLayer.dataset.open='true';if(!await later(motion?740:0,t))return;betaDirectorOpened=true;busy=false;betaDoorOpened();}
+function betaDoorOpened(){mode='beta-door-open';betaDoorLayer.hidden=false;betaDoorLayer.dataset.lit='true';betaDoorLayer.dataset.open='true';betaProp.hidden=true;nav.replaceChildren();nav.hidden=false;marker('betaCorridor',78.6,53,0,betaCorridor);marker('betaBack',61,88,225,showAdmin);}
+function betaCorridor(){stopEffects();cleanNav();busy=false;mode='beta-corridor';setScene(15);nav.hidden=false;marker('betaKeltDoor',67.8,58,0,betaKeltDoor);marker('betaBack',50,89,180,showAdmin);}
+function betaKeltDoor(){stopEffects();cleanNav();busy=false;mode='beta-kelt-door';setScene(16);nav.hidden=false;if(betaKeltFinished){mode='beta-after-office';betaLine('irel','С Вэраном я уже поговорила. Придётся искать другой путь.','I’ve already spoken to Veran. I’ll have to find another way.','Ya he hablado con Veran. Tendré que buscar otro camino.',true);return;}betaHand(betaL('Постучать в дверь','Knock on the door','Llamar a la puerta'),57,48,betaKnock);marker('betaBack',50,89,180,betaCorridor);}
+function betaKnockSound(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC||!music&&volume===0)return;if(!actx)actx=new AC();actx.resume().catch(()=>{});for(let n=0;n<3;n++){const rate=actx.sampleRate,buf=actx.createBuffer(1,Math.ceil(rate*.17),rate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++){const t=i/rate;d[i]=(.35*Math.sin(2*Math.PI*138*t)+.18*Math.sin(2*Math.PI*261*t)+.13*(Math.random()*2-1))*Math.exp(-t*48);}const s=actx.createBufferSource(),g=actx.createGain();s.buffer=buf;g.gain.value=.5*Math.max(0,Math.min(1,volume/100));s.connect(g);g.connect(actx.destination);activeSources.add(s);s.onended=()=>activeSources.delete(s);s.start(actx.currentTime+n*.16);}}catch{}}
+async function betaKnock(){if(mode!=='beta-kelt-door'||busy)return;busy=true;nav.hidden=true;betaKnockSound();const t=token;if(!await later(550,t))return;busy=false;mode='beta-knock';betaLine('kelt','Войдите!','Come in!','¡Adelante!');}
+function betaOffice(page=0){stopEffects();cleanNav();busy=false;mode='beta-office';setScene(17);betaKeltPage=page;betaRenderOffice();}
+function betaRenderOffice(){const [who,kp,ip,ru,en,es]=ALGAR_KELT_DIALOGUES[betaKeltPage];betaActors.hidden=false;betaActors.dataset.kelt=kp;const ksrc='assets/characters/kelt/'+kp+'.webp',isrc='assets/characters/irel/'+ip+'.webp';if(betaKelt.getAttribute('src')!==ksrc)betaKelt.src=ksrc;if(betaIrel.getAttribute('src')!==isrc)betaIrel.src=isrc;betaIrel.classList.toggle('quiet',who!=='irel');betaKelt.classList.toggle('quiet',who!=='kelt');betaLine(who,ru,en,es);}
+function betaOfficeEnd(){stopEffects();cleanNav();mode='beta-office-end';setScene(17);busy=false;betaKeltFinished=true;betaActors.hidden=false;betaActors.dataset.kelt='welcome';betaKelt.src='assets/characters/kelt/welcome.webp';betaIrel.src='assets/characters/irel/smirk.webp';betaKelt.classList.remove('quiet');betaIrel.classList.remove('quiet');nav.hidden=false;marker('betaLeave',50,86,180,betaCorridor);}
+const betaBaseGo=go;go=function(){if(!prologueActive||busy||!journalModal.hidden)return;
+ if(mode==='katrin'&&katrinPage===katrinDialogue.length-1){betaDirectorAccess=true;betaProp.hidden=true;showAdmin();return;}
+ if(mode==='beta-knock'){betaOffice();return;}
+ if(mode==='beta-after-office'){betaCorridor();return;}
+ if(mode==='beta-office'){if(++betaKeltPage<ALGAR_KELT_DIALOGUES.length)betaRenderOffice();else betaOfficeEnd();return;}
+ return betaBaseGo();};
+const betaBaseStart=start;start=function(...args){if(!prologueActive){betaDirectorAccess=false;betaDirectorOpened=false;betaKeltFinished=false;betaActors.hidden=true;betaDoorLayer.hidden=true;betaProp.hidden=true;}return betaBaseStart.apply(this,args);};
+const betaBaseLeave=leave;leave=function(...args){betaActors.hidden=true;betaDoorLayer.hidden=true;betaProp.hidden=true;return betaBaseLeave.apply(this,args);};
+
 window.algarStoryJump = function(target) {
-  const valid = ['arrival','guard','guard-talk','guard-denial','guard-repeat','inspect-alan','inspect-crest','note-blocked','hall','hall-before','hall-common','hall-exit','hall-admin-blocked','admin','admin-deputy','admin-records','admin-registration','katrin','empty-guard','note-reading','note-reaction','note-returned','journal','door','entry','dark','room','switch-dark','switch-ready','switch-lit','repeat-dark','repeat-lit','seated'];
+  const valid = ['arrival','guard','guard-talk','guard-denial','guard-repeat','inspect-alan','inspect-crest','note-blocked','hall','hall-before','hall-common','hall-exit','hall-admin-blocked','admin','admin-deputy','admin-records','admin-registration','katrin','empty-guard','note-reading','note-reaction','note-returned','journal','door','entry','dark','room','switch-dark','switch-ready','switch-lit','repeat-dark','repeat-lit','seated','beta-katrin-continue','beta-call','beta-call-reply','beta-handover','beta-access','beta-unlock','beta-corridor','beta-kelt-door','beta-knock','beta-office','beta-kelt-refusal','beta-kelt-support','beta-kelt-final','beta-office-end'];
   if(!valid.includes(target))throw new Error('Unknown story checkpoint: '+target);
   if(prologueActive)leave();
   // Use the ordinary start routine for initialization, but cancel its opening walk
@@ -65,6 +117,16 @@ window.algarStoryJump = function(target) {
     case 'note-reaction':setScene(2);showGuard();openNote();closeNote();break;
     case 'note-returned':setScene(2);showGuard();openNote();closeNote();showGuard();break;
     case 'journal':setScene(2);showGuard();openNote();closeNote();showGuard();openJournal();break;
+    case 'beta-katrin-continue':case 'beta-call':case 'beta-call-reply':case 'beta-handover':{
+      showAdmin();openKatrin();katrinPage=betaKatrinInitial+({'beta-katrin-continue':0,'beta-call':2,'beta-call-reply':3,'beta-handover':6})[target];renderKatrinLine();break;
+    }
+    case 'beta-access':betaDirectorAccess=true;betaAccessDoor();break;
+    case 'beta-unlock':betaDirectorAccess=true;betaDirectorOpened=true;betaAccessDoor();betaDoorOpened();break;
+    case 'beta-corridor':betaDirectorAccess=true;betaDirectorOpened=true;betaCorridor();break;
+    case 'beta-kelt-door':betaDirectorAccess=true;betaDirectorOpened=true;betaKeltDoor();break;
+    case 'beta-knock':betaDirectorAccess=true;betaDirectorOpened=true;betaKeltDoor();mode='beta-knock';betaLine('kelt','Войдите!','Come in!','¡Adelante!');break;
+    case 'beta-office':case 'beta-kelt-refusal':case 'beta-kelt-support':case 'beta-kelt-final':betaDirectorAccess=true;betaDirectorOpened=true;betaOffice(({'beta-office':0,'beta-kelt-refusal':6,'beta-kelt-support':12,'beta-kelt-final':19})[target]);break;
+    case 'beta-office-end':betaDirectorAccess=true;betaDirectorOpened=true;betaOfficeEnd();break;
     case 'door':show(script.findIndex(r=>r[0]===4));break;
     case 'entry':show(script.findIndex(r=>r[0]===5));break;
     case 'dark':show(script.findIndex(r=>r[0]===6));break;
