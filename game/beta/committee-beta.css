@@ -1,0 +1,49 @@
+/* BETA-03 only. The original dialog, arrows and room art remain separate layers. */
+#betaRibbon{top:0;left:0;right:auto;z-index:1100;padding:.35rem .65rem;background:#241e18e6;color:#e1c49b;pointer-events:none;white-space:nowrap;letter-spacing:.04em}
+#stableReturn{top:2.2%;right:1.6%;left:auto;width:15%;height:auto;min-height:5.5%;font-size:1.12cqw;line-height:1.25;padding:.5cqw .65cqw}
+#beta-office-actors{z-index:2;isolation:isolate}
+#beta-office-actors #beta-office-desk{display:none!important}
+#beta-office-actors #beta-irel-actor,#beta-office-actors #beta-kelt-actor{top:4%;bottom:auto;height:123%;width:43%;object-fit:contain;object-position:center top!important;filter:brightness(.85) saturate(.86) drop-shadow(.2cqw .3cqw .5cqw #0009);transition:filter .2s ease}
+#beta-office-actors #beta-irel-actor{left:3%;right:auto}
+#beta-office-actors #beta-kelt-actor{left:auto;right:3%}
+#beta-office-actors .quiet,#beta-office-actors #beta-irel-actor.quiet,#beta-office-actors #beta-kelt-actor.quiet{filter:brightness(.59) saturate(.75) drop-shadow(.2cqw .3cqw .5cqw #0009)}
+#committee-katrin-actors{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+#committee-katrin-actors[hidden]{display:none!important}
+#committee-katrin-actors img{position:absolute;top:4%;width:42%;height:123%;object-fit:contain;object-position:center top;filter:brightness(.88) saturate(.86) drop-shadow(.2cqw .3cqw .5cqw #0009);transition:filter .2s ease}
+#committee-katrin-actors img.quiet{filter:brightness(.62) saturate(.75) drop-shadow(.2cqw .3cqw .5cqw #0009)}
+#committee-katrin-actors img:first-child{left:4%}#committee-katrin-actors img:last-child{right:4%}
+#committee-effects{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+#committee-effects[hidden]{display:none!important}
+#committee-effects svg{width:100%;height:100%;display:block;overflow:visible}
+#committee-effects .magic-flow{fill:none;stroke:#77e9d8;stroke-width:1.15;opacity:.7;filter:drop-shadow(0 0 3px #4bd8b999)}
+#committee-effects .magic-edge{fill:none;stroke:#a8efa1;stroke-width:.7;opacity:.4}
+#stage:not(.still) #committee-effects .magic-flow{animation:committee-flow 4.2s ease-in-out infinite}
+#stage:not(.still) #committee-effects .magic-edge{animation:committee-flow 4.2s ease-in-out -1.6s infinite}
+@keyframes committee-flow{0%,100%{opacity:.18}50%{opacity:.72}}
+#committee-location{position:absolute;left:50%;top:3%;transform:translateX(-50%);z-index:6;max-width:60%;text-align:center;pointer-events:none;font-size:1.2cqw;line-height:1.2;padding:.4cqw 1cqw;color:#e7c89c;background:linear-gradient(90deg,transparent,#191416d9 15%,#191416d9 85%,transparent);border-top:1px solid #a87f5366;border-bottom:1px solid #a87f5366;letter-spacing:.045em;text-shadow:0 1px 3px #000}
+#committee-location[hidden],#committee-map-button[hidden],#committee-map[hidden]{display:none!important}
+#committee-map-button{position:absolute;top:2.6%;right:9.5%;z-index:7;color:#e6c497;background:#211a18e8;border:1px solid #c09a67;padding:.55cqw .9cqw;font-size:1.08cqw;cursor:pointer;box-shadow:0 0 0 2px #140e0d;touch-action:manipulation}
+#p-nav[data-area="committee"] .p-way{width:max-content;max-width:19cqw;min-width:0;gap:.1cqw;transform:translate(-50%,-1.85cqw);padding:0}
+#p-nav[data-area="committee"] .way-mark{width:4.15cqw;height:4.15cqw}
+#p-nav[data-area="committee"] .way-label{font-size:1.08cqw;line-height:1.14;white-space:normal;text-align:center;padding:.3cqw .58cqw;max-width:18cqw}
+#committee-map{position:absolute;inset:0;z-index:30;background:#0b0a0beb;display:grid;grid-template-columns:71% 29%;grid-template-rows:auto minmax(0,1fr);gap:.6cqw;padding:1.4cqw 2cqw;color:#e5c9a7;box-sizing:border-box}
+#committee-map header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #96704d;padding:0 0 .65cqw}
+#committee-map header h2{font-size:1.8cqw;font-weight:normal;margin:0}
+#committee-map button{font:inherit;color:#efd3a7;border:1px solid #a77e52;background:#241b19;cursor:pointer}
+#committee-map header button{font-size:1.15cqw;padding:.4cqw .9cqw}
+#committee-plan-frame{min-height:0;min-width:0;display:grid;place-items:center;overflow:hidden}
+#committee-plan{position:relative;width:min(100%,calc(43.7cqw * 1.1533));aspect-ratio:1422/1233;max-height:100%;background:#faf9f7 url('assets/locations/committee-plan.webp') center/contain no-repeat;box-shadow:0 0 0 1px #be9b6d,0 1cqw 4cqw #000a}
+#committee-map .committee-pin{position:absolute;width:1.5cqw;height:1.5cqw;min-width:13px;min-height:13px;padding:0;border-radius:50%;transform:translate(-50%,-50%);display:grid;place-items:center;background:#253e3b;border:1.4px solid #85bfa8;color:#e9fff0;box-shadow:0 0 0 2px #1c2627aa;font-size:.75cqw;line-height:1;cursor:pointer}
+#committee-map .committee-pin[data-status="current"]{background:#286954;border:2px solid #c0ffba;box-shadow:0 0 0 3px #39826877,0 0 1cqw #85ffb8aa}
+#committee-map .committee-pin[data-status="planned"]{background:#504942;border-color:#a09788;opacity:.85;color:#e9e3d6}
+#committee-map .committee-pin[data-status="locked"]{background:#654637;border-color:#c09f80;color:#ffe4bb}
+#committee-map .committee-pin:focus-visible{outline:2px solid #ebc98e;outline-offset:3px}
+#committee-map aside{min-height:0;overflow:auto;align-self:stretch;padding:.6cqw .6cqw .6cqw .9cqw;border-left:1px solid #674b37;line-height:1.45;font-size:1.15cqw;touch-action:pan-y}
+#committee-map aside h3{margin:.25cqw 0 .65cqw;font-size:1.5cqw;font-weight:normal;color:#e9c68d}
+#committee-map aside p{margin:.6cqw 0}
+#committee-map .map-legend{font-size:1.02cqw;color:#bfae9a;margin:.8cqw 0;border-top:1px solid #674b37;padding-top:.7cqw}
+#committee-map .map-go{padding:.5cqw .65cqw;width:100%;margin:.6cqw 0;white-space:normal}
+#committee-map .map-go[disabled]{opacity:.5;cursor:default}
+@media(prefers-reduced-motion:reduce){#committee-effects *{animation:none!important}#beta-office-actors img,#committee-katrin-actors img{transition:none!important}}
+
+#p-nav[data-area="committee"] .p-way[data-floor-ready="false"] .way-mark{opacity:.57;filter:saturate(.6)}
