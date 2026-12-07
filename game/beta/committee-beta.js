@@ -68,7 +68,7 @@ const committeeBaseJump=window.algarStoryJump;window.algarStoryJump=function(tar
 window.algarBetaEditorBridge={
  visual:kind=>{
  if(kind==='arrow'){const el=document.getElementById('p-door-next');return {className:'p-way',html:el.innerHTML};}
- if(kind==='hidden')return {className:'p-look',html:'<span class="note-outer-ring" aria-hidden="true"></span>'};
+ if(kind==='hidden')return {className:'p-hidden-detail',html:''};
  if(kind==='switch')return {className:'p-look ae-native-switch',html:document.getElementById('p-switch').innerHTML};
  if(['eye','chat','hand'].includes(kind))return {className:'p-look',html:'<span class="look-mark" aria-hidden="true"><span class="look-diamond">'+pointSvg(kind)+'</span></span>'};
  return null;
