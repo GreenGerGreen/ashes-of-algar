@@ -66,6 +66,13 @@ const committeeBaseJump=window.algarStoryJump;window.algarStoryJump=function(tar
 
 /* BETA scene editor: use real scene IDs and guarded existing navigation. */
 window.algarBetaEditorBridge={
+ visual:kind=>{
+ if(kind==='arrow'){const el=document.getElementById('p-door-next');return {className:'p-way',html:el.innerHTML};}
+ if(kind==='hidden')return {className:'p-look',html:'<span class="note-outer-ring" aria-hidden="true"></span>'};
+ if(kind==='switch')return {className:'p-look ae-native-switch',html:document.getElementById('p-switch').innerHTML};
+ if(['eye','chat','hand'].includes(kind))return {className:'p-look',html:'<span class="look-mark" aria-hidden="true"><span class="look-diamond">'+pointSvg(kind)+'</span></span>'};
+ return null;
+ },
  scene:()=>({id:String(scene)+(committeeCurrent?':'+committeeCurrent:''),mode, busy, room:committeeCurrent, dialogue:dialog.dataset.side||''}),
  routes:()=> (committeeGraph[committeeCurrent]||[]).filter(id=>committeePinState(id)==='ready').map(id=>({id,label:committeeName(id)})),
  travel:id=>{if(!prologueActive||busy||!(committeeGraph[committeeCurrent]||[]).includes(id)||committeePinState(id)!=='ready')return false;committeeTravel(id);return true;}
