@@ -1,6 +1,5 @@
 {
-  "version": "1.23",
+  "version": "1.24",
   "channel": "beta",
-  "revision": "BETA-04",
-  "base": "1.19"
+  "base": "1.23"
 }
