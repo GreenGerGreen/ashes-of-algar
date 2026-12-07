@@ -66,6 +66,7 @@ const committeeBaseJump=window.algarStoryJump;window.algarStoryJump=function(tar
 
 /* BETA scene editor: use real scene IDs and guarded existing navigation. */
 window.algarBetaEditorBridge={
+ sliderSound:kind=>playSliderSound(kind),
  discovery:()=>playDiscovery(),
  visual:kind=>{
  if(kind==='arrow'){const el=document.getElementById('p-door-next');return {className:'p-way',html:el.innerHTML};}
