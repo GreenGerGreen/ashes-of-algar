@@ -19,7 +19,7 @@ const committeeCaption=document.createElement('div');committeeCaption.id='commit
 const committeeMapBtn=document.createElement('button');committeeMapBtn.id='committee-map-button';committeeMapBtn.type='button';committeeMapBtn.hidden=true;root.append(committeeMapBtn);
 const committeeMap=document.createElement('section');committeeMap.id='committee-map';committeeMap.hidden=true;committeeMap.setAttribute('role','dialog');committeeMap.setAttribute('aria-modal','true');committeeMap.innerHTML='<header><h2></h2><button type="button" class="committee-close"></button></header><div id="committee-plan-frame"><div id="committee-plan"></div></div><aside><h3></h3><p class="committee-description"></p><button class="map-go" type="button"></button><div class="map-legend"></div></aside>';root.append(committeeMap);
 const committeeKatrinActors=document.createElement('div');committeeKatrinActors.id='committee-katrin-actors';committeeKatrinActors.hidden=true;committeeKatrinActors.innerHTML='<img alt="" src="assets/characters/katrin/beta-standing.webp"><img alt="" src="assets/characters/irel/beta-standing.webp">';betaRoot.append(committeeKatrinActors);
-const committeeBaseScene=setScene;setScene=function(n){committeeBaseScene(n);bg.style.transformOrigin='center center';committeeKatrinActors.hidden=true;committeeOverlay.hidden=true;committeeCaption.hidden=true;committeeMapBtn.hidden=true;committeeCurrent=null;};
+const committeeBaseScene=setScene;setScene=function(n){committeeBaseScene(n);bg.style.transformOrigin=n>=18?'center center':'0 0';committeeKatrinActors.hidden=true;committeeOverlay.hidden=true;committeeCaption.hidden=true;committeeMapBtn.hidden=true;committeeCurrent=null;};
 const committeeBaseClean=cleanNav;cleanNav=function(...args){committeeBaseClean.apply(this,args);committeeMapBtn.hidden=true;committeeCaption.hidden=true;committeeOverlay.hidden=true;committeeKatrinActors.hidden=true;};
 function committeeSetCurrent(id,showMap=true){committeeCurrent=id;committeeCaption.textContent=committeeName(id);committeeCaption.hidden=false;committeeMapBtn.textContent=committeeL('План ККМН-2','KKMN-2 plan','Plano del KKMN-2');committeeMapBtn.hidden=!showMap;}
 function committeeArrow(id,x,y,angle,action,override){const key='floor-'+id;navWords[lang][key]=override||committeeName(id);const b=marker(key,x,y,angle,action||(()=>committeeTravel(id)));b.dataset.floorTarget=id;b.dataset.floorReady=String(committeeReady(id));return b;}
@@ -62,3 +62,11 @@ committeeMapBtn.addEventListener('click',committeeOpenMap);committeeMap.querySel
 const committeeBaseLeave=leave;leave=function(...args){committeeMap.hidden=true;committeeMapOpen=false;committeeMapBtn.hidden=true;committeeCaption.hidden=true;committeeOverlay.hidden=true;committeeKatrinActors.hidden=true;committeeCurrent=null;return committeeBaseLeave.apply(this,args);};
 // Developer checkpoints preserve the author’s opening and restore only necessary story flags.
 const committeeBaseJump=window.algarStoryJump;window.algarStoryJump=function(target){if(!target.startsWith('floor:'))return committeeBaseJump(target);const id=target.slice(6);if(!committeeArt[id])throw Error('Unknown floor checkpoint: '+id);if(prologueActive)leave();const startedHere=start();++token;stopEffects();cleanNav();busy=false;guardDenied=true;corridorOccupied=true;committeeShow(id);return startedHere;};
+
+
+/* BETA scene editor: use real scene IDs and guarded existing navigation. */
+window.algarBetaEditorBridge={
+ scene:()=>({id:String(scene)+(committeeCurrent?':'+committeeCurrent:''),mode, busy, room:committeeCurrent, dialogue:dialog.dataset.side||''}),
+ routes:()=> (committeeGraph[committeeCurrent]||[]).filter(id=>committeePinState(id)==='ready').map(id=>({id,label:committeeName(id)})),
+ travel:id=>{if(!prologueActive||busy||!(committeeGraph[committeeCurrent]||[]).includes(id)||committeePinState(id)!=='ready')return false;committeeTravel(id);return true;}
+};
