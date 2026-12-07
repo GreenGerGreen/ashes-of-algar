@@ -64,3 +64,5 @@
 .ae-native-switch.swipe-ready .switch-arrow-stack{filter:brightness(1.25)}
 .ae-native-switch:focus-visible{outline:1px solid #d6ad75;outline-offset:3px;}
 @media(prefers-reduced-motion:reduce){#stage:not(.still) .ae-native-switch .switch-chevron{animation:none;}.ae-native-switch .switch-arrow-stack{transition:none;}}
+
+.ae-native-switch{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;z-index:5;}
