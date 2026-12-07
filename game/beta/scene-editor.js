@@ -168,6 +168,7 @@ function renderFields(){
  control(sceneFields,'Пульсация света, %',r?.light?.pulse||0,0,100,1,v=>{rec(true).light.pulse=v;refresh(false);});
  selectControl(sceneFields,'Переход через стрелку',r?.transition?.type||'original',[['original','Исходный'],['fade','Плавное появление'],['instant','Без дополнительного эффекта']],v=>{rec(true).transition.type=v;});
  control(sceneFields,'Длительность появления, мс',r?.transition?.duration??300,0,2000,50,v=>{rec(true).transition.duration=v;});
+ control(sceneFields,'Скорость ходьбы из / к сцене, %',r?.transition?.speed??100,25,300,5,v=>{rec(true).transition.speed=v;});
  buttons();
 }
 function select(k){selected=k;choices.value=k;refresh(false);renderFields();}
@@ -226,6 +227,7 @@ panel.onclick=ev=>{
 };
 function schedule(){if(frame)return;frame=requestAnimationFrame(()=>{frame=0;const s=state();toggle.hidden=!!s.busy||root.hidden||!document.getElementById('committee-map')?.hidden&&!!document.getElementById('committee-map');if(root.hidden||s.busy){if(active)mode(false);}refresh();});}
 new MutationObserver(records=>{if(records.some(r=>!panel.contains(r.target)&&r.target!==toggle&&r.target!==light&&!(r.target instanceof Element&&r.target.closest('.ae-icon-override'))))schedule();}).observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['src','hidden','data-side','data-area']});
+window.algarBetaEditorWalkSpeed=n=>{const candidates=[sceneKey(),n===2?'2:guard|guard':n===1?'1:department|hall':''];for(const k of candidates){const p=data[k]?.transition?.speed;if(k.split(':')[0].split('|')[0]===String(n)&&Number.isFinite(p))return clamp(p,25,300)/100;}return 1;};
 document.addEventListener('algar-story-ready',schedule);window.addEventListener('resize',schedule);
 schedule();
 })();
