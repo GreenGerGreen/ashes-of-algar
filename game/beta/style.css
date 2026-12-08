@@ -287,3 +287,15 @@
 
 /* v0.60 painted reference ornaments */
 #modal .panel::after,#p-journal-panel::after,#p-journal-toast::after,#p-dialogue:not(.thought-mode) .dialogue-trim{border-image:url('assets/registry/design/panel-painted.png') 44 stretch}#p-journal-button,#p-journal-close,#p-note-close,#p-back,#registryLaunch{background:transparent url('assets/registry/design/button-painted.png') center/100% 100% no-repeat}
+
+/* Alternate presentation. No gameplay or original artwork is modified. */
+#alt-menu-controls[hidden]{display:none!important}
+#stage.algar-alternative .panel{background:linear-gradient(135deg,#202a31,#11171f 80%);border-color:#9babb0;box-shadow:inset 0 0 0 4px #121921,inset 0 0 0 5px #52666e,0 12px 50px #000}
+#stage.algar-alternative .panel :is(label,p,h2){color:#dbe4e6}
+#stage.algar-alternative .panel :is(button,select){background:linear-gradient(#293a44,#151f28);border-color:#80969d;color:#e3edf0}
+#stage.algar-alternative #p-dialogue{background:linear-gradient(125deg,#26343df5,#131a23fa)!important;border-color:var(--voice,#9cbbc5);box-shadow:0 0 0 2px #121b22,0 0 0 3px #607b86,inset 0 0 0 3px #17232c,0 .7cqw 2cqw #0009}
+#stage.algar-alt-menu-art :is(#atmosphere,#foliageLayer,#skyCloudOverlay){visibility:hidden!important}
+#stage.algar-alt-menu-art .title,#stage.algar-alt-menu-art .subtitle,#stage.algar-alt-menu-art .menuBtn{color:#e4e9e9!important;text-shadow:0 2px 6px #000,0 0 15px #000!important}
+#stage.algar-alt-menu-art .menuBtn{background:#121c24a6;border:1px solid #a9bdc080;border-radius:4px}
+#stage.algar-alt-menu-art .menuBtn:hover{background:#273c48bf}
+#stage.algar-alternative input[data-algar-graphics-toggle]{accent-color:#72a5b0}
