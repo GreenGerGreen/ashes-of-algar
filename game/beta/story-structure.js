@@ -119,6 +119,7 @@
    ['seated','Начало допроса за столом','Ирэль уже села. Реплика: «Ну, что ж, давайте начнём…».','seated.webp','unlinked']
   ]}
  ];
+ window.algarNavigatorStory=sections.flatMap((s,i)=>s.rows.map(([id,name,desc,asset,status])=>({id:'story:'+id,name,bg:'assets/locations/'+asset,status,section:i})));
  const state={optional:'Дополнительная сцена',unlinked:'Нет сюжетного моста',placeholder:'Заглушка двери'};
  function hide(focus=true){screen.hidden=true;stage.classList.remove('story-open');if(focus)launch.focus({preventScroll:true});}
  let pending=false;
