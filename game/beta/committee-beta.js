@@ -90,9 +90,12 @@ let editorCheckpoint=null,editorCheckpointSignature='';
 const editorStateSignature=()=>[scene,mode,committeeCurrent,dialog.hidden,line.textContent,bg.getAttribute('src')].join('|');
 const editorJump=window.algarStoryJump;
 window.algarStoryJump=function(target){editorCheckpoint=null;const result=editorJump(target);editorCheckpoint='story:'+target;editorCheckpointSignature=editorStateSignature();return result;};
-function editorCheckpointKey(){if(editorCheckpoint&&editorCheckpointSignature!==editorStateSignature())editorCheckpoint=null;return editorCheckpoint;}
+let customRoom=null,customSnapshot=null;
+function exitCustomRoom(){if(!customRoom)return;const s=customSnapshot;customRoom=null;customSnapshot=null;cleanNav();for(const [el,hidden,display] of s.nodes){el.hidden=hidden;el.style.display=display;}bg.setAttribute('src',s.src);bg.style.cssText=s.bgStyle;nav.replaceChildren(...s.nav);nav.hidden=s.navHidden;mode=s.mode;committeeCurrent=s.room;busy=s.busy;editorCheckpoint=s.checkpoint;editorCheckpointSignature=editorStateSignature();}
+function enterCustomRoom(id,record){if(!record||!prologueActive||busy)return false;if(!customRoom){customSnapshot={src:bg.getAttribute('src'),bgStyle:bg.style.cssText,nav:Array.from(nav.children).filter(e=>!e.dataset.aeExtra),navHidden:nav.hidden,mode,room:committeeCurrent,busy,checkpoint:editorCheckpoint,nodes:[...betaRoot.children,...root.children].filter(e=>![bg,nav,betaRoot].includes(e)&&!e.id.startsWith('algar-')&&!e.id.startsWith('ae-')).map(e=>[e,e.hidden,e.style.display])};}cleanNav();for(const [el] of customSnapshot.nodes)el.hidden=true;customRoom=id;mode='custom-editor';busy=false;bg.hidden=false;bg.style.transform='none';bg.style.display=record.background?'':'none';if(record.background)bg.src=record.background;nav.hidden=false;committeeCaption.hidden=false;committeeCaption.textContent=record.name;return true;}
+function editorCheckpointKey(){if(customRoom)return customRoom;if(editorCheckpoint&&editorCheckpointSignature!==editorStateSignature())editorCheckpoint=null;return editorCheckpoint;}
 window.algarBetaEditorBridge={
- checkpoint:editorCheckpointKey,
+ checkpoint:editorCheckpointKey,customScene:enterCustomRoom,customActive:()=>!!customRoom,exitCustom:exitCustomRoom,
  refreshName:()=>{if(committeeCurrent)committeeCaption.textContent=committeeName(committeeCurrent);},characters:()=>Array.from(editorCharacters.values()),customDialogue:editorDialogueStart,dialoguePreviewActive:()=>!!editorDialogue,
  sliderSound:kind=>playSliderSound(kind),
  discovery:()=>playDiscovery(),
@@ -104,7 +107,7 @@ window.algarBetaEditorBridge={
  if(['eye','chat','hand'].includes(kind))return {className:'p-look',html:'<span class="look-mark" aria-hidden="true"><span class="look-diamond">'+pointSvg(kind)+'</span></span>'};
  return null;
  },
- scene:()=>({id:String(scene)+(committeeCurrent?':'+committeeCurrent:''),mode, busy, room:committeeCurrent, dialogue:dialog.dataset.side||''}),
+ scene:()=>({id:customRoom||String(scene)+(committeeCurrent?':'+committeeCurrent:''),mode, busy, room:committeeCurrent, dialogue:dialog.dataset.side||''}),
  routes:()=>Object.keys(committeePins).map(id=>({id,group:'ККМН-2',label:committeeName(id),state:committeePinState(id)})),
  travel:id=>{if(!prologueActive||busy||!Object.hasOwn(committeePins,id))return false;if(id===committeeCurrent)return true;if(id==='office'&&betaDirectorOpened){betaKnock();return true;}committeeTravel(id);return true;}
 };
