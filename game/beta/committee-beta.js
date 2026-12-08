@@ -85,6 +85,7 @@ window.algarBetaEditorBridge={
  if(kind==='arrow'){const el=document.getElementById('p-door-next');return {className:'p-way',html:el.innerHTML};}
  if(kind==='hidden')return {className:'p-hidden-detail',html:''};
  if(kind==='switch')return {className:'ae-native-switch',html:document.getElementById('p-switch').innerHTML};
+ if(kind==='power')return {className:'p-look ae-power',html:'<span class="look-mark" aria-hidden="true"><span class="look-diamond"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v10M6.3 5.5a9 9 0 1 0 11.4 0"/></svg></span></span>'};
  if(['eye','chat','hand'].includes(kind))return {className:'p-look',html:'<span class="look-mark" aria-hidden="true"><span class="look-diamond">'+pointSvg(kind)+'</span></span>'};
  return null;
  },
