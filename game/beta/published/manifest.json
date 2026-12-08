@@ -1,0 +1,22 @@
+{
+  "format": "algar-beta-publication-v1",
+  "revision": "d53245a9-013a-49a8-95e2-ed12273d99d7",
+  "date": "2026-12-08T19:51:22.800Z",
+  "project": "game/beta/published/project-b1bc4ab44246b603e16e615f5a9d57ace8910ca4e35b6be43f4632ed73009ea4.json",
+  "backgrounds": [
+    {
+      "key": "native:room:common:assets/locations/committee-common.webp",
+      "name": "IMG_6623.jpeg",
+      "width": 1672,
+      "height": 941,
+      "path": "game/beta/published/art/7dbd017ee2d3a03faf189b375559a4d83466d11f97638f2172bd81984d67be32.jpg"
+    },
+    {
+      "key": "native:room:vestibule:assets/locations/committee-vestibule.webp",
+      "name": "IMG_6605.jpeg",
+      "width": 1672,
+      "height": 941,
+      "path": "game/beta/published/art/5ed8f9dc274f67f773ffdf964126de2badaf1912869a14d9598c6f37e2071e85.jpg"
+    }
+  ]
+}
