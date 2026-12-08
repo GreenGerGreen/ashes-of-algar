@@ -12,7 +12,7 @@ const committeeArt={vestibule:'committee-vestibule.webp',waiting:'committee-wait
 const committeeExisting=new Set(['department','guard','admin','directorate','keltdoor','office','interrogation']);
 const committeeGraph={vestibule:['waiting','regCrystal','regGeneral','checkpoint','population','civil','operative'],regCrystal:['vestibule','population'],regGeneral:['vestibule','civil'],checkpoint:['vestibule','waiting'],waiting:['vestibule','common','receptionLeft','receptionRight','receptionNW','receptionNE','cafeteria','medic','rest','server','technical'],common:['waiting','department','admin','archive'],department:['common','guard','investigation'],guard:['department','interrogation'],admin:['common','directorate','adminSupport','records'],directorate:['admin','keltdoor','director','deputy','service','officeOther','chancellery'],keltdoor:['directorate','office'],office:['keltdoor','directorate'],receptionLeft:['waiting'],receptionRight:['waiting'],interrogation:['guard']};
 const committeeReady=id=>Object.hasOwn(committeeArt,id)||committeeExisting.has(id);
-const committeeName=id=>committeeL(...(committeeRoomNames[id]||[id,id,id]));
+const committeeName=id=>window.algarBetaSceneAlias?.(id)||committeeL(...(committeeRoomNames[id]||[id,id,id]));
 let committeeCurrent=null,committeeMapOpen=false,committeeBeforeMap=false,committeeMapSelected=null;
 const committeeOverlay=document.createElement('div');committeeOverlay.id='committee-effects';committeeOverlay.hidden=true;committeeOverlay.setAttribute('aria-hidden','true');betaRoot.append(committeeOverlay);
 const committeeCaption=document.createElement('div');committeeCaption.id='committee-location';committeeCaption.hidden=true;root.append(committeeCaption);
@@ -87,7 +87,7 @@ function editorLayout(){
 }
 
 window.algarBetaEditorBridge={
- characters:()=>Array.from(editorCharacters.values()),customDialogue:editorDialogueStart,dialoguePreviewActive:()=>!!editorDialogue,
+ refreshName:()=>{if(committeeCurrent)committeeCaption.textContent=committeeName(committeeCurrent);},characters:()=>Array.from(editorCharacters.values()),customDialogue:editorDialogueStart,dialoguePreviewActive:()=>!!editorDialogue,
  sliderSound:kind=>playSliderSound(kind),
  discovery:()=>playDiscovery(),
  visual:kind=>{
