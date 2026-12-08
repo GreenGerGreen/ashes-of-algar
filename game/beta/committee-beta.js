@@ -86,7 +86,13 @@ function editorLayout(){
  done.onclick=()=>{try{session.layout.onSave(row);}finally{handlers.forEach(fn=>fn());bar.remove();editorDialogueEnd();}};
 }
 
+let editorCheckpoint=null,editorCheckpointSignature='';
+const editorStateSignature=()=>[scene,mode,committeeCurrent,dialog.hidden,line.textContent,bg.getAttribute('src')].join('|');
+const editorJump=window.algarStoryJump;
+window.algarStoryJump=function(target){editorCheckpoint=null;const result=editorJump(target);editorCheckpoint='story:'+target;editorCheckpointSignature=editorStateSignature();return result;};
+function editorCheckpointKey(){if(editorCheckpoint&&editorCheckpointSignature!==editorStateSignature())editorCheckpoint=null;return editorCheckpoint;}
 window.algarBetaEditorBridge={
+ checkpoint:editorCheckpointKey,
  refreshName:()=>{if(committeeCurrent)committeeCaption.textContent=committeeName(committeeCurrent);},characters:()=>Array.from(editorCharacters.values()),customDialogue:editorDialogueStart,dialoguePreviewActive:()=>!!editorDialogue,
  sliderSound:kind=>playSliderSound(kind),
  discovery:()=>playDiscovery(),
