@@ -19,7 +19,7 @@ function sanitize(raw){
   for(const [k,p] of Object.entries(v.elements||{}).slice(0,200)){
    if(!p||typeof p!=='object')continue;const q={};
    for(const [n,,min,max] of specs)if(typeof p[n]==='number'&&Number.isFinite(p[n]))q[n]=clamp(p[n],min,max);
-   if(p.removed===true)q.removed=true;if(p.deleted===true)q.deleted=true;if(typeof p.trashName==='string')q.trashName=p.trashName.slice(0,200);
+   if(p.glowInvert===true)q.glowInvert=true;if(p.removed===true)q.removed=true;if(p.deleted===true)q.deleted=true;if(typeof p.trashName==='string')q.trashName=p.trashName.slice(0,200);
    if(['straight','twist-right','twist-left','portal'].includes(p.arrowShape))q.arrowShape=p.arrowShape;if(typeof p.route==='string'&&p.route.length<100)q.route=p.route;
    if(['original','arrow','eye','hand','chat','diamond'].includes(p.icon))q.icon=p.icon;
    if(types.some(([k])=>k===p.kind))q.kind=p.kind;if(['once','invert'].includes(p.swipeMode))q.swipeMode=p.swipeMode;if(['up','down'].includes(p.swipeDirection))q.swipeDirection=p.swipeDirection;if(['light','cut','metal','crystal','none','relay','soft','mechanical','pulse','chime'].includes(p.sound))q.sound=p.sound;if(Array.isArray(p.lines))q.lines=p.lines.slice(0,200).filter(x=>x&&typeof x.text==='string').map(x=>({speaker:String(x.speaker||'irel').slice(0,80),text:x.text.slice(0,4000),pose:String(x.pose||'').slice(0,200),side:x.side==='left'?'left':'right',thought:!!x.thought,actorX:Number.isFinite(x.actorX)?clamp(x.actorX,0,100):null,actorY:Number.isFinite(x.actorY)?clamp(x.actorY,0,100):null,actorSize:Number.isFinite(x.actorSize)?clamp(x.actorSize,10,100):80,windowX:Number.isFinite(x.windowX)?clamp(x.windowX,-50,50):0,windowY:Number.isFinite(x.windowY)?clamp(x.windowY,-50,50):0}));if(p.permanent===true){q.permanent=true;q.deleted=true;}if(typeof p.powerOn==='boolean')q.powerOn=p.powerOn;if(typeof p.caption==='boolean')q.caption=p.caption;if(typeof p.action==='string')q.action=p.action.slice(0,200);
@@ -138,7 +138,7 @@ function apply(e,p){
  e.style.translate='none';e.style.rotate='none';e.style.scale='none';
  e.style.transformOrigin='50% 50%';const native=b.transform|| (e instanceof HTMLButtonElement?'translate(-50%,-50%)':'');e.style.transform='translate('+((p.x||0)*r.width/100)+'px,'+((p.y||0)*r.height/100)+'px) '+(native==='none'?'':native)+' rotate('+(p.rotation||0)+'deg) scale('+(p.mirror?-f:f)+','+f+')';
  e.style.opacity=p.opacity===undefined?b.opacity:String(p.opacity/100);
- e.style.filter=(p.brightness!==undefined?'brightness('+p.brightness+'%) ':'')+(p.glow?'drop-shadow(0 0 '+(p.glow/8)+'px #ffd88c)':'')||b.filter;
+ e.style.filter=(p.brightness!==undefined?'brightness('+p.brightness+'%) ':'')+(p.glow?'drop-shadow(0 0 '+(p.glow/8)+'px '+(p.glowInvert?'#080604':'#ffd88c')+')':'')||b.filter;
  e.style.width=p.width?p.width+'%':b.width;e.style.height=p.height?p.height+'%':b.height;
  if(p.kind==='power')e.setAttribute('aria-pressed',String(!!p.powerOn));e.toggleAttribute('data-ae-deleted',!!p.deleted);e.toggleAttribute('data-ae-removed',!!p.removed);if(p.kind==='switch'&&e.id!=='p-switch')e.dataset.swipeDirection=window.algarBetaSliderDirection?.(e)||'up';
  const label=labelOf(e);if(label){if(!labels.has(e))labels.set(e,label.textContent);const target=namedRoutes().find(x=>x.id===(p.route||e.dataset.floorTarget||e.dataset.way));const value=(p.kind||nativeKind(e))==='arrow'?(target?.label||labels.get(e)):(p.label??labels.get(e));if(label.textContent!==value)label.textContent=value;}
@@ -181,10 +181,10 @@ function renderList(list=elements()){
 
  if(!find(selected))selected='';renderTrash();
 }
-function control(parent,label,value,min,max,step,callback){
+function control(parent,label,value,min,max,step,callback,magnet=null){
  const l=document.createElement('label'),s=document.createElement('span'),i=document.createElement('input');const o=document.createElement('output');l.className='ae-range';s.textContent=label;o.textContent=value;i.type='range';i.min=min;i.max=max;i.step=step;i.value=value;
  i.addEventListener('pointerdown',snapshot);i.addEventListener('keydown',e=>{if(!e.repeat)snapshot();});
- i.addEventListener('input',()=>{o.textContent=i.value;callback(+i.value);});i.addEventListener('change',persist);l.append(s,i,o);parent.append(l);
+ i.addEventListener('input',()=>{let v=+i.value;if(magnet!==null&&Math.abs(v-magnet)<=Math.max(step,(max-min)*.025)){v=magnet;i.value=String(v);}o.textContent=i.value;callback(v);});i.addEventListener('change',persist);l.append(s,i,o);parent.append(l);
 }
 function selectControl(parent,label,value,options,callback){
  const l=document.createElement('label'),i=document.createElement('select');l.append(document.createTextNode(label));
@@ -202,16 +202,17 @@ function renderFields(){
  fields.replaceChildren();const e=find(selected),p=item(selected)||{},r=rec();
  if(e){
   if(e instanceof HTMLButtonElement){
+   const kind=p.kind==='original'||!p.kind?nativeKind(e):p.kind;
    const typeTitle=document.createElement('strong');typeTitle.textContent=types.find(([id])=>id===(p.kind&&p.kind!=='original'?p.kind:nativeKind(e)))?.[1]||'Взаимодействие';fields.append(typeTitle);
    const l=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=p.caption??!!(labelOf(e)&&!labelOf(e).hidden);check.style.width='auto';l.append(check,document.createTextNode(' Добавить подпись'));check.onchange=()=>{snapshot();change('caption',check.checked);persist();renderFields();};fields.append(l);
    if(check.checked&&kind!=='arrow'){const l=document.createElement('label'),i=document.createElement('input');i.type='text';i.maxLength=100;i.value=p.label??labelOf(e)?.textContent??title(e);l.append(document.createTextNode('Подпись'),i);i.onchange=()=>{snapshot();change('label',i.value);persist();};fields.append(l);}
-   const kind=p.kind==='original'||!p.kind?nativeKind(e):p.kind;
+
    if(kind==='power'){selectControl(fields,'Звук кнопки',p.sound||'relay',[['relay','Щелчок реле'],['soft','Мягкий щелчок'],['mechanical','Механический щелчок'],['pulse','Энергетический импульс'],['chime','Кристаллический сигнал'],['none','Без звука']],v=>{change('sound',v);bridge()?.sliderSound?.(v);});selectControl(fields,'Начальное состояние',p.powerOn?'on':'off',[['off','Выключено'],['on','Включено']],v=>change('powerOn',v==='on'));}if(kind==='chat'||kind==='eye')renderDialogue(fields,p,kind==='eye');if(kind==='switch'){selectControl(fields,'Звук слайдера',p.sound||'light',[['light','Переключатель света'],['cut','Разрез'],['metal','Металлическое скольжение'],['crystal','Кристаллический импульс'],['none','Без звука']],v=>{change('sound',v);bridge()?.sliderSound?.(v);});selectControl(fields,'Режим слайдера',p.swipeMode||'invert',[['once','Одно направление'],['invert','Инвертировать после срабатывания']],v=>change('swipeMode',v));selectControl(fields,'Начальное направление',p.swipeDirection||'up',[['up','Вверх'],['down','Вниз']],v=>change('swipeDirection',v));}
    if(kind==='hidden'){const info=document.createElement('p');info.textContent='Невидимая область до обнаружения. После нажатия — оригинальное обнаружение предмета, если привязано игровое действие.';fields.append(info);}
    if(kind==='arrow'){selectControl(fields,'Форма стрелки',p.arrowShape||'straight',[['straight','Классическая'],['twist-right','Витая вправо'],['twist-left','Витая влево'],['portal','Портал']],v=>{change('arrowShape',v);persist();});const routes=namedRoutes(),groups=[...new Set(routes.map(x=>x.group||'Другие сцены'))];let group=routes.find(x=>x.id===p.route)?.group||groups[0]||'';const targetBox=document.createElement('div');const draw=()=>{targetBox.replaceChildren();selectControl(targetBox,'Переход в сцену',p.route||'',[['','Без нового перехода'],...routes.filter(x=>(x.group||'Другие сцены')===group).map(x=>[x.id,x.label+(x.state==='planned'?' (не готова)':x.state==='locked'?' (закрыта сюжетом)':'')])],v=>{change('route',v);if(v)change('action','');});};selectControl(fields,'Группа сцен',group,groups.map(x=>[x,x]),v=>{group=v;draw();});fields.append(targetBox);draw();}
    if(kind!=='arrow'){const actions=elements().filter(x=>x instanceof HTMLButtonElement&&x!==e&&!x.dataset.aeExtra&&!item(key(x))?.deleted&&nativeKind(x)===kind);selectControl(fields,'Игровое действие',p.action||'',[['',e.dataset.aeExtra?'Без события':'Исходное действие'],...actions.map(x=>[key(x),title(x)])],v=>{change('action',v);if(v)change('route','');});}
   }
-  for(const [k,label,min,max,def,step] of specs)if(!['mirror','x','y'].includes(k))control(fields,label,p[k]??def,min,max,step,v=>change(k,v));
+  for(const [k,label,min,max,def,step] of specs)if(!['mirror','x','y'].includes(k)&&(!(e instanceof HTMLButtonElement)||!['width','height','brightness'].includes(k))){control(fields,label,p[k]??def,min,max,step,v=>change(k,v),['rotation','scale','opacity','brightness'].includes(k)?def:null);if(k==='glow'){const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=!!p.glowInvert;i.style.width='auto';l.append(i,document.createTextNode(' Инвертировать'));i.onchange=()=>{snapshot();change('glowInvert',i.checked);persist();};fields.append(l);}}
   const mirror=document.createElement('button');mirror.type='button';mirror.textContent=p.mirror?'Отразить: вкл.':'Отразить: выкл.';mirror.setAttribute('aria-pressed',String(!!p.mirror));mirror.onclick=()=>{snapshot();change('mirror',p.mirror?0:1);persist();renderFields();};fields.append(mirror);
 
  }
