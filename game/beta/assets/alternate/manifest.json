@@ -11,6 +11,9 @@
     "assets/locations/committee-waiting.webp": "assets/alternate/locations/committee-waiting.webp",
     "assets/locations/committee-common.webp": "assets/alternate/locations/committee-common.webp",
     "assets/locations/committee-vestibule.webp": "assets/alternate/locations/committee-vestibule.webp",
-    "assets/locations/committee-administrative.webp": "assets/alternate/locations/committee-administrative.webp"
+    "assets/locations/committee-administrative.webp": "assets/alternate/locations/committee-administrative.webp",
+    "assets/characters/alan/pose-2.webp": "assets/alternate/characters/alan/pose-2.webp",
+    "assets/characters/alan/pose-4.webp": "assets/alternate/characters/alan/pose-4.webp",
+    "assets/characters/alan/pose-6.webp": "assets/alternate/characters/alan/pose-6.webp"
   }
 }
