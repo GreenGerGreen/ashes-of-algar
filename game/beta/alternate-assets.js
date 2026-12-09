@@ -2,7 +2,7 @@
 (()=>{
 'use strict';
 const prefix='assets/alternate/',table=new Map(),menus=new Map(),ready=new Set(),pending=new Set(),failed=new Set();
-const enabled=()=>!!window.algarBetaBackgrounds?.alternative();
+const enabled=()=>window.algarBetaBackgrounds?.activePack()==='alternative';
 const canonical=src=>{if(typeof src!=='string')return '';try{const u=new URL(src,document.baseURI),base=new URL('.',document.baseURI);return u.origin===base.origin&&u.pathname.startsWith(base.pathname)?u.pathname.slice(base.pathname.length):'';}catch{return '';}};
 const valid=src=>typeof src==='string'&&src.startsWith(prefix)&&!src.includes('..')&&/\.(?:png|webp|jpe?g)$/i.test(src);
 function notify(){window.dispatchEvent(new Event('algar:alternate-assets-ready'));}
