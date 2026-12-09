@@ -47,3 +47,6 @@
 @media(prefers-reduced-motion:reduce){#committee-effects *{animation:none!important}#beta-office-actors img,#committee-katrin-actors img{transition:none!important}}
 
 #p-nav[data-area="committee"] .p-way[data-floor-ready="false"] .way-mark{opacity:.57;filter:saturate(.6)}
+
+/* Alternative portrait crops are anchored to the bottom, not stretched into standing silhouettes. */
+#beta-office-actors #beta-irel-actor.alternate-dialogue-portrait,#committee-katrin-actors img.alternate-dialogue-portrait{height:100%;top:4%;object-position:center bottom!important}

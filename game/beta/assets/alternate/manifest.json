@@ -18,6 +18,45 @@
     "assets/characters/alan/pose-3.webp": "assets/alternate/characters/alan/pose-3.webp",
     "assets/characters/katrin/pose-2.webp": "assets/alternate/characters/katrin/pose-2.webp",
     "assets/characters/katrin/pose-3.webp": "assets/alternate/characters/katrin/pose-3.webp",
-    "assets/characters/irel/beta-standing.webp": "assets/alternate/characters/irel/beta-standing.webp"
+    "assets/characters/irel/beta-standing.webp": "assets/alternate/characters/irel/beta-standing.webp",
+    "assets/characters/irel/skeptic.webp": "assets/alternate/characters/irel/skeptic.webp",
+    "assets/characters/irel/glasses.webp": "assets/alternate/characters/irel/glasses.webp",
+    "assets/characters/irel/annoyed.webp": "assets/alternate/characters/irel/annoyed.webp",
+    "assets/characters/irel/smirk.webp": "assets/alternate/characters/irel/smirk.webp",
+    "assets/characters/irel/tired.webp": "assets/alternate/characters/irel/tired.webp",
+    "assets/characters/irel/pleased.webp": "assets/alternate/characters/irel/pleased.webp",
+    "assets/characters/irel/plea.webp": "assets/alternate/characters/irel/plea.webp"
+  },
+  "extras": {
+    "assets/characters/irel/extra-surprise.webp": {
+      "src": "assets/alternate/characters/irel/surprise.webp",
+      "fallback": "assets/characters/irel/plea.webp",
+      "label": "Удивление"
+    },
+    "assets/characters/katrin/extra-document.webp": {
+      "src": "assets/alternate/characters/katrin/document.webp",
+      "fallback": "assets/characters/katrin/pose-3.webp",
+      "label": "С документом"
+    },
+    "assets/characters/katrin/extra-proud.webp": {
+      "src": "assets/alternate/characters/katrin/proud.webp",
+      "fallback": "assets/characters/katrin/pose-2.webp",
+      "label": "Самодовольная улыбка"
+    },
+    "assets/characters/katrin/extra-inspection.webp": {
+      "src": "assets/alternate/characters/katrin/inspection.webp",
+      "fallback": "assets/characters/katrin/pose-4.webp",
+      "label": "Осмотр документа"
+    },
+    "assets/characters/alan/extra-full-front.webp": {
+      "src": "assets/alternate/characters/alan/full-front.webp",
+      "fallback": "assets/characters/alan/pose-1.webp",
+      "label": "В полный рост — анфас"
+    },
+    "assets/characters/alan/extra-full-back.webp": {
+      "src": "assets/alternate/characters/alan/full-back.webp",
+      "fallback": "assets/characters/alan/pose-7.webp",
+      "label": "В полный рост — со спины"
+    }
   }
 }
