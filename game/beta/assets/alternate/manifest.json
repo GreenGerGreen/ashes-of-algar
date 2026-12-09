@@ -1,5 +1,12 @@
 {
   "format": "algar-alternate-art-v1",
-  "menu": {},
-  "assets": {}
+  "menu": {
+    "ru": {
+      "src": "assets/alternate/menu/background-ru.jpg",
+      "bakedLabels": true
+    }
+  },
+  "assets": {
+    "assets/characters/alan/pose-1.webp": "assets/alternate/characters/alan/pose-1.webp"
+  }
 }
