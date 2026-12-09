@@ -1,0 +1,25 @@
+/* Independent alternate artwork; original source names are stable game IDs. */
+(()=>{
+'use strict';
+const prefix='assets/alternate/',table=new Map(),menus=new Map(),ready=new Set(),pending=new Set(),failed=new Set();
+const enabled=()=>!!window.algarBetaBackgrounds?.alternative();
+const canonical=src=>{if(typeof src!=='string')return '';try{const u=new URL(src,document.baseURI),base=new URL('.',document.baseURI);return u.origin===base.origin&&u.pathname.startsWith(base.pathname)?u.pathname.slice(base.pathname.length):'';}catch{return '';}};
+const valid=src=>typeof src==='string'&&src.startsWith(prefix)&&!src.includes('..')&&/\.(?:png|webp|jpe?g)$/i.test(src);
+function notify(){window.dispatchEvent(new Event('algar:alternate-assets-ready'));}
+function available(path){if(!valid(path)||failed.has(path))return '';if(ready.has(path))return path;if(!pending.has(path)){pending.add(path);const image=new Image();image.onload=()=>{pending.delete(path);ready.add(path);notify();};image.onerror=()=>{pending.delete(path);failed.add(path);notify();};image.src=path;}return '';}
+function alternate(src){return enabled()?available(table.get(canonical(src))):'';}
+function resolve(src){return alternate(src)||src;}
+function menu(lang){if(!enabled())return null;const item=menus.get(lang);if(!item)return null;const src=available(item.src);return src?{src,bakedLabels:!!item.bakedLabels}:null;}
+const originals=new WeakMap();
+function updateSprite(img){if(!(img instanceof HTMLImageElement))return;const src=img.getAttribute('src');let prior=originals.get(img);if(prior&&canonical(src)!==canonical(prior.display)){originals.delete(img);prior=null;}
+ const original=prior?.original||src;if(!canonical(original).startsWith('assets/characters/'))return;
+ const next=resolve(original);if(next===original){if(prior){originals.delete(img);if(src!==original)img.setAttribute('src',original);}return;}
+ if(!prior||prior.display!==next){originals.set(img,{original,display:next});if(src!==next)img.setAttribute('src',next);}
+}
+function syncSprites(){for(const img of document.querySelectorAll('#prologue img'))updateSprite(img);}
+const root=document.getElementById('prologue');
+if(root)new MutationObserver(records=>{for(const r of records){if(r.type==='attributes')updateSprite(r.target);else for(const node of r.addedNodes)if(node instanceof Element){if(node instanceof HTMLImageElement)updateSprite(node);for(const img of node.querySelectorAll('img'))updateSprite(img);}}}).observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:['src']});
+window.addEventListener('algar:graphics-mode-change',syncSprites);window.addEventListener('algar:alternate-assets-ready',syncSprites);
+window.algarAlternateAssets={resolve,alternate,menu,stats:()=>({mapped:table.size+menus.size,ready:ready.size,failed:failed.size})};
+fetch(prefix+'manifest.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Manifest '+r.status);return r.json();}).then(data=>{for(const [src,dest] of Object.entries(data.assets||{}))if(/^assets\/(?:locations|characters)\//.test(src)&&valid(dest))table.set(src,dest);for(const [lang,item] of Object.entries(data.menu||{}))if(item&&valid(item.src))menus.set(lang,{src:item.src,bakedLabels:!!item.bakedLabels});notify();}).catch(e=>{console.warn('Alternate artwork manifest:',e.message);notify();});
+})();
