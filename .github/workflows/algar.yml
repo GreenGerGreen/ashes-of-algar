@@ -71,6 +71,8 @@ jobs:
                   check(m['kind'] == 'patch' and beta_action is None, 'Beta-only patch cannot change branch lifecycle')
                   check(all(name == 'version.json' or name.startswith('beta/') for name in files) and all(name.startswith('beta/') for name in deleted), 'Beta-only patch cannot modify the main game')
                   check('beta/version.json' in files, 'Missing beta revision metadata')
+              check(m.get('from') == m.get('to'), 'Beta patch must preserve the main version')
+              check(all(isinstance(m.get(k), str) and re.fullmatch(r'\d+(?:\.\d+)+', m[k]) for k in ('beta_from', 'beta_to')) and m['beta_from'] != m['beta_to'], 'Invalid beta revision metadata')
               if m['kind'] == 'initial':
                   check(not root.exists(), 'Initial setup already exists. Use a patch.')
                   check(m.get('from') is None and not deleted and beta_action is None, 'Invalid initial archive')
@@ -79,7 +81,14 @@ jobs:
                   check(root.is_dir() and (root / 'version.json').is_file(), 'Install the initial archive first')
                   check(not any(p.is_symlink() for p in root.rglob('*')), 'Symlinks not supported')
                   current = json.loads((root / 'version.json').read_text())['version']
-                  check(current == m.get('from') and current != m['to'], f'Expected version {m.get("from")}, found {current}')
+                  check(current == m.get('from'), f'Expected version {m.get("from")}, found {current}')
+                  if channel == 'beta':
+                      check((root / 'beta/version.json').is_file(), 'Initialize beta first')
+                      current_beta = json.loads((root / 'beta/version.json').read_text())['version']
+                      check(current_beta == m['beta_from'], f'Expected beta {m["beta_from"]}, found {current_beta}')
+                      check(hashlib.sha256((root / 'version.json').read_bytes()).hexdigest() == files['version.json'], 'Beta patch must not modify main version metadata')
+                  else:
+                      check(current != m['to'], 'Version already installed')
                   shutil.copytree(root, staged)
               # Explicit, versioned operations only. No ZIP-provided program is executed.
               beta = staged / 'beta'
@@ -122,6 +131,8 @@ jobs:
                   target.write_bytes(data)
               check((staged/'index.html').is_file(), 'Missing entry page')
               check(json.loads((staged/'version.json').read_text())['version'] == m['to'], 'Version mismatch')
+              if channel == 'beta':
+                  check(json.loads((staged/'beta/version.json').read_text())['version'] == m['beta_to'], 'Beta version mismatch')
               if beta_action in ('snapshot', 'reset'):
                   check(all((beta / name).is_file() for name in ('index.html','game.js','version.json','story-bootstrap.js','story-bridge.js','story-structure.js')), 'Incomplete beta snapshot')
                   check((beta / 'assets').is_dir() and (beta / 'minigames').is_dir(), 'Incomplete beta assets')
