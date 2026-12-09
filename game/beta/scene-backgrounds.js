@@ -28,8 +28,49 @@ function selectedUrl(key,alt=alternative){return (alt?backgroundUrl(altKey(key))
 function automaticArt(key,alt=alternative){return !!alt&&!backgroundUrl(altKey(key));}
 function selectedRecord(key){return files.get(key)||(key?.startsWith('native:room:')?files.get(key.replace(/^native:room:[^:]+:/,'native:')):undefined);}
 const stage=document.getElementById('stage');
+// Render a separate stylized bitmap. Never change the original src or IndexedDB record.
+function stylizePixels(p,w,h){
+ const gray=new Uint8Array(w*h);
+ for(let i=0,j=0;i<p.length;i+=4,j++)gray[j]=Math.round(p[i]*.299+p[i+1]*.587+p[i+2]*.114);
+ const clamp=v=>Math.max(0,Math.min(255,v));
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const j=y*w+x,i=j*4,l=gray[j];
+  if(!p[i+3])continue;
+  const left=gray[x?j-1:j],right=gray[x<w-1?j+1:j],up=gray[y?j-w:j],down=gray[y<h-1?j+w:j];
+  const mean=(left+right+up+down+l*4)/8;
+  const edge=Math.abs(right-left)+Math.abs(down-up);
+  const tone=Math.round(mean/24)*24;
+  const delta=(tone-l)*.84+(l-128)*.19-Math.min(32,Math.max(0,edge-15)*.31);
+  for(let k=0;k<3;k++)p[i+k]=clamp(l+(p[i+k]-l)*.82+delta);
+ }
+ return p;
+}
+const rendered=new Map(),pending=new Set(),failed=new Set();
+function bitmapFor(src){
+ if(!src)return '';
+ if(rendered.has(src)){const value=rendered.get(src);rendered.delete(src);rendered.set(src,value);return value;}
+ if(pending.has(src)||failed.has(src))return '';
+ pending.add(src);
+ const image=new Image();
+ image.onload=()=>{try{
+  const c=document.createElement('canvas'),scale=Math.min(1,2560/Math.max(image.naturalWidth,image.naturalHeight));
+  c.width=Math.max(1,Math.round(image.naturalWidth*scale));c.height=Math.max(1,Math.round(image.naturalHeight*scale));
+  const ctx=c.getContext('2d',{willReadFrequently:true});if(!ctx)throw Error('Canvas unavailable');
+  ctx.drawImage(image,0,0,c.width,c.height);
+  const pixels=ctx.getImageData(0,0,c.width,c.height);stylizePixels(pixels.data,c.width,c.height);ctx.putImageData(pixels,0,0);
+  c.toBlob(blob=>{pending.delete(src);if(!blob){failed.add(src);refresh();return;}const url=URL.createObjectURL(blob);rendered.set(src,url);
+   while(rendered.size>6){const first=rendered.keys().next().value;URL.revokeObjectURL(rendered.get(first));rendered.delete(first);}
+   refresh();
+  },'image/jpeg',.94);
+ }catch(e){pending.delete(src);failed.add(src);console.warn('Alternate art fallback:',e.message);refresh();}};
+ image.onerror=()=>{pending.delete(src);failed.add(src);refresh();};
+ image.src=src;return '';
+}
+const menuLayer=document.createElement('img');menuLayer.id='algar-auto-menu-image';menuLayer.alt='';menuLayer.hidden=true;menuLayer.setAttribute('aria-hidden','true');stage.prepend(menuLayer);
+function showImage(el,src){if(src){if(el.getAttribute('src')!==src)el.setAttribute('src',src);}else el.removeAttribute('src');el.hidden=!src;}
+
 let menuUrl='';
-function refreshMenu(){const next=alternative?urls.get(MENU_ALT)||'':'';if(next!==menuUrl){menuUrl=next;if(next)stage.style.backgroundImage='url('+JSON.stringify(next)+')';else stage.style.removeProperty('background-image');}stage.classList.toggle('algar-alt-menu-art',!!next);stage.classList.toggle('algar-auto-menu-art',alternative&&!next);}
+function refreshMenu(){const next=alternative?urls.get(MENU_ALT)||'':'';if(next!==menuUrl){menuUrl=next;if(next)stage.style.backgroundImage='url('+JSON.stringify(next)+')';else stage.style.removeProperty('background-image');}stage.classList.toggle('algar-alt-menu-art',!!next);stage.classList.toggle('algar-auto-menu-art',alternative&&!next);const src=alternative&&!next&&root.hidden?(stage.classList.contains('ru')?'assets/menu/background-ru.webp':'assets/menu/background-international.webp'):'';const output=src?bitmapFor(src):'';menuLayer.toggleAttribute('data-rendered-art',!!output);showImage(menuLayer,output||src);}
 function syncGraphicsUI(){stage.classList.toggle('algar-alternative',alternative);for(const el of document.querySelectorAll('[data-algar-graphics-toggle]')){el.checked=alternative;}const controls=document.getElementById('alt-menu-controls');if(controls)controls.hidden=!alternative;const status=document.getElementById('alt-menu-status');if(status)status.textContent=files.has(MENU_ALT)?'Готовый альтернативный фон меню':'Автоматический альтернативный стиль включён. Загрузка изображений не требуется.';}
 function setMode(on){alternative=!!on;try{localStorage.setItem(GRAPHICS_KEY,alternative?'alternative':'normal');}catch{}syncGraphicsUI();refresh();window.dispatchEvent(new Event('algar:graphics-mode-change'));}
 
@@ -38,7 +79,16 @@ function remember(record){const prior=urls.get(record.key);if(prior)URL.revokeOb
 function forget(key){const prior=urls.get(key);if(prior)URL.revokeObjectURL(prior);urls.delete(key);files.delete(key);}
 function all(database){return new Promise((resolve,reject)=>{const req=database.transaction('backgrounds','readonly').objectStore('backgrounds').getAll();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 function write(database,fn){return new Promise((resolve,reject)=>{const tx=database.transaction('backgrounds','readwrite');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Transaction aborted'));try{fn(tx.objectStore('backgrounds'));}catch(e){try{tx.abort();}catch{}reject(e);}});}
-function refresh(){refreshMenu();const base=currentKey(),k=editKey(base),url=selectedUrl(base);stage.classList.toggle('algar-auto-scene-art',automaticArt(base));overlay.toggleAttribute('data-alt-art',alternative&&!!backgroundUrl(altKey(base)));if(k===activeKey&&url===activeUrl)return;activeKey=k;activeUrl=url;overlay.hidden=!url;overlay.style.display=url?'block':'none';if(url)overlay.src=url;else overlay.removeAttribute('src');}
+function refresh(){
+ refreshMenu();
+ const base=currentKey(),k=editKey(base),normal=backgroundUrl(base),authored=alternative?backgroundUrl(altKey(base)):'',auto=!!base&&automaticArt(base),source=auto?(normal||bg.getAttribute('src')):'',bitmap=source?bitmapFor(source):'',url=authored||bitmap||normal;
+ stage.classList.toggle('algar-auto-scene-art',auto);
+ overlay.toggleAttribute('data-alt-art',!!authored||!!bitmap);
+ // When the generated image replaces native art, retain the native camera transform.
+ overlay.toggleAttribute('data-auto-native',!!bitmap&&!normal);if(bitmap&&!normal){overlay.style.transform=bg.style.transform;overlay.style.transformOrigin=bg.style.transformOrigin||getComputedStyle(bg).transformOrigin;}else{overlay.style.removeProperty('transform');overlay.style.removeProperty('transform-origin');}
+ if(k===activeKey&&url===activeUrl)return;
+ activeKey=k;activeUrl=url;overlay.style.display=url?'block':'none';showImage(overlay,url);
+}
 const ready=(async()=>{try{const database=await db();for(const r of await all(database))if(r.blob instanceof Blob)remember(r);refresh();}catch(e){loadError=e;}})();
 async function ensure(){await ready;if(loadError)throw loadError;return db();}
 async function inspect(file){if(!file||!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>25*1024*1024)throw Error('Выберите PNG, JPEG или WebP до 25 МБ');const url=URL.createObjectURL(file);try{const im=new Image();await new Promise((resolve,reject)=>{im.onload=resolve;im.onerror=()=>reject(Error('Не удалось открыть изображение'));im.src=url;});if(!im.naturalWidth||!im.naturalHeight)throw Error('Некорректное изображение');return {width:im.naturalWidth,height:im.naturalHeight};}finally{URL.revokeObjectURL(url);}}
@@ -58,7 +108,8 @@ document.getElementById('alt-menu-upload')?.addEventListener('click',()=>pick(as
 document.getElementById('alt-menu-reset')?.addEventListener('click',async()=>{if(!confirm('Убрать альтернативный фон главного меню?'))return;try{await reset(MENU_ALT);syncGraphicsUI();}catch(e){alert(e.message);}});
 syncGraphicsUI();ready.then(()=>{syncGraphicsUI();refresh();});
 let scheduled=false;function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;refresh();});}
-new MutationObserver(schedule).observe(bg,{attributes:true,attributeFilter:['src','hidden']});
+new MutationObserver(schedule).observe(bg,{attributes:true,attributeFilter:['src','hidden','style']});
+new MutationObserver(schedule).observe(stage,{attributes:true,attributeFilter:['class']});
 new MutationObserver(schedule).observe(root,{attributes:true,attributeFilter:['hidden']});
 document.addEventListener('algar-story-ready',schedule);
 setInterval(refresh,200);
