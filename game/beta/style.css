@@ -300,33 +300,8 @@
 #stage.algar-alt-menu-art .menuBtn:hover{background:#273c48bf}
 #stage.algar-alternative input[data-algar-graphics-toggle]{accent-color:#72a5b0}
 
-/* Automatic alternate rendering: preserve image geometry, original palette relationships
-   and existing source assets. Individually authored alternatives take precedence. */
-#stage.algar-alternative{--algar-art-grade:contrast(1.19) saturate(.82) brightness(.93)}
-#stage.algar-auto-menu-art:not(.prologue-active)::before{
- content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
- background:inherit;filter:var(--algar-art-grade);
-}
-#stage.algar-auto-menu-art:not(.prologue-active) :is(#atmosphere,#foliageLayer,#skyCloudOverlay){filter:var(--algar-art-grade)}
-#stage.algar-auto-scene-art #p-bg,
-#stage.algar-auto-scene-art #p-arrival,
-#stage.algar-auto-scene-art #ae-replacement-background:not([data-alt-art]){filter:var(--algar-art-grade)}
-#stage.algar-alternative #p-katrin-layers,
-#stage.algar-alternative #committee-katrin-actors,
-#stage.algar-alternative #beta-office-actors,
-#stage.algar-alternative #ae-art-layers{filter:var(--algar-art-grade)}
-#stage.algar-alternative #p-alan{filter:var(--algar-art-grade) drop-shadow(.15cqw .15cqw .35cqw #0005)}
-#stage.algar-alternative #p-alan.quiet{filter:var(--algar-art-grade) brightness(.77) saturate(.88) drop-shadow(.15cqw .15cqw .35cqw #0005)}
-#stage.algar-alternative .algar-auto-preview{filter:var(--algar-art-grade)}
-#stage.algar-alternative #alt-menu-controls summary{cursor:pointer;color:#dbe4e6;font-size:clamp(12px,1.2cqw,20px)}
 
-/* Actual generated bitmap instead of relying on pseudo-element background inheritance. */
-#stage.algar-alternative{--algar-art-grade:contrast(1.38) saturate(.73) brightness(.93)}
-#stage.algar-auto-menu-art:not(.prologue-active)::before{content:none}
-#algar-auto-menu-image{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;z-index:0;pointer-events:none}
-#algar-auto-menu-image[hidden]{display:none!important}
-#algar-auto-menu-image:not([data-rendered-art]){filter:var(--algar-art-grade)}
-#stage.algar-auto-menu-art :is(#atmosphere,#foliageLayer,#skyCloudOverlay){visibility:hidden!important}
-#stage.algar-auto-scene-art #ae-replacement-background[data-alt-art]{filter:none}
-#stage.algar-auto-scene-art #ae-replacement-background[data-auto-native]{transform-origin:0 0}
-#stage.algar-alternative #ae-dialogue-actor{filter:var(--algar-art-grade)}
+/* Alternate menu artwork can include the Russian lettering already. */
+#stage.algar-alt-baked-labels .title,#stage.algar-alt-baked-labels .subtitle,#stage.algar-alt-baked-labels .menuBtn{color:transparent!important;text-shadow:none!important;background:transparent;border:0}
+#stage.algar-alt-baked-labels .menuBtn:hover{background:#ffffff10}
+#stage.algar-alternative #alt-menu-controls summary{cursor:pointer;color:#dbe4e6}
