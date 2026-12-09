@@ -8,6 +8,7 @@
   },
   "assets": {
     "assets/characters/alan/pose-1.webp": "assets/alternate/characters/alan/pose-1.webp",
-    "assets/locations/committee-waiting.webp": "assets/alternate/locations/committee-waiting.webp"
+    "assets/locations/committee-waiting.webp": "assets/alternate/locations/committee-waiting.webp",
+    "assets/locations/committee-common.webp": "assets/alternate/locations/committee-common.webp"
   }
 }
