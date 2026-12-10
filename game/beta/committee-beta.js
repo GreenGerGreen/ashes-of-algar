@@ -183,11 +183,17 @@ function editorPreviousPose(session){
  const paint=()=>{const f=editorPosition(previous,session,false);ghost.style.left=f.left+'%';ghost.style.top=f.top+'%';ghost.style.width=f.w+'%';ghost.style.height=f.size+'%';art.style.scale=f.flip?'-1 1':'1 1';};session.previousGhost=ghost;session.previousResize=paint;paint();
 }
 function editorWindow(row){dialog.style.setProperty('--ae-window-x',(row.windowX||0)+'%');dialog.style.setProperty('--ae-window-y',(row.windowY||0)+'%');dialog.style.setProperty('--ae-window-scale',String(editorBound(row.windowScale,50,140,100)/100));}
+// Full roster reserves stable positions, but only characters who have spoken are rendered during playback.
+function editorVisibleRoster(s,row,common){
+ if(common)return s.roster;
+ if(s.layout)return [row];
+ s.last.set(row.speaker,row);
+ return s.roster.filter(first=>s.last.has(first.speaker)).map(first=>s.last.get(first.speaker));
+}
 function editorDialogueLine(){
  const s=editorDialogue;if(!s)return;const row=s.rows[s.index],common=!!s.layout?.common;dialog.hidden=common;
  if(!common){dialog.dataset.speaker=row.speaker;dialog.dataset.side=row.side;dialog.style.transform='';editorWindow(row);dialog.classList.toggle('thought-mode',!!row.thought);dialog.classList.remove('p-final');name.textContent=s.chars.get(row.speaker)?.name||row.speaker;line.textContent=row.text;next.hidden=false;}
- if(!s.layout)s.last.set(row.speaker,row);
- const roster=s.layout&&!common?[row]:s.roster.map(first=>s.last.get(first.speaker)||first);
+ const roster=editorVisibleRoster(s,row,common);
  const focusFrame=editorPosition(row,s,common),focusX=focusFrame.left+focusFrame.w/2;
  for(const entry of roster){const a=s.actors.get(entry.speaker)||editorMakeActor(s,entry.speaker),f=editorPaintActor(a,entry,s,common,entry.speaker===row.speaker,focusX);if(entry.speaker===row.speaker){s.frame=f;if(!common)dialog.dataset.side=f.left+f.w/2<50?'left':'right';}}
  s.syncFloor?.();s.previousResize?.();
