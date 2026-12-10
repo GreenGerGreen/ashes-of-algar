@@ -19,3 +19,10 @@
 - Alternate pack only: darker engraved dialogue and thought panels, warm metallic interaction medallions, violet portal arcs and glints (existing arrow and clipping retained), layered blue-green vestibule magic, refined door crystal.
 - Original graphics, stage layout, scene state and stable game files unchanged. Reduced-motion handling retained.
 - No new character or background bitmap redraws in this patch. Facial gaze and canonical art remain outstanding. Browser visual validation still required.
+
+# BETA 1.96 — dialogue art integration
+
+- Alternate Katrin dialogue uses transparent seated portraits, contextual gesture/explain/clasped/warning poses during Linkor and call scenes, and Irel surprise for the access exchange. Full-standing Katrin background-bearing artwork is no longer the reception fallback.
+- Speaker-side correction and consistent anchored portraits; Veran's full-length welcome pose used at office exit. Existing sprite identities preserved. Alternate assets warmed and readiness events batched.
+- New beta sessions default to alternate art; an explicit existing graphics choice is retained. Stable files unchanged.
+- This is integration of existing art, not a new bitmap redraw or facial gaze correction. Browser visual testing and complete art replacement remain outstanding.
