@@ -1,0 +1,12 @@
+/* Single fixed dialogue frame for both speakers, thoughts, and graphics packs. */
+#stage #prologue #p-dialogue {
+ box-sizing:border-box!important;left:11.5%!important;right:11.5%!important;top:auto!important;bottom:4.2%!important;
+ width:77%!important;height:22%!important;min-height:0!important;max-height:22%!important;
+ padding:2.35cqw 6.3cqw 1.7cqw 2.5cqw!important;transform:none!important;translate:none!important;rotate:none!important;scale:none!important;
+}
+#stage #prologue #p-dialogue #p-name {left:50%!important;right:auto!important;transform:translateX(-50%)!important;}
+#stage #prologue #p-dialogue #p-text {max-height:100%;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;margin:0;}
+#stage #prologue #p-dialogue #p-next {right:2.3cqw!important;bottom:1.5cqw!important;}
+#stage #prologue #p-dialogue.p-reveal {animation:algar-fixed-dialogue-reveal .18s ease-out backwards;}
+@keyframes algar-fixed-dialogue-reveal {from{opacity:.55}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#stage #prologue #p-dialogue.p-reveal{animation:none}}
