@@ -8,11 +8,13 @@ const validID=id=>typeof id==='string'&&/^[a-z0-9-]{1,80}$/.test(id);
 const clamp=(v,min,max,def)=>Number.isFinite(v)?Math.max(min,Math.min(max,v)):def;
 const pack=()=>window.algarBetaBackgrounds?.activePack?.()||'original';
 const store=()=>window.algarBetaBackgrounds;
-const defaults={scale:100,x:0,y:0};
+const defaults={scale:100,x:0,y:0,cut:100};
 // One physical frame for calibration, comparisons and dialogue playback.
-const heightGrid=Object.freeze({aspect:10/9,maxCm:220,stepCm:20,sceneSize:80,sceneFloor:90});
-function dialogueFrame(row,width,height,target=null){const g=heightGrid,ratio=width>0&&height>0?g.aspect*height/width:.625;let size=clamp(row.actorSize,10,100,g.sceneSize),w=size*ratio,flip=row.side==='right',x=row.actorX??(flip?75:25);if(target){const leftSpace=Math.max(0,target.left-3),rightSpace=Math.max(0,100-target.right-3),onLeft=leftSpace>=rightSpace;if(row.actorX==null){flip=!onLeft;if(row.actorSize==null){size=Math.max(0,Math.min(size,(onLeft?leftSpace:rightSpace)/ratio));w=size*ratio;}x=onLeft?leftSpace-w/2:100-rightSpace+w/2;}}const y=row.actorY??(g.sceneFloor-size/2);return {size,w,flip,left:Math.max(0,Math.min(100-w,x-w/2)),top:Math.max(0,Math.min(100-size,y-size/2))};}
-const cleanCalibration=v=>({scale:clamp(v?.scale,25,200,100),x:clamp(v?.x,-50,50,0),y:clamp(v?.y,-50,50,0)});
+const heightGrid=Object.freeze({aspect:10/9,divisions:11,sceneSize:80,sceneFloor:100});
+function cutMask(cut){return 'inset(0 0 '+(100-clamp(cut,5,100,100))+'% 0)';}
+function snapFloor(v){v=clamp(v,0,100,100);return v>=98?100:v<=2?0:v;}
+function dialogueFrame(row,width,height,target=null,cut=100){const g=heightGrid,ratio=width>0&&height>0?g.aspect*height/width:.625;let size=clamp(row.actorSize,10,100,g.sceneSize),w=size*ratio,flip=row.side==='right',x=row.actorX??(flip?75:25);if(target){const leftSpace=Math.max(0,target.left-3),rightSpace=Math.max(0,100-target.right-3),onLeft=leftSpace>=rightSpace;if(row.actorX==null){flip=!onLeft;if(row.actorSize==null){size=Math.max(0,Math.min(size,(onLeft?leftSpace:rightSpace)/ratio));w=size*ratio;}x=onLeft?leftSpace-w/2:100-rightSpace+w/2;}}cut=clamp(cut,5,100,100);const floor=clamp(row.actorFloor,0,100,Number.isFinite(row.actorY)?clamp(row.actorY+size*(cut/100-.5),0,100,100):g.sceneFloor);return {size,w,flip,floor,cut,left:Math.max(0,Math.min(100-w,x-w/2)),top:floor-size*cut/100};}
+const cleanCalibration=v=>({scale:clamp(v?.scale,25,200,100),x:clamp(v?.x,-50,50,0),y:clamp(v?.y,-50,50,0),cut:clamp(v?.cut,5,100,100)});
 const empty=()=>({format:'algar-character-library-v1',characters:Object.create(null)});
 function clean(raw){
  const out=empty();
@@ -54,7 +56,10 @@ const style=document.createElement('style');style.textContent=`
 #algar-character-manager .acm-comparison{position:absolute;inset:0;pointer-events:none;opacity:.34}
 #algar-character-manager .acm-comparison-left{transform:translateX(-50%)}
 #algar-character-manager .acm-comparison-right{transform:translateX(50%)}
-#algar-character-manager .acm-preview>.acm-active-pose{z-index:1}
+#algar-character-manager .acm-preview>.acm-active-pose{position:absolute;inset:0;z-index:1;pointer-events:none}
+#algar-character-manager .acm-cut{position:absolute;left:0;right:0;height:22px;z-index:3;transform:translateY(-50%);cursor:ns-resize;touch-action:none;display:flex;align-items:center;justify-content:center;pointer-events:auto}
+#algar-character-manager .acm-cut::before{content:'';position:absolute;left:0;right:0;top:50%;border-top:2px solid #ff6962}
+#algar-character-manager .acm-cut span{position:relative;background:#8b342f;color:#fff;font:11px system-ui;padding:2px 6px;border-radius:4px;pointer-events:none}
 #algar-character-manager .acm-grid{position:absolute;inset:0;pointer-events:none;z-index:2}
 #algar-character-manager .acm-comparison-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:min(100%,390px);align-self:center}
 #algar-character-manager .acm-comparison-controls label{min-width:0;display:flex;flex-direction:column;gap:3px;margin:0;font-size:11px}
@@ -98,7 +103,7 @@ function comparisonControls(stage,chars,id){
    const select=selects[i];select.replaceChildren(new Option('Не показывать',''),...available.filter(c=>c.id!==choices[1-i]).map(c=>new Option(c.name,c.id)));select.value=choices[i];
    const character=available.find(c=>c.id===choices[i]),src=comparisonPose(character),layer=layers[i];layer.replaceChildren();
    if(!src)continue;
-   const img=el('img');img.alt='';img.decoding='async';preview(img,src);img.style.transform=transform(character.id,src);layer.append(img);
+   const img=el('img');img.alt='';img.decoding='async';preview(img,src);img.style.transform=transform(character.id,src);layer.style.clipPath=cutMask(calibration(character.id,src).cut);layer.append(img);
   }
  }
  paint();return controls;
@@ -120,16 +125,17 @@ function draw(){
  const poses=el('div','acm-poses');for(const src of current.poses){const b=button(label(current.id,src),()=>{selectedPose=src;draw();});b.setAttribute('aria-pressed',String(src===selectedPose));poses.append(b);}card.append(poses);
  if(!selectedPose){card.append(el('p','acm-empty','Загрузите изображение персонажа с прозрачным фоном.'));return;}
  const id=current.id,src=selectedPose,settings=cleanCalibration(calibration(id,src));
- const stage=el('div','acm-preview'),img=el('img','acm-active-pose');const comparisons=comparisonControls(stage,chars,id);img.alt='';img.decoding='async';preview(img,src);stage.append(img);
- const grid=el('div','acm-grid');for(let h=0;h<=heightGrid.maxCm;h+=heightGrid.stepCm){const line=el('div','acm-line');line.style.top=(100-h/heightGrid.maxCm*100)+'%';if(h===0)line.style.top='calc(100% - 1px)';if(h===heightGrid.maxCm)line.style.top='7px';line.append(el('span','',h+' см'));grid.append(line);}grid.append(el('div','acm-axis'));stage.append(grid);
+ const stage=el('div','acm-preview'),img=el('img'),mask=el('div','acm-active-pose');const comparisons=comparisonControls(stage,chars,id);img.alt='';img.decoding='async';preview(img,src);mask.append(img);stage.append(mask);
+ const grid=el('div','acm-grid');for(let h=0;h<=heightGrid.divisions;h++){const line=el('div','acm-line');line.style.top=(h/heightGrid.divisions*100)+'%';if(h===heightGrid.divisions)line.style.top='calc(100% - 1px)';grid.append(line);}grid.append(el('div','acm-axis'));stage.append(grid);const cutLine=el('div','acm-cut');cutLine.append(el('span','','↕ Нижняя граница'));cutLine.setAttribute('role','slider');cutLine.setAttribute('aria-label','Нижняя граница позы');cutLine.setAttribute('aria-valuemin','5');cutLine.setAttribute('aria-valuemax','100');cutLine.tabIndex=0;stage.append(cutLine);
  const caption=el('div','acm-caption',label(id,src));card.append(comparisons,stage,caption);
  const labelRow=el('div','acm-label'),labelInput=el('input');labelInput.type='text';labelInput.maxLength=100;labelInput.value=label(id,src);labelInput.setAttribute('aria-label','Подпись позы / эмоции');const saveLabel=()=>{const v=labelInput.value.trim();if(!v)return;record(id).labels[src]=v;if(save())draw();};labelRow.append(labelInput,button('✓',saveLabel));labelInput.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();saveLabel();}};card.append(labelRow);
- const paint=()=>{img.style.transform='translate('+settings.x+'%,'+settings.y+'%) scale('+(settings.scale/100)+')';};
+ const paint=()=>{img.style.transform='translate('+settings.x+'%,'+settings.y+'%) scale('+(settings.scale/100)+')';mask.style.clipPath=cutMask(settings.cut);cutLine.style.top='clamp(11px,'+settings.cut+'%,calc(100% - 11px))';cutLine.setAttribute('aria-valuenow',String(settings.cut));};
  const commit=()=>{record(id).calibration[pack()+'|'+src]={...settings};save();};
  const controls={};for(const [key,name,min,max] of [['scale','Размер',25,200],['x','Влево / вправо',-50,50],['y','Вверх / вниз',-50,50]]){const row=el('div','acm-control'),input=el('input'),out=el('output');input.type='range';input.min=min;input.max=max;input.step=1;input.value=settings[key];input.setAttribute('aria-label',name);out.textContent=settings[key]+'%';controls[key]=[input,out];input.oninput=()=>{settings[key]=Number(input.value);out.textContent=settings[key]+'%';paint();};input.onchange=commit;row.append(el('span','',name),input,out);card.append(row);}
  const sync=()=>{for(const k of Object.keys(controls)){controls[k][0].value=settings[k];controls[k][1].textContent=settings[k]+'%';}paint();};
+ let cutDrag=null;const moveCut=e=>{const r=stage.getBoundingClientRect();if(!r.height)return;const value=Math.round((e.clientY-r.top)*100/r.height);settings.cut=value>=97?100:clamp(value,5,100,100);paint();};cutLine.onpointerdown=e=>{e.preventDefault();e.stopPropagation();cutDrag=e.pointerId;cutLine.setPointerCapture(e.pointerId);};cutLine.onpointermove=e=>{if(cutDrag!==e.pointerId)return;e.stopPropagation();moveCut(e);};cutLine.onpointerup=cutLine.onpointercancel=e=>{if(cutDrag===e.pointerId){e.stopPropagation();cutDrag=null;commit();}};cutLine.onkeydown=e=>{if(!['ArrowUp','ArrowDown','End'].includes(e.key))return;e.preventDefault();settings.cut=e.key==='End'?100:clamp(settings.cut+(e.key==='ArrowDown'?1:-1),5,100,100);paint();commit();};
  let drag=null;stage.onpointerdown=e=>{e.preventDefault();stage.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,bx:settings.x,by:settings.y};};stage.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;const r=stage.getBoundingClientRect();settings.x=clamp(Math.round(drag.bx+(e.clientX-drag.x)*100/r.width),-50,50,0);settings.y=clamp(Math.round(drag.by+(e.clientY-drag.y)*100/r.height),-50,50,0);sync();};stage.onpointerup=stage.onpointercancel=e=>{if(drag?.id===e.pointerId){drag=null;commit();}};
- card.append(button('Сбросить положение и размер',()=>{Object.assign(settings,defaults);sync();commit();}));card.append(el('small','','Общая шкала 0–220 см. По краям — полупрозрачные половины других персонажей с их собственным сохранённым масштабом и смещением. Настройки меняют только центральную позу и применяются в пользовательских диалогах.'));paint();
+ card.append(button('Сбросить положение и размер',()=>{Object.assign(settings,defaults);sync();commit();}));card.append(el('small','','Общая сетка без числовых отметок. Перетащите красную нижнюю границу, чтобы обрезать позу. В диалогах эта граница по умолчанию совпадает с низом сцены; её можно передвинуть отдельно. Исходное изображение не изменяется.'));paint();
 }
-window.algarCharacterManager={open,merge,label,calibration,transform,source,isCustom,validPose,exportData,importData,heightGrid,dialogueFrame};
+window.algarCharacterManager={open,merge,label,calibration,transform,source,isCustom,validPose,exportData,importData,heightGrid,dialogueFrame,cutMask,snapFloor};
 })();
