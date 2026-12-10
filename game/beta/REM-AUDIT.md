@@ -26,3 +26,7 @@
 - Speaker-side correction and consistent anchored portraits; Veran's full-length welcome pose used at office exit. Existing sprite identities preserved. Alternate assets warmed and readiness events batched.
 - New beta sessions default to alternate art; an explicit existing graphics choice is retained. Stable files unchanged.
 - This is integration of existing art, not a new bitmap redraw or facial gaze correction. Browser visual testing and complete art replacement remain outstanding.
+
+# BETA 1.97 — optional full-length Katrin cutout
+
+- Added a hand-traced clipping silhouette of existing full-length artwork to the alternative pose catalogue. Not a new redraw; optional only until the edge quality is visually checked. Existing bitmap retained.
