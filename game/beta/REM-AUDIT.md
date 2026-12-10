@@ -94,3 +94,9 @@
 
 - Arrow editor: automatic, original/scripted, cinematic fade, blue-green magic ripple, one gentle approach, mist and no added effect. 200–1800 ms duration, 0–100% intensity, preview on current scene without travel. Automatic uses original scripted behavior for existing native arrows, cinematic for configured destinations, ripple for portal shape. Shared across graphics packs; stored per scene and element, included in import/export and undo.
 - Effects use one temporary stage layer and wait for the destination art. Existing scripted footsteps are not replaced; the gentle approach preset is a visual effect, not a new walking route or sound. Reduced-motion mode skips new live effects. Stable files unchanged; iPad testing pending.
+
+# BETA 2.10 — consistent arrow glow and settings polish
+
+- Comic arrows share a visible idle gold glow, including planned destination markers; touch devices no longer use sticky hover art for standard arrows. Pointer/keyboard active states and explicit editor opacity/glow settings are retained. Original pack retains its existing appearance and destination state behavior; portal mechanics unchanged.
+- Built-in graphics names are fixed to «Оригинал» and «Комикс», retaining their original IDs for saved scene data. Existing built-in legacy names are normalized, including imported backups; custom packs keep names and remain renameable.
+- Opening settings focuses the dialog title, not the native language select. Language selection opens only by deliberate user interaction. JS syntax and pack migration regression checked; iPad Safari visual testing pending.

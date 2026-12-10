@@ -22,9 +22,11 @@
 #stage[data-graphics-pack="alternative"] .rem208-arrow-art{pointer-events:none}
 #stage[data-graphics-pack="alternative"] .rem208-state{opacity:0;transition:opacity .15s ease}
 #stage[data-graphics-pack="alternative"] .rem208-state-0{opacity:1}
-#stage[data-graphics-pack="alternative"] :is(.p-way,#p-door-next):is(:hover,:focus-visible) .rem208-arrow-art .rem208-state-1{opacity:1}
+#stage[data-graphics-pack="alternative"] :is(.p-way,#p-door-next):focus-visible .rem208-arrow-art .rem208-state-1{opacity:1}
+@media (hover:hover) and (pointer:fine){#stage[data-graphics-pack="alternative"] :is(.p-way,#p-door-next):hover .rem208-arrow-art .rem208-state-1{opacity:1}}
 #stage[data-graphics-pack="alternative"] :is(.p-way,#p-door-next):active .rem208-arrow-art .rem208-state-2{opacity:1}
-#stage[data-graphics-pack="alternative"] :is(.p-way,#p-door-next):is(:hover,:focus-visible) .rem208-arrow-art .rem208-state-0,#stage[data-graphics-pack="alternative"] :is(.p-way,#p-door-next):active .rem208-arrow-art .rem208-state-1{opacity:0}
+#stage[data-graphics-pack="alternative"] :is(.p-way,#p-door-next):focus-visible .rem208-arrow-art .rem208-state-0,#stage[data-graphics-pack="alternative"] :is(.p-way,#p-door-next):active .rem208-arrow-art .rem208-state-1{opacity:0}
+@media (hover:hover) and (pointer:fine){#stage[data-graphics-pack="alternative"] :is(.p-way,#p-door-next):hover .rem208-arrow-art .rem208-state-0{opacity:0}}
 #stage[data-graphics-pack="alternative"] :is(.p-way,#p-door-next):active .rem208-arrow-art .rem208-state-0{opacity:0}
 #stage[data-graphics-pack="alternative"] .way-mark.ae-portal-active{filter:none!important}
 #stage[data-graphics-pack="alternative"] .ae-portal>.rem202-portal{display:none!important}
@@ -69,3 +71,16 @@
 #stage[data-graphics-pack="alternative"] #ae-add-types .ae-type-tile:hover .ae-thumbnail{--rem208-y:50%}
 #stage[data-graphics-pack="alternative"] #ae-add-types .ae-type-tile:active .ae-thumbnail{--rem208-y:100%}
 @media(prefers-reduced-motion:reduce){#stage[data-graphics-pack="alternative"] .rem208-portal-art *,#stage[data-graphics-pack="alternative"] #prologue :is(#p-switch,.ae-native-switch) .switch-swipe-shell{animation:none!important;transition:none!important}}
+
+/* 2.10: a shared, always-visible idle glow for comic arrows; no sticky touch hover. */
+
+#stage[data-graphics-pack="alternative"] #p-nav[data-area="committee"] .p-way[data-floor-ready="false"] .way-mark{opacity:1;filter:none}
+#stage[data-graphics-pack="alternative"] #prologue :is(.p-way,#p-door-next) .way-mark:not(.ae-portal-active){filter:none!important;opacity:1}
+#stage[data-graphics-pack="alternative"] #prologue :is(.p-way,#p-door-next) .way-mark:not(.ae-portal-active) .rem208-arrow-art{filter:drop-shadow(0 0 2.2px #ffd596cc) drop-shadow(0 0 5px #f4a44b88);opacity:1}
+#stage[data-graphics-pack="alternative"]:not(.still) #prologue :is(.p-way,#p-door-next) .way-mark:not(.ae-portal-active) .rem208-arrow-art{animation:rem210-arrow-light 2.8s ease-in-out infinite}
+@keyframes rem210-arrow-light{0%,100%{filter:drop-shadow(0 0 2.2px #ffd596cc) drop-shadow(0 0 5px #f4a44b88)}50%{filter:drop-shadow(0 0 3px #ffe2b3) drop-shadow(0 0 7px #f4a44baa)}}
+#stage[data-graphics-pack="alternative"] #prologue :is(.p-way,#p-door-next):active .rem208-arrow-art .rem208-state-1{opacity:0}
+#stage[data-graphics-pack="alternative"] #prologue :is(.p-way,#p-door-next):active .rem208-arrow-art .rem208-state-0{opacity:0}
+#stage[data-graphics-pack="alternative"] #prologue :is(.p-way,#p-door-next):active .rem208-arrow-art .rem208-state-2{opacity:1}
+@media (prefers-reduced-motion:reduce){#stage[data-graphics-pack="alternative"] #prologue .rem208-arrow-art{animation:none!important;transition:none!important}}
+#modal #panelTitle:focus{outline:none}
