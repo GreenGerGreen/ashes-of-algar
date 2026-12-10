@@ -24,7 +24,7 @@ const GRAPHICS_KEY='algar.beta.graphicsMode.v1',PACKS_KEY='algar.beta.graphicsPa
 const DEFAULT_PACKS=[{id:'original',name:'Оригинальная графика'},{id:'alternative',name:'Новая графика'}];
 const validPackId=id=>typeof id==='string'&&/^(original|alternative|pack-[a-z0-9-]{1,60})$/.test(id);
 function normalizePacks(raw){const result=DEFAULT_PACKS.map(p=>({...p})),seen=new Set(result.map(p=>p.id));if(Array.isArray(raw))for(const p of raw.slice(0,200)){if(!p||!validPackId(p.id)||typeof p.name!=='string'||!p.name.trim())continue;const name=p.name.trim().slice(0,80);if(seen.has(p.id)){if(p.id==='alternative')result[1].name=name;continue;}seen.add(p.id);result.push({id:p.id,name});}return result;}
-let packs=normalizePacks(null),activePack='original';try{packs=normalizePacks(JSON.parse(localStorage.getItem(PACKS_KEY)||'null'));const id=localStorage.getItem(ACTIVE_KEY)||(localStorage.getItem(GRAPHICS_KEY)==='alternative'?'alternative':'original');if(packs.some(p=>p.id===id))activePack=id;}catch{}
+let packs=normalizePacks(null),activePack='alternative';try{packs=normalizePacks(JSON.parse(localStorage.getItem(PACKS_KEY)||'null'));const oldMode=localStorage.getItem(GRAPHICS_KEY);const id=localStorage.getItem(ACTIVE_KEY)||(oldMode===null?'alternative':oldMode==='alternative'?'alternative':'original');if(packs.some(p=>p.id===id))activePack=id;}catch{}
 let alternative=activePack!=='original';
 const altKey=key=>!key?'':activePack==='alternative'?'native:alt:'+key:activePack==='original'?key:'native:alt:pack:'+activePack+':'+key;
 const menuKey=()=>altKey('menu');
