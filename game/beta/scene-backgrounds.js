@@ -4,7 +4,24 @@
 const root=document.getElementById('prologue'),bg=document.getElementById('p-bg');
 if(!root||!bg)return;
 const overlay=document.createElement('img');overlay.id='ae-replacement-background';overlay.alt='';overlay.setAttribute('aria-hidden','true');overlay.hidden=true;overlay.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;display:none';bg.after(overlay);
-const files=new Map(),urls=new Map();let dbPromise,loadError=null,activeKey='',activeUrl='';
+const files=new Map(),urls=new Map();let dbPromise,loadError=null,activeKey='',activeUrl='',targetUrl='',targetKey='',generation=0,localSettled=false,displayFailed='';
+const loadingStyle=document.createElement('style');loadingStyle.textContent='#prologue[data-ae-background-cover] #p-bg{visibility:hidden!important}#prologue[data-ae-background-cover] #p-world{background:#12121f}#ae-replacement-background[hidden]{display:none!important}';document.head.append(loadingStyle);
+function cover(on){root.toggleAttribute('data-ae-background-cover',on);}
+function hideOverlay(){overlay.hidden=true;overlay.style.display='none';}
+function showOverlay(){overlay.hidden=false;overlay.style.display='block';}
+function invalidateBackground(){generation++;targetUrl='';targetKey='';activeUrl='';hideOverlay();}
+function useOriginal(){if(targetUrl||activeUrl)invalidateBackground();cover(false);}
+function holdBackground(){cover(true);if(targetUrl||activeUrl)invalidateBackground();else hideOverlay();}
+function renderReplacement(k,url){
+ cover(true);
+ if(targetKey===k&&targetUrl===url){if(activeUrl===url)showOverlay();return;}
+ invalidateBackground();targetKey=k;targetUrl=url;const ticket=generation;
+ const finish=()=>{if(ticket!==generation||targetUrl!==url||targetKey!==k||activeUrl===url)return;activeUrl=url;showOverlay();window.dispatchEvent(new Event('algar:background-rendered'));};
+ const fail=()=>{if(ticket!==generation)return;invalidateBackground();displayFailed=k+'|'+url;cover(false);window.dispatchEvent(new Event('algar:background-rendered'));};
+ const decoded=()=>{if(ticket!==generation)return;if(typeof overlay.decode==='function')overlay.decode().then(finish,()=>{if(overlay.complete&&overlay.naturalWidth)finish();else fail();});else finish();};
+ overlay.onerror=fail;overlay.onload=decoded;overlay.setAttribute('src',url);
+ if(overlay.complete&&overlay.naturalWidth)decoded();
+}
 const api=()=>window.algarBetaEditorBridge;
 const nativeKey=(src,room)=>src?'native:'+ (room?'room:'+room+':':'')+src:'';
 // The artwork identifies these physical rooms, even during a locked-door thought.
@@ -49,11 +66,17 @@ function remember(record){const prior=urls.get(record.key);if(prior)URL.revokeOb
 function forget(key){const prior=urls.get(key);if(prior)URL.revokeObjectURL(prior);urls.delete(key);files.delete(key);}
 function all(database){return new Promise((resolve,reject)=>{const req=database.transaction('backgrounds','readonly').objectStore('backgrounds').getAll();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 function write(database,fn){return new Promise((resolve,reject)=>{const tx=database.transaction('backgrounds','readwrite');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Transaction aborted'));try{fn(tx.objectStore('backgrounds'));}catch(e){try{tx.abort();}catch{}reject(e);}});}
-function refresh(){refreshMenu();const base=currentKey(),k=editKey(base),normal=backgroundUrl(base),authored=alternative?backgroundUrl(altKey(base)):'',pack=base&&!base.startsWith('custom:')?packagedArt(bg.getAttribute('src')):'',url=authored||pack||normal;
+function refresh(){
+ refreshMenu();const base=currentKey(),k=editKey(base),normal=backgroundUrl(base),authored=alternative?backgroundUrl(altKey(base)):'',source=bg.getAttribute('src'),status=base&&!base.startsWith('custom:')&&activePack==='alternative'?(window.algarAlternateAssets?.backgroundStatus(source)||{state:'pending',src:''}):{state:'none',src:''},pack=status.state==='ready'?status.src:'';
  if(pack&&!authored){overlay.style.transform=bg.style.transform;overlay.style.transformOrigin=bg.style.transformOrigin||getComputedStyle(bg).transformOrigin;}else{overlay.style.removeProperty('transform');overlay.style.removeProperty('transform-origin');}
- if(k===activeKey&&url===activeUrl)return;activeKey=k;activeUrl=url;overlay.style.display=url?'block':'none';showImage(overlay,url);window.dispatchEvent(new Event('algar:background-rendered'));
+ const changed=k!==activeKey;if(changed){activeKey=k;displayFailed='';}
+ if(!base){useOriginal();return;}
+ if(alternative&&!authored&&(!localSettled||status.state==='pending')){holdBackground();return;}
+ const url=authored||pack||normal;
+ if(!url||displayFailed===k+'|'+url){useOriginal();if(changed)window.dispatchEvent(new Event('algar:background-rendered'));return;}
+ renderReplacement(k,url);
 }
-const ready=(async()=>{try{const database=await db();for(const r of await all(database))if(r.blob instanceof Blob)remember(r);refresh();}catch(e){loadError=e;}})();
+const ready=(async()=>{try{const database=await db();for(const r of await all(database))if(r.blob instanceof Blob)remember(r);}catch(e){loadError=e;}finally{localSettled=true;refresh();}})();
 async function ensure(){await ready;if(loadError)throw loadError;return db();}
 async function inspect(file){if(!file||!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>25*1024*1024)throw Error('Выберите PNG, JPEG или WebP до 25 МБ');const url=URL.createObjectURL(file);try{const im=new Image();await new Promise((resolve,reject)=>{im.onload=resolve;im.onerror=()=>reject(Error('Не удалось открыть изображение'));im.src=url;});if(!im.naturalWidth||!im.naturalHeight)throw Error('Некорректное изображение');return {width:im.naturalWidth,height:im.naturalHeight};}finally{URL.revokeObjectURL(url);}}
 async function set(key,file){if(!key)throw Error('Сцена недоступна');const dimensions=await inspect(file),database=await ensure();const record={key,blob:file,name:file.name||'Фон',...dimensions};await write(database,s=>s.put(record));remember(record);refresh();syncGraphicsUI();return record;}
@@ -70,11 +93,11 @@ window.algarBetaBackgrounds={visibleSource:()=>activeUrl||bg.getAttribute('src')
 for(const el of document.querySelectorAll('[data-algar-graphics-toggle]'))el.addEventListener('change',()=>setMode(el.checked));
 document.getElementById('alt-menu-upload')?.addEventListener('click',()=>{if(!alternative)return;const key=menuKey();pick(async file=>{try{if(key!==menuKey())throw Error('Комплект изменился. Откройте загрузку снова.');await set(key,file);syncGraphicsUI();}catch(e){alert(e.message);}});});
 document.getElementById('alt-menu-reset')?.addEventListener('click',async()=>{if(!confirm('Убрать альтернативный фон главного меню?'))return;try{if(!alternative)return;await reset(menuKey());syncGraphicsUI();}catch(e){alert(e.message);}});
-document.addEventListener('change',e=>{if(e.target.matches('[data-algar-pack-select]'))setPack(e.target.value);});document.addEventListener('click',e=>{if(e.target.closest('[data-algar-pack-create]'))createPack();if(e.target.closest('[data-algar-pack-rename]'))renamePack();});syncGraphicsUI();ready.then(()=>{syncGraphicsUI();refresh();});
+document.addEventListener('change',e=>{if(e.target.matches('[data-algar-pack-select]'))setPack(e.target.value);});document.addEventListener('click',e=>{if(e.target.closest('[data-algar-pack-create]'))createPack();if(e.target.closest('[data-algar-pack-rename]'))renamePack();});syncGraphicsUI();refresh();ready.then(()=>{syncGraphicsUI();refresh();});
 let scheduled=false;function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;refresh();});}
-new MutationObserver(schedule).observe(bg,{attributes:true,attributeFilter:['src','hidden','style']});
+new MutationObserver(records=>{if(records.some(r=>r.attributeName==='src'||r.attributeName==='hidden'))refresh();else schedule();}).observe(bg,{attributes:true,attributeFilter:['src','hidden','style']});
 new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
-new MutationObserver(schedule).observe(root,{attributes:true,attributeFilter:['hidden']});
+new MutationObserver(refresh).observe(root,{attributes:true,attributeFilter:['hidden']});
 document.addEventListener('algar-story-ready',schedule);window.addEventListener('algar:alternate-assets-ready',()=>{refresh();syncGraphicsUI();window.algarSceneNavigator?.redraw();});
 setInterval(refresh,200);
 })();
