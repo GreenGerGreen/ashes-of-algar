@@ -5,3 +5,11 @@
 - Four additional office dialogue lines in Russian, English and Spanish. The final checkpoint follows the actual last line. No new plot permissions or flags.
 - Corrected Katrin/Irel speaker-specific pose selection in the reception and wired Kelt's portrait selection for when artwork is supplied.
 - Existing scene and character bitmap artwork is not falsely marked as redrawn by this interface patch. Full redraw, missing poses and gaze corrections still outstanding. Runtime visual review required.
+
+# BETA 1.94 — 4K asset coverage and independent sprites
+
+- All 35 gameplay background file IDs now resolve to individual 3840 × 2160 images in the alternate pack. Committee plan remains the original schematic. Existing four committee redraws preserved.
+- Newly installed redrawn backgrounds: hall (3 languages), guard corridor (3 languages), administrative desk (3 languages), secretariat. Localized brass labels retained.
+- Original-composition 4K upscales, not newly redrawn: locations/beta-directorate.webp, locations/beta-kelt-door.webp, locations/beta-kelt-office.webp, locations/committee-reception.webp, locations/guard-close-en.webp, locations/guard-close-es.webp, locations/guard-close-ru.webp, locations/guard-empty.webp, locations/interrogation-dark.webp, locations/interrogation-door-en.webp, locations/interrogation-door-es.webp, locations/interrogation-door-ru.webp, locations/interrogation-entry-en.webp, locations/interrogation-entry-es.webp, locations/interrogation-entry-ru.webp, locations/interrogation-room.webp, locations/repeat-dark.webp, locations/repeat-lit.webp, locations/seated.webp, locations/switch-dark.jpg, locations/switch-lit.webp.
+- Remaining native Alan and Katrin poses installed from separate extracted alpha sprites; full-length Katrin, Alan 5 additional emotions, Katrin 10 additional poses. Irel full-length alias added. Kelt and earlier alternate assets retained.
+- No original image or stable version modified. Alternate menu upscaled to 4K.

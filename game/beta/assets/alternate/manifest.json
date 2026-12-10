@@ -30,7 +30,45 @@
     "assets/characters/kelt/welcome-full.webp": "assets/alternate/characters/kelt/welcome-full.webp",
     "assets/characters/kelt/serious.webp": "assets/alternate/characters/kelt/serious.webp",
     "assets/characters/kelt/thoughtful.webp": "assets/alternate/characters/kelt/thoughtful.webp",
-    "assets/characters/kelt/welcome.webp": "assets/alternate/characters/kelt/welcome.webp"
+    "assets/characters/kelt/welcome.webp": "assets/alternate/characters/kelt/welcome.webp",
+    "assets/characters/alan/pose-5.webp": "assets/alternate/characters/alan/pose-5.webp",
+    "assets/characters/alan/pose-7.webp": "assets/alternate/characters/alan/pose-7.webp",
+    "assets/characters/katrin/pose-1.webp": "assets/alternate/characters/katrin/pose-1.webp",
+    "assets/characters/katrin/pose-4.webp": "assets/alternate/characters/katrin/pose-4.webp",
+    "assets/characters/katrin/beta-standing.webp": "assets/alternate/characters/katrin/beta-standing.webp",
+    "assets/characters/katrin/standing.webp": "assets/alternate/characters/katrin/beta-standing.webp",
+    "assets/characters/irel/neutral-full.webp": "assets/alternate/characters/irel/beta-standing.webp",
+    "assets/locations/admin-en.webp": "assets/alternate/locations/admin-en.webp",
+    "assets/locations/admin-es.webp": "assets/alternate/locations/admin-es.webp",
+    "assets/locations/admin-ru.webp": "assets/alternate/locations/admin-ru.webp",
+    "assets/locations/beta-directorate.webp": "assets/alternate/locations/beta-directorate.webp",
+    "assets/locations/beta-kelt-door.webp": "assets/alternate/locations/beta-kelt-door.webp",
+    "assets/locations/beta-kelt-office.webp": "assets/alternate/locations/beta-kelt-office.webp",
+    "assets/locations/committee-reception.webp": "assets/alternate/locations/committee-reception.webp",
+    "assets/locations/guard-close-en.webp": "assets/alternate/locations/guard-close-en.webp",
+    "assets/locations/guard-close-es.webp": "assets/alternate/locations/guard-close-es.webp",
+    "assets/locations/guard-close-ru.webp": "assets/alternate/locations/guard-close-ru.webp",
+    "assets/locations/guard-corridor-en.webp": "assets/alternate/locations/guard-corridor-en.webp",
+    "assets/locations/guard-corridor-es.webp": "assets/alternate/locations/guard-corridor-es.webp",
+    "assets/locations/guard-corridor-ru.webp": "assets/alternate/locations/guard-corridor-ru.webp",
+    "assets/locations/guard-empty.webp": "assets/alternate/locations/guard-empty.webp",
+    "assets/locations/hall-en.webp": "assets/alternate/locations/hall-en.webp",
+    "assets/locations/hall-es.webp": "assets/alternate/locations/hall-es.webp",
+    "assets/locations/hall-ru.webp": "assets/alternate/locations/hall-ru.webp",
+    "assets/locations/interrogation-dark.webp": "assets/alternate/locations/interrogation-dark.webp",
+    "assets/locations/interrogation-door-en.webp": "assets/alternate/locations/interrogation-door-en.webp",
+    "assets/locations/interrogation-door-es.webp": "assets/alternate/locations/interrogation-door-es.webp",
+    "assets/locations/interrogation-door-ru.webp": "assets/alternate/locations/interrogation-door-ru.webp",
+    "assets/locations/interrogation-entry-en.webp": "assets/alternate/locations/interrogation-entry-en.webp",
+    "assets/locations/interrogation-entry-es.webp": "assets/alternate/locations/interrogation-entry-es.webp",
+    "assets/locations/interrogation-entry-ru.webp": "assets/alternate/locations/interrogation-entry-ru.webp",
+    "assets/locations/interrogation-room.webp": "assets/alternate/locations/interrogation-room.webp",
+    "assets/locations/repeat-dark.webp": "assets/alternate/locations/repeat-dark.webp",
+    "assets/locations/repeat-lit.webp": "assets/alternate/locations/repeat-lit.webp",
+    "assets/locations/seated.webp": "assets/alternate/locations/seated.webp",
+    "assets/locations/secretariat.webp": "assets/alternate/locations/secretariat.webp",
+    "assets/locations/switch-dark.jpg": "assets/alternate/locations/switch-dark.webp",
+    "assets/locations/switch-lit.webp": "assets/alternate/locations/switch-lit.webp"
   },
   "extras": {
     "assets/characters/irel/extra-surprise.webp": {
@@ -62,6 +100,81 @@
       "src": "assets/alternate/characters/alan/full-back.webp",
       "fallback": "assets/characters/alan/pose-7.webp",
       "label": "В полный рост — со спины"
+    },
+    "assets/characters/alan/extra-laugh.webp": {
+      "src": "assets/alternate/characters/alan/laugh.webp",
+      "fallback": "assets/characters/alan/pose-7.webp",
+      "label": "Смех"
+    },
+    "assets/characters/alan/extra-facepalm.webp": {
+      "src": "assets/alternate/characters/alan/facepalm.webp",
+      "fallback": "assets/characters/alan/pose-7.webp",
+      "label": "Усталость"
+    },
+    "assets/characters/alan/extra-surprised.webp": {
+      "src": "assets/alternate/characters/alan/surprised.webp",
+      "fallback": "assets/characters/alan/pose-7.webp",
+      "label": "Удивление"
+    },
+    "assets/characters/alan/extra-angry.webp": {
+      "src": "assets/alternate/characters/alan/angry.webp",
+      "fallback": "assets/characters/alan/pose-7.webp",
+      "label": "Гнев"
+    },
+    "assets/characters/alan/extra-downcast.webp": {
+      "src": "assets/alternate/characters/alan/downcast.webp",
+      "fallback": "assets/characters/alan/pose-7.webp",
+      "label": "Огорчение"
+    },
+    "assets/characters/katrin/extra-read.webp": {
+      "src": "assets/alternate/characters/katrin/read.webp",
+      "fallback": "assets/characters/katrin/pose-3.webp",
+      "label": "Читает документ"
+    },
+    "assets/characters/katrin/extra-hands-clasped.webp": {
+      "src": "assets/alternate/characters/katrin/hands-clasped.webp",
+      "fallback": "assets/characters/katrin/pose-1.webp",
+      "label": "Руки сложены"
+    },
+    "assets/characters/katrin/extra-explain.webp": {
+      "src": "assets/alternate/characters/katrin/explain.webp",
+      "fallback": "assets/characters/katrin/pose-2.webp",
+      "label": "Объясняет"
+    },
+    "assets/characters/katrin/extra-warning.webp": {
+      "src": "assets/alternate/characters/katrin/warning.webp",
+      "fallback": "assets/characters/katrin/pose-2.webp",
+      "label": "Предупреждение"
+    },
+    "assets/characters/katrin/extra-headache.webp": {
+      "src": "assets/alternate/characters/katrin/headache.webp",
+      "fallback": "assets/characters/katrin/pose-4.webp",
+      "label": "Утомление"
+    },
+    "assets/characters/katrin/extra-tea.webp": {
+      "src": "assets/alternate/characters/katrin/tea.webp",
+      "fallback": "assets/characters/katrin/pose-3.webp",
+      "label": "Чай"
+    },
+    "assets/characters/katrin/extra-writing.webp": {
+      "src": "assets/alternate/characters/katrin/writing.webp",
+      "fallback": "assets/characters/katrin/pose-3.webp",
+      "label": "Пишет"
+    },
+    "assets/characters/katrin/extra-seal.webp": {
+      "src": "assets/alternate/characters/katrin/seal.webp",
+      "fallback": "assets/characters/katrin/pose-3.webp",
+      "label": "Проверяет печать"
+    },
+    "assets/characters/katrin/extra-gesture.webp": {
+      "src": "assets/alternate/characters/katrin/gesture.webp",
+      "fallback": "assets/characters/katrin/pose-2.webp",
+      "label": "Приглашает"
+    },
+    "assets/characters/katrin/extra-facepalm.webp": {
+      "src": "assets/alternate/characters/katrin/facepalm.webp",
+      "fallback": "assets/characters/katrin/pose-4.webp",
+      "label": "Разочарование"
     }
   }
 }
