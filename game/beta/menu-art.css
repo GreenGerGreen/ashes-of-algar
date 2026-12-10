@@ -1,0 +1,36 @@
+/* BETA 2.14 — only the main-menu layer and Comic settings panel. */
+#stage[data-menu-frames]:not([data-menu-loading]):not(.prologue-active){background-image:var(--algar-menu-bg)!important}
+#stage[data-menu-frames]>nav>.menuBtn{
+ left:var(--menu-left)!important;top:var(--menu-top)!important;width:var(--menu-width)!important;height:var(--menu-height)!important;
+ background:transparent var(--menu-art) center/100% 100% no-repeat!important;
+ border:0!important;border-radius:0!important;box-shadow:none!important;
+ color:#f1d8b8!important;text-shadow:0 1px 2px #1a1011,0 2px 3px #000!important;
+ font-family:Georgia,'Times New Roman',serif;font-size:1.86cqw;font-weight:400;
+ padding:0 12%;padding-inline:1.6cqw;line-height:1;filter:none;transition:filter .15s,transform .15s;
+}
+#stage[data-menu-frames^="comic"]>nav>.menuBtn{font-size:1.94cqw;color:#ffe4bf!important}
+#stage[data-menu-frames]>nav>:is(#registryLaunch,#archiveLaunch,#storyLaunch,#stableReturn){
+ background:transparent var(--algar-menu-extra) center/100% 100% no-repeat!important;
+ border:0!important;border-radius:0!important;box-shadow:none!important;
+ color:#f1d8b8!important;text-shadow:0 1px 3px #000!important;filter:none;line-height:1.15;
+}
+#stage[data-menu-frames^="comic"]>nav>:is(#storyLaunch,#stableReturn,#archiveLaunch){background-image:url('assets/alternate/ui/button.svg')!important}
+#stage[data-menu-frames]>nav>:is(#storyLaunch,#stableReturn){font-size:1.05cqw;padding:.4cqw 1.15cqw;white-space:normal}
+#stage[data-menu-frames]>nav>:is(#registryLaunch,#archiveLaunch){height:6.4%;font-size:1.62cqw;padding:.35cqw 1.2cqw;white-space:normal}
+@media(hover:hover) and (pointer:fine){#stage[data-menu-frames]>nav>button:not(:disabled):hover{filter:brightness(1.19) drop-shadow(0 0 .45cqw #d4a46799)}}
+#stage[data-menu-frames]>nav>button:not(:disabled):active{filter:brightness(1.2);transform:scale(.985)}
+#stage[data-menu-frames]>nav>button:focus-visible{outline:2px solid #e8c396;outline-offset:3px}
+#stage[data-menu-frames]>nav>button:disabled{opacity:.55}
+#stage[data-graphics-pack="alternative"] #modal .panel{
+ background:radial-gradient(ellipse at 50% 0%,#42263f 0%,#241c34 44%,#141522 100%)!important;
+ border:1px solid #b68b65!important;box-shadow:0 1.2cqw 4cqw #000b,inset 0 0 0 .35cqw #1b1424,inset 0 0 0 .45cqw #aa7c54!important;
+ padding:3.3cqw 3.5cqw;
+}
+#stage[data-graphics-pack="alternative"] #modal .panel::after{border:2.2cqw solid transparent!important;border-image:url('assets/alternate/ui/menu-settings-214.svg') 32 stretch!important}
+#stage[data-graphics-pack="alternative"] #modal .panel::before{content:'';position:absolute;top:.7cqw;left:calc(50% - .42cqw);width:.84cqw;height:.84cqw;transform:rotate(45deg);background:linear-gradient(135deg,#d2fff1,#44c8b7 45%,#236476 70%);border:1px solid #d5b17f;box-shadow:0 0 .7cqw #49c9bf99;pointer-events:none}
+#stage[data-graphics-pack="alternative"] #modal .panel :is(h2,label,p,summary){color:#f2dec5}
+#stage[data-graphics-pack="alternative"] #modal .panel h2::after{color:#71d3c4;border-color:#a47b57}
+#stage[data-graphics-pack="alternative"] #modal .panel :is(select,button:not(.close)){background:linear-gradient(#3d2942,#211c30)!important;color:#f5e1c8!important;border:1px solid #b68b65!important}
+#stage[data-graphics-pack="alternative"] #modal .panel button.close{color:#f9ddaf!important;background:transparent!important;z-index:6}
+#stage[data-graphics-pack="alternative"] #modal .panel select option{background:#241c34;color:#f5e1c8}
+@media(prefers-reduced-motion:reduce){#stage[data-menu-frames]>nav>button{transition:none}}

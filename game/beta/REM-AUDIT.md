@@ -113,3 +113,7 @@
 # BETA 2.13 — restore the original expanding arrow outline
 
 - Restored the original algar-arrow-echo endpoints (2.4 s, scale 1.03 to 1.24, opacity .9 to .4) using the shared phase clock. The filled arrow no longer changes brightness during idle. Original uses its actual existing SVG echo path; Comic uses the matching vector outline behind the painted arrow, not a circle. No per-arrow animation restart on touch. Press feedback, editor transforms, portal behavior and reduced-motion support are retained. The Comic outline is a vector approximation of painted art; actual iPad visual confirmation outstanding.
+
+# BETA 2.14 — separate menu art and typeset buttons
+
+- Source menu plate shapes are extracted into independent transparent Canvas-generated image URLs, with the original blank international plate art and Comic enamel repaired only under its lettering. Backdrop plate areas are reconstructed separately; original source illustrations remain unmodified. Live HTML buttons retain the original controller and translations. Comic settings has its own pointed gold/teal frame. The pre-existing non-Russian fallback illustration is retained; Comic plate styling is applied to it. Custom uploaded menu backgrounds are left unmodified. Failed extraction falls back to the existing menu. No scene or arrow changes. Actual iPad Safari rendering and the reconstructed areas require visual confirmation.
