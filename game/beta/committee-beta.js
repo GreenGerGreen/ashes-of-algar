@@ -190,6 +190,14 @@ function editorVisibleRoster(s,row,common){
  s.last.set(row.speaker,row);
  return s.roster.filter(first=>s.last.has(first.speaker)).map(first=>s.last.get(first.speaker));
 }
+// A checked line dismisses only its own speaker when the player advances.
+function editorCompleteLine(s){
+ const row=s.rows[s.index];
+ if(!row?.hideAfter)return;
+ s.last.delete(row.speaker);
+ const actor=s.actors.get(row.speaker);
+ if(actor){actor.image.onerror=null;actor.image.onload=null;actor.image.removeAttribute('src');actor.node.remove();s.actors.delete(row.speaker);}
+}
 function editorDialogueLine(){
  const s=editorDialogue;if(!s)return;const row=s.rows[s.index],common=!!s.layout?.common;dialog.hidden=common;
  if(!common){dialog.dataset.speaker=row.speaker;dialog.dataset.side=row.side;dialog.style.transform='';editorWindow(row);dialog.classList.toggle('thought-mode',!!row.thought);dialog.classList.remove('p-final');name.textContent=s.chars.get(row.speaker)?.name||row.speaker;line.textContent=row.text;next.hidden=false;}
@@ -209,7 +217,7 @@ function editorDialogueStart(rows,origin=null,layout=null,settings={}){
  s.resize=()=>editorDialogueLine();window.addEventListener('resize',s.resize);editorDialogueLine();
  if(layout){if(!layout.common)editorPreviousPose(s);editorLayout();}return true;
 }
-document.addEventListener('click',ev=>{if(!editorDialogue||root.classList.contains('algar-editor-active'))return;if(!dialog.contains(ev.target)){if(!ev.target.closest('[data-ae-layout]')){ev.preventDefault();ev.stopImmediatePropagation();}return;}if(editorDialogue.layout){ev.preventDefault();ev.stopImmediatePropagation();return;}ev.preventDefault();ev.stopImmediatePropagation();if(++editorDialogue.index<editorDialogue.rows.length){editorDialogueLine();return;}editorDialogueEnd();},true);
+document.addEventListener('click',ev=>{if(!editorDialogue||root.classList.contains('algar-editor-active'))return;if(!dialog.contains(ev.target)){if(!ev.target.closest('[data-ae-layout]')){ev.preventDefault();ev.stopImmediatePropagation();}return;}if(editorDialogue.layout){ev.preventDefault();ev.stopImmediatePropagation();return;}ev.preventDefault();ev.stopImmediatePropagation();editorCompleteLine(editorDialogue);if(++editorDialogue.index<editorDialogue.rows.length){editorDialogueLine();return;}editorDialogueEnd();},true);
 function editorDialogueEnd(){
  const s=editorDialogue;if(!s)return;editorDialogue=null;s.observer?.disconnect();window.removeEventListener('resize',s.resize);s.cleanup?.();
  for(const [el,[value,priority]] of s.controls)el.style.setProperty('display',value,priority);
