@@ -154,3 +154,22 @@
 #stage[data-graphics-pack="alternative"] #committee-katrin-actors img:first-child{left:2%}
 #stage[data-graphics-pack="alternative"] #committee-katrin-actors img:last-child{right:2%}
 #stage[data-graphics-pack="alternative"] #committee-katrin-actors[data-action="handover"] img:first-child{filter:brightness(1.02) saturate(.96) drop-shadow(.15cqw .25cqw .65cqw #080b17aa)}
+
+/* 1.99: shared arcane ornament; retain original hit areas and editor transforms. */
+#stage[data-graphics-pack="alternative"] .ae-type-tile .ae-thumbnail{border-radius:50%;isolation:isolate}
+#stage[data-graphics-pack="alternative"] #ae-add-types .ae-thumbnail>svg{visibility:hidden!important}
+#stage[data-graphics-pack="alternative"] #ae-add-types .ae-thumbnail::before{z-index:1}
+#stage[data-graphics-pack="alternative"] #ae-add-types .ae-type-tile .ae-thumbnail{background:var(--rem-medal) center/100% 100% no-repeat!important}
+#stage[data-graphics-pack="alternative"] #ae-add-types .ae-type-tile:focus-visible{outline:2px solid #8ce5d2;outline-offset:1px}
+#stage[data-graphics-pack="alternative"] #committee-map-button{border:0;background:var(--rem-button) center/100% 100% no-repeat;padding:.65cqw 1.4cqw;box-shadow:none}
+#stage[data-graphics-pack="alternative"] #committee-location{border-color:#c7a87866;color:#f3d9b5;background:linear-gradient(90deg,transparent,#182236ee 20%,#272039ee 80%,transparent)}
+#stage[data-graphics-pack="alternative"] #committee-map{background:linear-gradient(130deg,#121b2bf9,#211a30fa);box-shadow:inset 0 0 0 2px #c29c6777}
+#stage[data-graphics-pack="alternative"] #committee-map header{border-bottom-color:#ac8b6288}
+#stage[data-graphics-pack="alternative"] #committee-map header button,#stage[data-graphics-pack="alternative"] #committee-map .map-go{border:0;background:var(--rem-button) center/100% 100% no-repeat;color:#f5e4c9;padding:.65cqw 1.25cqw}
+#stage[data-graphics-pack="alternative"] #beta-access-prop:not([hidden])::before{content:"";position:absolute;inset:8% -8%;pointer-events:none;background:radial-gradient(ellipse,#b5fff42e,transparent 67%);border-radius:50%}
+#stage[data-graphics-pack="alternative"] #beta-access-prop svg{position:relative}
+#stage[data-graphics-pack="alternative"] #beta-access-prop[data-action="door"]::before{inset:-15%}
+#stage[data-graphics-pack="alternative"] #beta-access-door[data-lit="true"] #beta-door-halo{filter:drop-shadow(0 0 .55cqw #50d8e3)}
+#stage[data-graphics-pack="alternative"]:not(.still) #beta-access-door[data-lit="true"] #beta-door-halo{animation:rem199-door-light 2.4s ease-in-out infinite}
+@keyframes rem199-door-light{0%,100%{opacity:.68;scale:.88}50%{opacity:1;scale:1.09}}
+@media(prefers-reduced-motion:reduce){#stage[data-graphics-pack="alternative"] #beta-access-door #beta-door-halo{animation:none!important}}
