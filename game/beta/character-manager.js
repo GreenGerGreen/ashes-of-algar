@@ -9,6 +9,9 @@ const clamp=(v,min,max,def)=>Number.isFinite(v)?Math.max(min,Math.min(max,v)):de
 const pack=()=>window.algarBetaBackgrounds?.activePack?.()||'original';
 const store=()=>window.algarBetaBackgrounds;
 const defaults={scale:100,x:0,y:0};
+// One physical frame for calibration, comparisons and dialogue playback.
+const heightGrid=Object.freeze({aspect:10/9,maxCm:220,stepCm:20,sceneSize:80,sceneFloor:90});
+function dialogueFrame(row,width,height,target=null){const g=heightGrid,ratio=width>0&&height>0?g.aspect*height/width:.625;let size=clamp(row.actorSize,10,100,g.sceneSize),w=size*ratio,flip=row.side==='right',x=row.actorX??(flip?75:25);if(target){const leftSpace=Math.max(0,target.left-3),rightSpace=Math.max(0,100-target.right-3),onLeft=leftSpace>=rightSpace;if(row.actorX==null){flip=!onLeft;if(row.actorSize==null){size=Math.max(0,Math.min(size,(onLeft?leftSpace:rightSpace)/ratio));w=size*ratio;}x=onLeft?leftSpace-w/2:100-rightSpace+w/2;}}const y=row.actorY??(g.sceneFloor-size/2);return {size,w,flip,left:Math.max(0,Math.min(100-w,x-w/2)),top:Math.max(0,Math.min(100-size,y-size/2))};}
 const cleanCalibration=v=>({scale:clamp(v?.scale,25,200,100),x:clamp(v?.x,-50,50,0),y:clamp(v?.y,-50,50,0)});
 const empty=()=>({format:'algar-character-library-v1',characters:Object.create(null)});
 function clean(raw){
@@ -118,7 +121,7 @@ function draw(){
  if(!selectedPose){card.append(el('p','acm-empty','Загрузите изображение персонажа с прозрачным фоном.'));return;}
  const id=current.id,src=selectedPose,settings=cleanCalibration(calibration(id,src));
  const stage=el('div','acm-preview'),img=el('img','acm-active-pose');const comparisons=comparisonControls(stage,chars,id);img.alt='';img.decoding='async';preview(img,src);stage.append(img);
- const grid=el('div','acm-grid');for(let h=0;h<=220;h+=20){const line=el('div','acm-line');line.style.top=(100-h/220*100)+'%';if(h===0)line.style.top='calc(100% - 1px)';if(h===220)line.style.top='7px';line.append(el('span','',h+' см'));grid.append(line);}grid.append(el('div','acm-axis'));stage.append(grid);
+ const grid=el('div','acm-grid');for(let h=0;h<=heightGrid.maxCm;h+=heightGrid.stepCm){const line=el('div','acm-line');line.style.top=(100-h/heightGrid.maxCm*100)+'%';if(h===0)line.style.top='calc(100% - 1px)';if(h===heightGrid.maxCm)line.style.top='7px';line.append(el('span','',h+' см'));grid.append(line);}grid.append(el('div','acm-axis'));stage.append(grid);
  const caption=el('div','acm-caption',label(id,src));card.append(comparisons,stage,caption);
  const labelRow=el('div','acm-label'),labelInput=el('input');labelInput.type='text';labelInput.maxLength=100;labelInput.value=label(id,src);labelInput.setAttribute('aria-label','Подпись позы / эмоции');const saveLabel=()=>{const v=labelInput.value.trim();if(!v)return;record(id).labels[src]=v;if(save())draw();};labelRow.append(labelInput,button('✓',saveLabel));labelInput.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();saveLabel();}};card.append(labelRow);
  const paint=()=>{img.style.transform='translate('+settings.x+'%,'+settings.y+'%) scale('+(settings.scale/100)+')';};
@@ -128,5 +131,5 @@ function draw(){
  let drag=null;stage.onpointerdown=e=>{e.preventDefault();stage.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,bx:settings.x,by:settings.y};};stage.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;const r=stage.getBoundingClientRect();settings.x=clamp(Math.round(drag.bx+(e.clientX-drag.x)*100/r.width),-50,50,0);settings.y=clamp(Math.round(drag.by+(e.clientY-drag.y)*100/r.height),-50,50,0);sync();};stage.onpointerup=stage.onpointercancel=e=>{if(drag?.id===e.pointerId){drag=null;commit();}};
  card.append(button('Сбросить положение и размер',()=>{Object.assign(settings,defaults);sync();commit();}));card.append(el('small','','Общая шкала 0–220 см. По краям — полупрозрачные половины других персонажей с их собственным сохранённым масштабом и смещением. Настройки меняют только центральную позу и применяются в пользовательских диалогах.'));paint();
 }
-window.algarCharacterManager={open,merge,label,calibration,transform,source,isCustom,validPose,exportData,importData};
+window.algarCharacterManager={open,merge,label,calibration,transform,source,isCustom,validPose,exportData,importData,heightGrid,dialogueFrame};
 })();
