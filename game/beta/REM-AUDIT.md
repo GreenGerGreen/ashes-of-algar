@@ -70,3 +70,7 @@
 
 - Replaced alternate inspection, dialogue, action and power plates with transparent vector outlines, gold soft bloom and clean active state. Straight scene arrows have two disconnected hollow shapes without a circular frame, preserving direction and editor rotation. Existing portal and swipe mechanics retained; hidden markers remain dotted and unfilled.
 - Suppressed native Safari tap highlight, rectangular button backgrounds and box shadows for scene controls. Editor previews use matching outlines. Original graphics untouched. Syntax verified; iPad Safari visual confirmation outstanding.
+
+# BETA 2.05 — hall reference tracing
+
+- Reconstructed the actual reference crop: distinct notched chevron and concave dart, thin gold ring and larger magnifier, rounded dialogue bubble with three dots, power ring. Added matching action, dotted discovery, swipe and dialogue-next artwork. Translucent interiors are confined to the drawn outlines; native rectangular tap flash suppressed. Portal simplified to the reference's blue-white elliptical energy ring. Existing geometry of the original pack and editor coordinates preserved. In-game visual equality is not claimed: only the reference crop was inspected; actual iPad visual verification remains outstanding.
