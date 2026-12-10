@@ -113,10 +113,13 @@ style.textContent+=`
 #algar-editor-panel #ae-columns>.ae-section>*{flex-shrink:0}
 #algar-editor-panel #ae-status{flex:none}
 #ae-transition{border-top:1px solid #806342;padding-top:5px;margin-top:3px}
+#ae-transition .ae-route-path{min-width:0;margin:6px 0 7px;padding:5px 6px 6px;border:1px solid #806342;border-radius:4px;background:#211b164d}
+#ae-transition .ae-route-path legend{padding:0 4px;color:#e3c69d;font-weight:600;font-size:.95em}
+#ae-transition .ae-route-path>label{margin:4px 0 2px}
 #ae-transition .ae-route-row{display:flex;align-items:center;gap:4px}
 #ae-transition .ae-route-row select{flex:1;min-width:0;width:0!important}
 #ae-transition .ae-clip{flex:none;display:grid;place-items:center;min-width:26px;height:26px;margin:0!important}
-#ae-transition .ae-clip svg{width:16px;height:16px}
+#ae-transition .ae-clip svg{width:18px;height:18px;display:block;transform:rotate(32deg)}
 #algar-editor-panel :is(.ae-clip,#ae-grid-toggle)[aria-pressed=true]{background:#4b5c3c;border-color:#a5d294;box-shadow:0 0 7px #9ac98155;color:#e3ffd3}
 #ae-transition .ae-transition-note{font-size:.92em;color:#d3d5ab;line-height:1.3}
 #ae-grid-options{border:1px solid #806342;border-radius:4px;padding:4px}
@@ -407,19 +410,23 @@ function renderSceneTransition(e,p){
  const heading=document.createElement('strong');heading.textContent=arrow?'Вид перехода':'Общий вид перехода';section.append(heading);
  let route='';
  if(arrow){
+  const path=document.createElement('fieldset');path.className='ae-route-path';
+  const legend=document.createElement('legend');legend.textContent='Путь перехода';path.append(legend);
+  section.append(path);
   const routes=namedRoutes(),groups=[...new Set(routes.map(x=>x.group||'Другие сцены'))];
   route=p.route||rec()?.extra[arrowKey]?.route||'';
   const groupOf=x=>x.group||'Другие сцены',groupIdentity=(checkpointKey()||sceneKey())+'|'+arrowKey;
   if(routeGroupKey!==groupIdentity){routeGroupKey=groupIdentity;routeGroupSelection=routes.find(x=>x.id===route)?groupOf(routes.find(x=>x.id===route)):groups[0];}
   const group=document.createElement('select');group.setAttribute('aria-label','Группа сцен');for(const v of groups)group.add(new Option(v,v));group.value=routeGroupSelection||groups[0]||'';
-  group.onchange=()=>{routeGroupSelection=group.value;renderSceneTransition(e,item(arrowKey)||{});};section.append(group);
-  const label=document.createElement('label');label.textContent='Переход в сцену';section.append(label);
+  const groupLabel=document.createElement('label');groupLabel.textContent='Группа сцен';groupLabel.htmlFor='ae-route-group';group.id='ae-route-group';path.append(groupLabel,group);
+  group.onchange=()=>{routeGroupSelection=group.value;renderSceneTransition(e,item(arrowKey)||{});};
+  const label=document.createElement('label');label.textContent='Переход в сцену';label.htmlFor='ae-route-target';path.append(label);
   const row=document.createElement('div');row.className='ae-route-row';
-  const target=document.createElement('select');target.setAttribute('aria-label','Переход в сцену');target.add(new Option(e.dataset.aeExtra?'Без нового перехода':'Исходный: '+title(e),''));for(const x of routes.filter(x=>groupOf(x)===group.value))target.add(new Option(x.label+(x.state==='planned'?' (не готова)':x.state==='locked'?' (закрыта сюжетом)':''),x.id));target.value=route;target.onchange=()=>{snapshot();change('route',target.value);if(target.value)change('action','');persist();renderFields();};
-  const clip=document.createElement('button');clip.type='button';clip.className='ae-clip';clip.title='Закрепить анимацию за этой кнопкой перехода';clip.setAttribute('aria-label',clip.title);clip.setAttribute('aria-pressed',String(!!pinnedEffect(p)));clip.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5 11 21a6 6 0 0 1-8.5-8.5L13 2a4 4 0 0 1 5.7 5.7L8.3 18a2 2 0 0 1-2.8-2.8l9.2-9.2"/></svg>';
+  const target=document.createElement('select');target.id='ae-route-target';target.setAttribute('aria-label','Переход в сцену');target.add(new Option(e.dataset.aeExtra?'Без нового перехода':'Исходный: '+title(e),''));for(const x of routes.filter(x=>groupOf(x)===group.value))target.add(new Option(x.label+(x.state==='planned'?' (не готова)':x.state==='locked'?' (закрыта сюжетом)':''),x.id));target.value=route;target.onchange=()=>{snapshot();change('route',target.value);if(target.value)change('action','');persist();renderFields();};
+  const clip=document.createElement('button');clip.type='button';clip.className='ae-clip';clip.title='Закрепить анимацию за этой кнопкой перехода';clip.setAttribute('aria-label',clip.title);clip.setAttribute('aria-pressed',String(!!pinnedEffect(p)));clip.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8v3l-1.6 1.6v4.1l3.6 3.5V17H6v-1.8l3.6-3.5V7.6L8 6V3Z" fill="currentColor" fill-opacity=".2"/><path d="M12 17v5"/></svg>';
   clip.onclick=()=>{snapshot();const record=item(arrowKey,true);record.transitionEffect=pinnedEffect(record)?null:cleanEffect(globalEffect());persist();renderFields();};
-  row.append(target,clip);section.append(row);
-  const hint=document.createElement('p');hint.className='ae-transition-note';hint.setAttribute('role','status');hint.textContent=pinnedEffect(p)?'Эта анимация перехода закреплена только за этой кнопкой перехода':'Используется общий эффект. Скрепочка закрепляет анимацию за выбранной кнопкой.';section.append(hint);
+  row.append(target,clip);path.append(row);
+  const hint=document.createElement('p');hint.className='ae-transition-note';hint.setAttribute('role','status');hint.textContent=pinnedEffect(p)?'Эта анимация перехода закреплена только за этой кнопкой перехода':'Используется общий эффект. Булавка закрепляет анимацию за выбранной кнопкой.';section.append(hint);
  }else{routeGroupKey='';routeGroupSelection=null;}
  const current=effectFor(arrow?p:null),settings=()=>transitionSettings(arrow?e:null,arrow?(item(arrowKey)||{}):null,route||null);
  selectControl(section,'Анимация',current.type,transitionTypes,v=>{setEffect(arrow?(item(arrowKey)||{}):null,{type:v},arrowKey);renderFields();});
