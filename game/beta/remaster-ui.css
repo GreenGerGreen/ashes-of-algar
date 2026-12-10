@@ -93,3 +93,45 @@
 /* Both new portraits face into the conversation. Individual editor transforms still compose with this scale. */
 #stage[data-graphics-pack="alternative"] #beta-office-actors #beta-kelt-actor,
 #stage[data-graphics-pack="alternative"] #committee-katrin-actors img:last-child{scale:-1 1}
+
+/* 1.95 — arcane glass and engraved bronze. Alternate pack only. */
+#stage[data-graphics-pack="alternative"]{
+ --rem-panel:linear-gradient(145deg,#292139f9,#131d32fa 56%,#192e3af5);
+ --rem-gold:#e5c597; --rem-teal:#8ce5d2;
+}
+#stage[data-graphics-pack="alternative"] #p-dialogue:not(.thought-mode){
+ background:radial-gradient(ellipse at 12% 0%,var(--voice-dark,#4c344d),transparent 60%),linear-gradient(135deg,#252037f8,#111b2af9 68%,#233744f8);
+ border:1px solid #d5b080;box-shadow:0 0 0 2px #131522,0 0 0 3px #8f6c5166,inset 0 0 0 4px #0f1723aa,inset 0 0 1.3cqw #9a7abd22,0 .7cqw 2cqw #090b17b3;
+}
+#stage[data-graphics-pack="alternative"] #p-dialogue:not(.thought-mode) .dialogue-trim{border-width:1.15cqw;filter:drop-shadow(0 1px 1px #08080c);pointer-events:none}
+#stage[data-graphics-pack="alternative"] #p-dialogue.thought-mode{background:radial-gradient(ellipse at 50% 0%,#456b7a44,transparent 70%),linear-gradient(145deg,#1d2939f7,#212138fa);border:1px solid #a8c4cc88}
+#stage[data-graphics-pack="alternative"] #p-name{filter:drop-shadow(0 2px 3px #080b16a0);text-shadow:0 1px 2px #0b0c14}
+#stage[data-graphics-pack="alternative"] :is(.p-look .look-diamond,#p-next){filter:drop-shadow(0 2px 2px #08090ec9) drop-shadow(0 0 .24cqw #dcb98755)}
+#stage[data-graphics-pack="alternative"] .p-look:hover .look-diamond,
+#stage[data-graphics-pack="alternative"] .p-look:focus-visible .look-diamond{filter:brightness(1.13) drop-shadow(0 0 .5cqw #e4c39099) drop-shadow(0 0 .85cqw #7bc8d04d)}
+#stage[data-graphics-pack="alternative"] :is(.way-label,.look-label,.ae-detached-label,.chair-tag){background:linear-gradient(90deg,transparent,#172133ee 16%,#20263bee 84%,transparent);border-block:1px solid #c5a77a77}
+#stage[data-graphics-pack="alternative"] .way-mark .ae-portal .rem-portal-detail{display:inline}
+#stage:not([data-graphics-pack="alternative"]) .way-mark .ae-portal .rem-portal-detail{display:none}
+#stage[data-graphics-pack="alternative"] .way-mark .ae-portal>ellipse:first-of-type{stroke:#ad83ff;stroke-width:6;opacity:.8}
+#stage[data-graphics-pack="alternative"] .way-mark .ae-portal>ellipse:nth-of-type(2){stroke:#e6d9ff;stroke-width:1.4;opacity:.95}
+#stage[data-graphics-pack="alternative"] .way-mark .ae-portal .rem-portal-arc{fill:none;stroke:#b6a1ff;stroke-width:2;stroke-linecap:round;filter:drop-shadow(0 0 2px #9567ff)}
+#stage[data-graphics-pack="alternative"] .way-mark .ae-portal .rem-portal-sparks{fill:#e2f5ff;filter:drop-shadow(0 0 2px #b58aff)}
+#stage[data-graphics-pack="alternative"] .way-mark .ae-portal .rem-portal-inner{fill:none;stroke:#7664db;stroke-width:1.2;opacity:.7}
+#stage[data-graphics-pack="alternative"] .way-mark .ae-portal linearGradient stop:first-child{stop-color:#fff1cf}
+#stage[data-graphics-pack="alternative"] .way-mark .ae-portal linearGradient stop:nth-child(2){stop-color:#e4c58e}
+#stage[data-graphics-pack="alternative"] .way-mark .ae-portal linearGradient stop:last-child{stop-color:#875d40}
+#stage[data-graphics-pack="alternative"]:not(.still) .way-mark .ae-portal .rem-portal-arc{animation:rem195-portal-travel 2.8s linear infinite}
+#stage[data-graphics-pack="alternative"]:not(.still) .way-mark .ae-portal .rem-portal-sparks{animation:rem195-spark 2.2s ease-in-out infinite alternate}
+@keyframes rem195-portal-travel{to{stroke-dashoffset:-100}}
+@keyframes rem195-spark{0%{opacity:.35}100%{opacity:1}}
+#stage[data-graphics-pack="alternative"] #committee-effects .rem-magic-bloom{fill:none;stroke:#4dbce5;stroke-width:9;opacity:.23;filter:blur(4px)}
+#stage[data-graphics-pack="alternative"] #committee-effects .magic-flow{stroke:#8cebd6;stroke-width:1.55;stroke-dasharray:42 14 5 18;filter:drop-shadow(0 0 4px #42cddd)}
+#stage[data-graphics-pack="alternative"] #committee-effects .magic-edge{stroke:#e1fff5;stroke-width:.7;stroke-dasharray:2 16}
+#stage[data-graphics-pack="alternative"] #committee-effects .rem-magic-glint{fill:#ddfff8;filter:drop-shadow(0 0 4px #55dfe5)}
+#stage:not([data-graphics-pack="alternative"]) #committee-effects .rem-magic-detail{display:none}
+#stage[data-graphics-pack="alternative"]:not(.still) #committee-effects .rem-magic-glint{animation:rem195-spark 2.8s ease-in-out infinite alternate}
+#stage[data-graphics-pack="alternative"]:not(.still) #committee-effects .rem-magic-glint:nth-of-type(even){animation-delay:-1.3s}
+#stage[data-graphics-pack="alternative"] #beta-door-halo{background:radial-gradient(ellipse,#d2fff5c9 0%,#53d4e477 20%,#42bd9a30 43%,transparent 72%);box-shadow:none}
+#stage[data-graphics-pack="alternative"] #beta-door-crystal{background:linear-gradient(145deg,#e1fff3 1%,#70e1d1 24%,#2b8aaa 52%,#164960 70%,#7ed9ad 92%);filter:drop-shadow(0 0 .4cqw #66e4d7)}
+#stage[data-graphics-pack="alternative"].still :is(.rem-portal-detail,.rem-magic-detail){animation:none!important}
+@media(prefers-reduced-motion:reduce){#stage[data-graphics-pack="alternative"] :is(.rem-portal-detail,.rem-magic-detail){animation:none!important}}
