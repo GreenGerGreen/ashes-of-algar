@@ -53,7 +53,7 @@ function createPack(){const name=prompt('Название нового граф�
 function renamePack(){if(activePack==='original'||activePack==='alternative')return;const p=packs.find(x=>x.id===activePack),name=prompt('Название комплекта',p.name);if(!name?.trim())return;const old=p.name;p.name=name.trim().slice(0,80);try{savePacks();}catch(e){p.name=old;alert(e.message);}syncGraphicsUI();}
 function restorePacks(raw){if(!Array.isArray(raw))return;const prior=packs;packs=normalizePacks(raw);try{savePacks();}catch(e){packs=prior;throw e;}setPack(packs.some(p=>p.id===activePack)?activePack:'original');}
 function selectedUrl(key,alt=alternative){return (alt?backgroundUrl(altKey(key)):'')||backgroundUrl(key);}
-function packagedArt(src){return alternative?window.algarAlternateAssets?.alternate(src)||'':'';}
+function packagedArt(src){return alternative?window.algarAlternateAssets?.preview(src)||'':'';}
 function selectedRecord(key){return files.get(key)||(key?.startsWith('native:room:')?files.get(key.replace(/^native:room:[^:]+:/,'native:')):undefined);}
 const stage=document.getElementById('stage');
 function showImage(el,src){if(src){if(el.getAttribute('src')!==src)el.setAttribute('src',src);}else el.removeAttribute('src');el.hidden=!src;}
