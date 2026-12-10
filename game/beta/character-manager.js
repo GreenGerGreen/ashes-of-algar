@@ -22,7 +22,7 @@ function clean(raw){
  if(raw?.format!==out.format||!raw.characters||typeof raw.characters!=='object')return out;
  for(const [id,c] of Object.entries(raw.characters).slice(0,500)){
   if(!validID(id)||!c||typeof c!=='object')continue;
-  const r={name:typeof c.name==='string'?c.name.trim().slice(0,100):'',poses:[],labels:Object.create(null),calibration:Object.create(null),reference:Object.create(null)};
+  const r={name:typeof c.name==='string'?c.name.trim().slice(0,100):'',poses:[],labels:Object.create(null),calibration:Object.create(null),reference:Object.create(null),irelReset:c.irelReset===true};
   for(const [p,src] of Object.entries(c.reference||{}))if(validID(p)&&validPose(src))r.reference[p]=src;
   if(Array.isArray(c.poses))r.poses=[...new Set(c.poses.filter(isCustom))].slice(0,1000);
   for(const [src,v] of Object.entries(c.labels||{}))if(validPose(src)&&typeof v==='string')r.labels[src]=v.trim().slice(0,100);
@@ -32,15 +32,20 @@ function clean(raw){
  return out;
 }
 let data=empty();try{data=clean(JSON.parse(localStorage.getItem(KEY)||'null'));}catch{}
+// Retire the entire old Irel library once. Preserve the newly imported standard and its calibration, then allow future poses normally.
+function resetIrelLibrary(){const r=record('irel');if(r.irelReset)return false;const named=r.poses.find(src=>/^стандартная$/iu.test((r.labels[src]||'').trim()));const ref=r.reference?.original,keep=isCustom(ref)&&r.poses.includes(ref)?ref:named||'';r.poses=keep?[keep]:[];r.labels=Object.assign(Object.create(null),keep?{[keep]:'Стандартная'}:{});r.calibration=Object.assign(Object.create(null),Object.fromEntries(Object.entries(r.calibration).filter(([k])=>keep&&k.split('|')[1]===keep)));r.reference=Object.assign(Object.create(null),keep?{original:keep}:{});r.irelReset=true;return true;}
 const record=id=>data.characters[id]||(data.characters[id]={name:'',poses:[],labels:Object.create(null),calibration:Object.create(null),reference:Object.create(null)});
 function save(){try{localStorage.setItem(KEY,JSON.stringify(data));return true;}catch(e){alert('Не удалось сохранить карточку персонажа: '+e.message);return false;}}
+if(resetIrelLibrary()){try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){console.warn('Irel library migration:',e);}}
 function exportData(){return JSON.parse(JSON.stringify(data));}
-function importData(raw){const old=data;data=clean(raw);if(!save()){data=old;throw Error('Не удалось сохранить библиотеку персонажей');}}
-function merge(base){const map=new Map(base.map(c=>[c.id,{...c,poses:[...new Set(c.poses||[])]}]));for(const [id,r] of Object.entries(data.characters)){const c=map.get(id)||{id,name:r.name||id,poses:[]};if(r.name)c.name=r.name;c.poses=[...new Set([...c.poses,...r.poses])];const ref=r.reference?.[pack()];if(ref&&c.poses.includes(ref))c.poses=[ref,...c.poses.filter(src=>src!==ref)];map.set(id,c);}return [...map.values()];}
+function importData(raw){const old=data;data=clean(raw);resetIrelLibrary();if(!save()){data=old;throw Error('Не удалось сохранить библиотеку персонажей');}}
+function merge(base){const map=new Map(base.map(c=>[c.id,{...c,poses:c.id==='irel'?[]:[...new Set(c.poses||[])]}]));for(const [id,r] of Object.entries(data.characters)){const c=map.get(id)||{id,name:r.name||id,poses:[]};if(r.name)c.name=r.name;c.poses=[...new Set([...c.poses,...r.poses])];const ref=r.reference?.[pack()]||(id==='irel'?r.reference?.original:'');if(ref&&c.poses.includes(ref))c.poses=[ref,...c.poses.filter(src=>src!==ref)];map.set(id,c);}return [...map.values()];}
 const names={'beta-standing':'Стоит','neutral-full':'Нейтральная, в полный рост','skeptic':'Скепсис','glasses':'Поправляет очки','smirk':'Ухмылка','annoyed':'Раздражение','tired':'Усталость','pleased':'Довольна','plea':'Просьба','welcome':'Приветствие','serious':'Серьёзность','thoughtful':'Задумчивость','welcome-full':'Приветствие, в полный рост'};
 function label(id,src){const value=data.characters[id]?.labels[src];if(value)return value;if(!src)return 'Без позы';const stem=src.split('/').pop().replace(/\.[^.]+$/,'');return window.algarAlternateAssets?.poseLabel(src)||names[stem]||(isCustom(src)?'Новая поза':stem);}
 function calibration(id,src){const r=data.characters[id]?.calibration;return r?.[pack()+'|'+src]||(isCustom(src)?r?.['original|'+src]:null)||defaults;}
 function transform(id,src){const c=calibration(id,src);return 'translate('+c.x+'%,'+c.y+'%) scale('+(c.scale/100)+')';}
+function standardIrelSource(){const r=data.characters.irel,ref=r?.reference?.[pack()]||r?.reference?.original;return ref&&r?.poses.includes(ref)?source(ref):'';}
+function showStandardIrel(img){if(!img)return;const url=standardIrelSource();if(url){if(img.getAttribute('src')!==url)img.setAttribute('src',url);}else if(img.hasAttribute('src'))img.removeAttribute('src');}
 function source(src){if(isCustom(src))return store()?.assetUrl?.(src)||'';return window.algarAlternateAssets?.preview(src)||src;}
 function preview(img,src){const url=source(src);if(url){img.src=url;if(!isCustom(src)&&url!==src)img.onerror=()=>{img.onerror=null;img.src=src;};}else img.removeAttribute('src');}
 const style=document.createElement('style');style.textContent=`
@@ -86,7 +91,7 @@ const el=(tag,cls='',text='')=>{const e=document.createElement(tag);if(cls)e.cla
 const button=(text,fn,cls='')=>{const b=el('button',cls,text);b.type='button';b.onclick=fn;return b;};
 let host=null,provider=null,selected='',selectedPose='';
 const comparisonChoices=new Map();
-function comparisonPose(c){const ref=c&&data.characters[c.id]?.reference?.[pack()];return (ref&&c.poses.includes(ref)?ref:'')||c?.poses.find(src=>/\/(?:beta-standing|neutral-full|welcome-full)\.(?:webp|png|jpg)$/i.test(src))||c?.poses[0]||'';}
+function comparisonPose(c){const ref=c&&(data.characters[c.id]?.reference?.[pack()]||(c.id==='irel'?data.characters[c.id]?.reference?.original:''));return (ref&&c.poses.includes(ref)?ref:'')||c?.poses.find(src=>/\/(?:beta-standing|neutral-full|welcome-full)\.(?:webp|png|jpg)$/i.test(src))||c?.poses[0]||'';}
 function comparisonControls(stage,chars,id){
  const available=chars.filter(c=>c.id!==id&&c.poses?.some(src=>!!source(src)));
  const preferred=['irel','kelt','katrin','alan'];
@@ -123,7 +128,7 @@ function draw(){
  list.append(button('+ Персонаж',()=>{const name=prompt('Имя персонажа');if(!name?.trim())return;const id='hero-'+crypto.randomUUID();record(id).name=name.trim().slice(0,100);if(save()){selected=id;selectedPose='';draw();}}));
  for(const c of chars){const b=button(c.name,()=>{selected=c.id;selectedPose='';draw();});b.setAttribute('aria-pressed',String(c.id===selected));list.append(b);}
  if(!current){card.append(el('p','acm-empty','Добавьте персонажа.'));return;}
- const addPose=(name,standard=false)=>{const id=current.id,active=pack();if(!name?.trim())return;store()?.pick(async file=>{try{const src=PREFIX+crypto.randomUUID();await store().set(src,file);const r=record(id);r.poses.push(src);r.labels[src]=name.trim().slice(0,100);if(standard){r.reference||=Object.create(null);r.reference[active]=src;}if(!save())return;if(host&&!host.hidden&&host.querySelector('#algar-character-manager')){selected=id;selectedPose=src;draw();}}catch(e){alert(e.message||'Не удалось добавить изображение');}});};
+ const addPose=(name,standard=false)=>{const id=current.id,active=pack();if(!name?.trim())return;store()?.pick(async file=>{try{const src=PREFIX+crypto.randomUUID();await store().set(src,file);const r=record(id);r.poses.push(src);r.labels[src]=name.trim().slice(0,100);if(standard){r.reference||=Object.create(null);r.reference[active]=src;}if(!save())return;window.dispatchEvent(new Event('algar:character-library-change'));if(host&&!host.hidden&&host.querySelector('#algar-character-manager')){selected=id;selectedPose=src;draw();}}catch(e){alert(e.message||'Не удалось добавить изображение');}});};
  const title=el('div','acm-title');title.append(el('strong','',current.name),button('+ Добавить позу / эмоцию',()=>addPose(prompt('Подпись позы / эмоции'))),button('Загрузить стандартную',()=>addPose('Стандартная',true)));card.append(title);
  const poses=el('div','acm-poses');for(const src of current.poses){const b=button(label(current.id,src),()=>{selectedPose=src;draw();});if(src===current.poses[0]){b.title='Первая поза — эталон для сравнения';b.textContent='☆ '+b.textContent;}b.setAttribute('aria-pressed',String(src===selectedPose));poses.append(b);}card.append(poses);
  if(!selectedPose){card.append(el('p','acm-empty','Загрузите изображение персонажа с прозрачным фоном.'));return;}
@@ -142,5 +147,5 @@ function draw(){
  let drag=null;stage.onpointerdown=e=>{e.preventDefault();stage.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,bx:settings.x,by:settings.y};};stage.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;const r=stage.getBoundingClientRect();settings.x=clamp(Math.round(drag.bx+(e.clientX-drag.x)*100/r.width),-50,50,0);settings.y=clamp(Math.round(drag.by+(e.clientY-drag.y)*100/r.height),-50,50,0);sync();};stage.onpointerup=stage.onpointercancel=e=>{if(drag?.id===e.pointerId){drag=null;commit();}};
  card.append(button('Сбросить положение и размер',()=>{Object.assign(settings,defaults);sync();commit();}));card.append(el('small','','Размер и положение сохраняются отдельно для каждой позы. Первая поза накладывается поверх остальных с непрозрачностью 10% и не изменяется при редактировании. Общая сетка и нижняя граница остаются одинаковыми.'));paint();
 }
-window.algarCharacterManager={open,merge,label,calibration,transform,source,isCustom,validPose,exportData,importData,heightGrid,dialogueFrame,cutMask,snapFloor};
+window.algarCharacterManager={open,merge,label,calibration,transform,source,isCustom,validPose,exportData,importData,heightGrid,dialogueFrame,cutMask,snapFloor,standardIrelSource,showStandardIrel};
 })();
