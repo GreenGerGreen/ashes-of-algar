@@ -135,3 +135,22 @@
 #stage[data-graphics-pack="alternative"] #beta-door-crystal{background:linear-gradient(145deg,#e1fff3 1%,#70e1d1 24%,#2b8aaa 52%,#164960 70%,#7ed9ad 92%);filter:drop-shadow(0 0 .4cqw #66e4d7)}
 #stage[data-graphics-pack="alternative"].still :is(.rem-portal-detail,.rem-magic-detail){animation:none!important}
 @media(prefers-reduced-motion:reduce){#stage[data-graphics-pack="alternative"] :is(.rem-portal-detail,.rem-magic-detail){animation:none!important}}
+
+/* 1.96: anchor seated portrait crops and balance the active/inactive characters. */
+#stage[data-graphics-pack="alternative"] #committee-katrin-actors img.alternate-dialogue-portrait{
+ top:auto;bottom:0;height:88%;width:43%;object-fit:contain;object-position:center bottom!important;
+ filter:brightness(.98) saturate(.93) drop-shadow(.15cqw .25cqw .65cqw #080b17aa);
+}
+#stage[data-graphics-pack="alternative"] #beta-office-actors img.alternate-dialogue-portrait{
+ top:auto;bottom:0;height:91%;width:43%;object-fit:contain;object-position:center bottom!important;
+ filter:brightness(.98) saturate(.93) drop-shadow(.15cqw .25cqw .65cqw #080b17aa);
+}
+#stage[data-graphics-pack="alternative"] :is(#committee-katrin-actors img,#beta-office-actors img).quiet{
+ filter:brightness(.77) saturate(.79) drop-shadow(.15cqw .25cqw .65cqw #080b17aa);
+}
+#stage[data-graphics-pack="alternative"] #beta-office-actors #beta-kelt-actor.alternate-full-portrait{
+ height:100%;top:0;object-position:center bottom!important;
+}
+#stage[data-graphics-pack="alternative"] #committee-katrin-actors img:first-child{left:2%}
+#stage[data-graphics-pack="alternative"] #committee-katrin-actors img:last-child{right:2%}
+#stage[data-graphics-pack="alternative"] #committee-katrin-actors[data-action="handover"] img:first-child{filter:brightness(1.02) saturate(.96) drop-shadow(.15cqw .25cqw .65cqw #080b17aa)}
