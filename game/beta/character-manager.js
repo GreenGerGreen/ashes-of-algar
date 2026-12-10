@@ -58,9 +58,10 @@ const style=document.createElement('style');style.textContent=`
 #algar-character-manager .acm-comparison-left{transform:translateX(-50%)}
 #algar-character-manager .acm-comparison-right{transform:translateX(50%)}
 #algar-character-manager .acm-preview>.acm-active-pose{position:absolute;inset:0;z-index:1;pointer-events:none}
-#algar-character-manager .acm-cut{position:absolute;left:0;right:0;bottom:0;height:0;z-index:3;border-bottom:2px solid #ff6962;pointer-events:none}
+#algar-character-manager .acm-cut{position:absolute;left:0;right:0;bottom:0;height:0;z-index:4;border-bottom:2px solid #ff6962;pointer-events:none}
 #algar-character-manager .acm-cut span{position:absolute;left:50%;bottom:3px;transform:translateX(-50%);white-space:nowrap;background:#8b342f;color:#fff;font:10px system-ui;padding:2px 6px;border-radius:4px;pointer-events:none}
-#algar-character-manager .acm-grid{position:absolute;inset:0;pointer-events:none;z-index:2}
+#algar-character-manager .acm-reference-pose{position:absolute;inset:0;z-index:2;opacity:.1;pointer-events:none;overflow:hidden}
+#algar-character-manager .acm-grid{position:absolute;inset:0;pointer-events:none;z-index:3}
 #algar-character-manager .acm-comparison-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:min(100%,390px);align-self:center}
 #algar-character-manager .acm-comparison-controls label{min-width:0;display:flex;flex-direction:column;gap:3px;margin:0;font-size:11px}
 #algar-character-manager .acm-comparison-controls select{width:100%;min-width:0;color:#000!important;background:#fff!important}
@@ -122,12 +123,14 @@ function draw(){
  for(const c of chars){const b=button(c.name,()=>{selected=c.id;selectedPose='';draw();});b.setAttribute('aria-pressed',String(c.id===selected));list.append(b);}
  if(!current){card.append(el('p','acm-empty','Добавьте персонажа.'));return;}
  const title=el('div','acm-title');title.append(el('strong','',current.name),button('+ Добавить позу / эмоцию',()=>{const id=current.id,name=prompt('Подпись позы / эмоции');if(!name?.trim())return;store()?.pick(async file=>{try{const src=PREFIX+crypto.randomUUID();await store().set(src,file);const r=record(id);r.poses.push(src);r.labels[src]=name.trim().slice(0,100);if(!save())return;if(host&&!host.hidden&&host.querySelector('#algar-character-manager')){selected=id;selectedPose=src;draw();}}catch(e){alert(e.message||'Не удалось добавить изображение');}});}));card.append(title);
- const poses=el('div','acm-poses');for(const src of current.poses){const b=button(label(current.id,src),()=>{selectedPose=src;draw();});b.setAttribute('aria-pressed',String(src===selectedPose));poses.append(b);}card.append(poses);
+ const poses=el('div','acm-poses');for(const src of current.poses){const b=button(label(current.id,src),()=>{selectedPose=src;draw();});if(src===current.poses[0]){b.title='Первая поза — эталон для сравнения';b.textContent='☆ '+b.textContent;}b.setAttribute('aria-pressed',String(src===selectedPose));poses.append(b);}card.append(poses);
  if(!selectedPose){card.append(el('p','acm-empty','Загрузите изображение персонажа с прозрачным фоном.'));return;}
  const id=current.id,src=selectedPose,settings=cleanCalibration(calibration(id,src));
  const stage=el('div','acm-preview'),img=el('img'),mask=el('div','acm-active-pose');const comparisons=comparisonControls(stage,chars,id);img.alt='';img.decoding='async';preview(img,src);mask.append(img);stage.append(mask);
+ // The first listed pose is a read-only visual reference in this graphics pack.
+ const referenceSrc=current.poses[0];if(referenceSrc&&referenceSrc!==src){const ghost=el('div','acm-reference-pose'),referenceImage=el('img');ghost.setAttribute('aria-hidden','true');ghost.style.clipPath=cutMask();referenceImage.alt='';referenceImage.decoding='async';preview(referenceImage,referenceSrc);referenceImage.style.transform=transform(id,referenceSrc);ghost.append(referenceImage);stage.append(ghost);}
  const grid=el('div','acm-grid');for(const h of [0,20,40,60,80,100,120,140,160,170,180,190,200,210,220]){const line=el('div','acm-line');line.style.top=((1-h/heightGrid.referenceMax)*100)+'%';if(h===0)line.style.top='calc(100% - 1px)';if(h>=160&&h<=200){line.append(el('span','',h+' см'));line.style.borderColor='#c9e6ef99';}grid.append(line);}grid.append(el('div','acm-axis'));stage.append(grid);const cutLine=el('div','acm-cut');cutLine.append(el('span','','Общая нижняя граница'));stage.append(cutLine);
- const caption=el('div','acm-caption',label(id,src));card.append(comparisons,stage,caption);
+ const caption=el('div','acm-caption',label(id,src));card.append(comparisons,stage,caption);if(referenceSrc&&referenceSrc!==src){const hint=el('small','','Эталон: '+label(id,referenceSrc)+' · 10%');hint.style.textAlign='center';card.append(hint);}
  const labelRow=el('div','acm-label'),labelInput=el('input');labelInput.type='text';labelInput.maxLength=100;labelInput.value=label(id,src);labelInput.setAttribute('aria-label','Подпись позы / эмоции');const saveLabel=()=>{const v=labelInput.value.trim();if(!v)return;record(id).labels[src]=v;if(save())draw();};labelRow.append(labelInput,button('✓',saveLabel));labelInput.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();saveLabel();}};card.append(labelRow);
  const paint=()=>{img.style.transform='translate('+settings.x+'%,'+settings.y+'%) scale('+(settings.scale/100)+')';mask.style.clipPath=cutMask();};
  const commit=()=>{record(id).calibration[pack()+'|'+src]={...settings};save();};
@@ -135,7 +138,7 @@ function draw(){
  const sync=()=>{for(const k of Object.keys(controls)){controls[k][0].value=settings[k];controls[k][1].textContent=settings[k]+'%';}paint();};
 
  let drag=null;stage.onpointerdown=e=>{e.preventDefault();stage.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,bx:settings.x,by:settings.y};};stage.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;const r=stage.getBoundingClientRect();settings.x=clamp(Math.round(drag.bx+(e.clientX-drag.x)*100/r.width),-50,50,0);settings.y=clamp(Math.round(drag.by+(e.clientY-drag.y)*100/r.height),-50,50,0);sync();};stage.onpointerup=stage.onpointercancel=e=>{if(drag?.id===e.pointerId){drag=null;commit();}};
- card.append(button('Сбросить положение и размер',()=>{Object.assign(settings,defaults);sync();commit();}));card.append(el('small','','Общая сетка с примерными отметками 160–200 см. Нижняя красная граница неподвижна и одинакова для всех поз. Перемещайте и масштабируйте саму позу относительно этой линии. В диалоге она по умолчанию совпадает с низом сцены.'));paint();
+ card.append(button('Сбросить положение и размер',()=>{Object.assign(settings,defaults);sync();commit();}));card.append(el('small','','Размер и положение сохраняются отдельно для каждой позы. Первая поза накладывается поверх остальных с непрозрачностью 10% и не изменяется при редактировании. Общая сетка и нижняя граница остаются одинаковыми.'));paint();
 }
 window.algarCharacterManager={open,merge,label,calibration,transform,source,isCustom,validPose,exportData,importData,heightGrid,dialogueFrame,cutMask,snapFloor};
 })();
