@@ -13,14 +13,31 @@ function invalidateBackground(){generation++;targetUrl='';targetKey='';activeUrl
 function useOriginal(){if(targetUrl||activeUrl)invalidateBackground();cover(false);}
 function holdBackground(){cover(true);if(targetUrl){generation++;targetUrl='';targetKey='';}if(activeUrl)showOverlay();else hideOverlay();}
 function syncCamera(image,follow){if(follow){image.style.transform=bg.style.transform;image.style.transformOrigin=bg.style.transformOrigin||getComputedStyle(bg).transformOrigin;}else{image.style.removeProperty('transform');image.style.removeProperty('transform-origin');}}
+// A single decoded image may be handed off by a scene transition. No permanent preload cache.
+let preparedHandoff=null,nativeHandoff='';
+function releasePrepared(p){if(p?.image){p.image.removeAttribute('src');p.image=null;}}
+async function prepareScene(src){
+ await ready;
+ const packId=activePack,base=nativeKey(src,roomForArt(src)),key=editKey(base);
+ const normal=backgroundUrl(base),authored=alternative?backgroundUrl(altKey(base)):'';
+ const mapped=!authored&&packId==='alternative'?await window.algarAlternateAssets?.preloadBackground(src):'';
+ const packed=mapped&&mapped!==src?mapped:'',url=authored||packed||normal||src;
+ const image=new Image();let timer;
+ const loaded=await new Promise(resolve=>{let settled=false;const finish=ok=>{if(settled)return;settled=true;clearTimeout(timer);image.onload=image.onerror=null;resolve(ok);};timer=setTimeout(()=>finish(false),8000);image.onerror=()=>finish(false);image.onload=()=>{if(image.decode)image.decode().then(()=>finish(true),()=>finish(!!image.naturalWidth));else finish(true);};image.src=url;});
+ if(!loaded||packId!==activePack){image.removeAttribute('src');return null;}
+ return {key,url,packId,source:src,image,native:!authored&&!packed&&!normal};
+}
+function stagePrepared(p){if(preparedHandoff&&preparedHandoff!==p)releasePrepared(preparedHandoff);preparedHandoff=p?.packId===activePack?p:null;if(!preparedHandoff)releasePrepared(p);}
+function clearPrepared(p){if(preparedHandoff===p)preparedHandoff=null;releasePrepared(p);}
 function renderReplacement(k,url,follow){
  cover(true);
  if(targetKey===k&&targetUrl===url){if(renderedKey===k&&activeUrl===url)syncCamera(overlay,follow);return;}
  generation++;targetKey=k;targetUrl=url;const ticket=generation;
- const incoming=new Image();
+ const prepared=preparedHandoff?.key===k&&preparedHandoff.url===url&&preparedHandoff.packId===activePack?preparedHandoff:null;
+ const incoming=prepared?.image||new Image();if(prepared){prepared.image=null;preparedHandoff=null;}
  const finish=()=>{if(ticket!==generation||targetUrl!==url||targetKey!==k)return;incoming.id=overlay.id;incoming.alt='';incoming.setAttribute('aria-hidden','true');incoming.style.cssText=overlay.style.cssText;syncCamera(incoming,follow);incoming.hidden=false;incoming.style.display='block';const previous=overlay;previous.replaceWith(incoming);overlay=incoming;previous.removeAttribute('src');activeUrl=url;renderedKey=k;window.dispatchEvent(new Event('algar:background-rendered'));};
  const fail=()=>{if(ticket!==generation)return;invalidateBackground();displayFailed=k+'|'+url;cover(false);window.dispatchEvent(new Event('algar:background-rendered'));};
- incoming.onerror=fail;incoming.onload=()=>{if(typeof incoming.decode==='function')incoming.decode().then(finish,()=>{if(incoming.naturalWidth)finish();else fail();});else finish();};incoming.src=url;
+ if(prepared){finish();return;}incoming.onerror=fail;incoming.onload=()=>{if(typeof incoming.decode==='function')incoming.decode().then(finish,()=>{if(incoming.naturalWidth)finish();else fail();});else finish();};incoming.src=url;
 }
 const api=()=>window.algarBetaEditorBridge;
 const nativeKey=(src,room)=>src?'native:'+ (room?'room:'+room+':':'')+src:'';
@@ -87,11 +104,11 @@ function updateFallback(missingBackground){const missingActor=alternative&&Array
 function refresh(){
  if(root.hidden)refreshMenu();const base=currentKey(),k=editKey(base),normal=backgroundUrl(base),authored=alternative?backgroundUrl(altKey(base)):'',source=bg.getAttribute('src'),status=base&&!base.startsWith('custom:')&&activePack==='alternative'?(window.algarAlternateAssets?.backgroundStatus(source)||{state:'pending',src:''}):{state:'none',src:''},pack=status.state==='ready'?status.src:'';
  const changed=k!==activeKey;if(changed){activeKey=k;displayFailed='';}
- if(!base){useOriginal();updateFallback(false);return;}
+ if(!base){nativeHandoff='';useOriginal();updateFallback(false);return;}
  updateFallback(alternative&&!authored&&status.state==='none');
  if(alternative&&!authored&&(!localSettled||status.state==='pending')){holdBackground();return;}
  const url=authored||pack||normal||inheritedCustomBackground(base);
- if(!url||displayFailed===k+'|'+url){useOriginal();if(changed)window.dispatchEvent(new Event('algar:background-rendered'));return;}
+ if(!url){const handoff=k+'|'+source;if(preparedHandoff?.native&&preparedHandoff.key===k&&preparedHandoff.url===source&&preparedHandoff.packId===activePack)nativeHandoff=handoff;if(nativeHandoff===handoff&&source&&displayFailed!==handoff){renderReplacement(k,source,true);return;}nativeHandoff='';useOriginal();if(changed)window.dispatchEvent(new Event('algar:background-rendered'));return;}if(displayFailed===k+'|'+url){nativeHandoff='';useOriginal();if(changed)window.dispatchEvent(new Event('algar:background-rendered'));return;}nativeHandoff='';
  renderReplacement(k,url,!!pack&&!authored);
 }
 const ready=(async()=>{try{const database=await db();for(const r of await all(database))if(r.blob instanceof Blob)remember(r);}catch(e){loadError=e;}finally{localSettled=true;refresh();}})();
@@ -108,7 +125,7 @@ function importBackup(done){const input=document.createElement('input');input.ty
 async function listRecords(){await ensure();return Array.from(files.values());}
 async function replaceRecords(records){const database=await ensure();await write(database,s=>{s.clear();for(const r of records)s.put(r);});for(const key of Array.from(files.keys()))forget(key);for(const r of records)remember(r);refresh();syncGraphicsUI();}
 function waitForScene(){refresh();if(!root.hasAttribute('data-ae-background-cover')||(renderedKey===editKey()&&targetKey===renderedKey&&activeUrl===targetUrl&&!!activeUrl))return Promise.resolve(true);return new Promise(resolve=>{let timer;const done=ok=>{clearTimeout(timer);window.removeEventListener('algar:background-rendered',check);resolve(ok);};const check=()=>{if(root.hidden||!root.hasAttribute('data-ae-background-cover')||(renderedKey===editKey()&&targetKey===renderedKey&&activeUrl===targetUrl&&!!activeUrl))done(true);};window.addEventListener('algar:background-rendered',check);timer=setTimeout(()=>done(false),8000);check();});}
-window.algarBetaBackgrounds={waitForScene,visibleSource:()=>activeUrl||bg.getAttribute('src')||'',currentKey,editKey,editPreview,preview,refresh,ready,set,reset,pick,backup,importBackup,record:selectedRecord,assetUrl:key=>/^custom:character:[a-z0-9-]{1,80}$/.test(key)?urls.get(key)||'':'',listRecords,replaceRecords,inspect,alternative:()=>alternative,setMode,activePack:()=>activePack,packName:()=>packs.find(p=>p.id===activePack)?.name||'',packs:()=>packs.map(p=>({...p})),restorePacks,setPack,syncGraphicsUI};
+window.algarBetaBackgrounds={waitForScene,prepareScene,stagePrepared,clearPrepared,visibleSource:()=>activeUrl||bg.getAttribute('src')||'',currentKey,editKey,editPreview,preview,refresh,ready,set,reset,pick,backup,importBackup,record:selectedRecord,assetUrl:key=>/^custom:character:[a-z0-9-]{1,80}$/.test(key)?urls.get(key)||'':'',listRecords,replaceRecords,inspect,alternative:()=>alternative,setMode,activePack:()=>activePack,packName:()=>packs.find(p=>p.id===activePack)?.name||'',packs:()=>packs.map(p=>({...p})),restorePacks,setPack,syncGraphicsUI};
 for(const el of document.querySelectorAll('[data-algar-graphics-toggle]'))el.addEventListener('change',()=>setMode(el.checked));
 document.getElementById('alt-menu-upload')?.addEventListener('click',()=>{if(!alternative)return;const key=menuKey();pick(async file=>{try{if(key!==menuKey())throw Error('Комплект изменился. Откройте загрузку снова.');await set(key,file);syncGraphicsUI();}catch(e){alert(e.message);}});});
 document.getElementById('alt-menu-reset')?.addEventListener('click',async()=>{if(!confirm('Убрать альтернативный фон главного меню?'))return;try{if(!alternative)return;await reset(menuKey());syncGraphicsUI();}catch(e){alert(e.message);}});
