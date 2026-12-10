@@ -175,6 +175,11 @@
       "src": "assets/alternate/characters/katrin/facepalm.webp",
       "fallback": "assets/characters/katrin/pose-4.webp",
       "label": "Разочарование"
+    },
+    "assets/characters/katrin/extra-standing-cut.webp": {
+      "src": "assets/alternate/characters/katrin/beta-standing-cut.svg",
+      "fallback": "assets/characters/katrin/pose-4.webp",
+      "label": "В полный рост — контур без фона (проверка)"
     }
   }
 }
