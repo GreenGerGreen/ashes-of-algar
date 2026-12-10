@@ -59,7 +59,19 @@ const betaOriginalOpenKatrin=openKatrin;
 openKatrin=function(){if(betaDirectorAccess){if(mode!=='admin'||busy)return;stopEffects();cleanNav();mode='admin-line';setScene(13);betaLine('irel','Допуск уже получен. Не стоит задерживаться.','I already have access. No need to linger.','Ya tengo acceso. No hace falta entretenerme.',true);return;}betaOriginalOpenKatrin();};
 const betaOriginalPlaceholder=adminPlaceholder;
 adminPlaceholder=function(key){if(key!=='deputy')return betaOriginalPlaceholder(key);if(!prologueActive||mode!=='admin'||busy)return;if(!betaDirectorAccess){mode='admin-line';betaLine('irel','Без разрешения руководства я туда не попаду. Нужно поговорить с Катрин.','I won’t get in without management’s permission. I need to talk to Katrin.','Sin permiso de la dirección no podré entrar. Tengo que hablar con Katrin.',true);return;}if(betaDirectorOpened){betaCorridor();return;}betaAccessDoor();};
-function betaAccessDoor(){stopEffects();cleanNav();mode='beta-access';setScene(13);betaDoorLayer.hidden=false;betaDoorLayer.dataset.lit='false';betaDoorLayer.dataset.open='false';$('beta-door-leaf').style.backgroundImage='url("'+sceneLanguages[lang][13]+'")';nav.hidden=false;
+function betaSyncDoorArt(){
+ if(betaDoorLayer.hidden)return;
+ const backgrounds=window.algarBetaBackgrounds,art=window.algarAlternateAssets;
+ const room=sceneLanguages[lang][13],hall='assets/locations/beta-directorate.webp';
+ const active=backgrounds?.visibleSource?.()||art?.alternate(room)||room;
+ const target=art?.alternate(hall)||hall;
+ $('beta-door-leaf').style.backgroundImage='url('+JSON.stringify(active)+')';
+ $('beta-door-portal').style.backgroundImage='url('+JSON.stringify(target)+')';
+}
+window.addEventListener('algar:graphics-mode-change',betaSyncDoorArt);
+window.addEventListener('algar:alternate-assets-ready',betaSyncDoorArt);
+window.addEventListener('algar:background-rendered',betaSyncDoorArt);
+function betaAccessDoor(){stopEffects();cleanNav();mode='beta-access';setScene(13);betaDoorLayer.hidden=false;betaDoorLayer.dataset.lit='false';betaDoorLayer.dataset.open='false';betaSyncDoorArt();nav.hidden=false;
  betaHand(betaL('Приложить рабочий Линкор','Touch the lock with the office Linkor','Acercar el Linkor de trabajo'),78.6,42,betaUnlock);
  marker('betaBack',61,88,225,showAdmin);}
 async function betaUnlock(){if(mode!=='beta-access'||busy||!betaDirectorAccess)return;busy=true;const t=token;nav.hidden=true;betaDoorLayer.dataset.lit='true';betaProp.hidden=false;betaProp.dataset.action='door';playDiscovery();
