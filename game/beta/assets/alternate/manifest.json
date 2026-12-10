@@ -7,13 +7,6 @@
     }
   },
   "assets": {
-    "assets/characters/alan/pose-1.webp": "assets/alternate/characters/alan/rem203/neutral.webp",
-    "assets/characters/alan/pose-2.webp": "assets/alternate/characters/alan/rem203/talk.webp",
-    "assets/characters/alan/pose-3.webp": "assets/alternate/characters/alan/rem203/think.webp",
-    "assets/characters/alan/pose-4.webp": "assets/alternate/characters/alan/rem203/watch.webp",
-    "assets/characters/alan/pose-5.webp": "assets/alternate/characters/alan/rem203/talk.webp",
-    "assets/characters/alan/pose-6.webp": "assets/alternate/characters/alan/rem203/documents.webp",
-    "assets/characters/alan/pose-7.webp": "assets/alternate/characters/alan/rem203/neutral.webp",
     "assets/characters/katrin/pose-1.webp": "assets/alternate/characters/katrin/pose-1.webp",
     "assets/characters/katrin/pose-2.webp": "assets/alternate/characters/katrin/pose-2.webp",
     "assets/characters/katrin/pose-3.webp": "assets/alternate/characters/katrin/pose-3.webp",
@@ -151,41 +144,6 @@
       "fallback": "assets/characters/katrin/pose-4.webp",
       "label": "В полный рост — контур без фона (проверка)"
     },
-    "assets/characters/alan/extra-full-front.webp": {
-      "src": "assets/alternate/characters/alan/full-front.webp",
-      "fallback": "assets/characters/alan/pose-1.webp",
-      "label": "В полный рост — анфас"
-    },
-    "assets/characters/alan/extra-full-back.webp": {
-      "src": "assets/alternate/characters/alan/full-back.webp",
-      "fallback": "assets/characters/alan/pose-7.webp",
-      "label": "В полный рост — со спины"
-    },
-    "assets/characters/alan/extra-laugh.webp": {
-      "src": "assets/alternate/characters/alan/laugh.webp",
-      "fallback": "assets/characters/alan/pose-7.webp",
-      "label": "Смех"
-    },
-    "assets/characters/alan/extra-facepalm.webp": {
-      "src": "assets/alternate/characters/alan/facepalm.webp",
-      "fallback": "assets/characters/alan/pose-7.webp",
-      "label": "Усталость"
-    },
-    "assets/characters/alan/extra-surprised.webp": {
-      "src": "assets/alternate/characters/alan/surprised.webp",
-      "fallback": "assets/characters/alan/pose-7.webp",
-      "label": "Удивление"
-    },
-    "assets/characters/alan/extra-angry.webp": {
-      "src": "assets/alternate/characters/alan/angry.webp",
-      "fallback": "assets/characters/alan/pose-7.webp",
-      "label": "Гнев"
-    },
-    "assets/characters/alan/extra-downcast.webp": {
-      "src": "assets/alternate/characters/alan/downcast.webp",
-      "fallback": "assets/characters/alan/pose-7.webp",
-      "label": "Огорчение"
-    },
     "assets/characters/irel/extra-prior-skeptic.webp": {
       "src": "assets/alternate/characters/irel/skeptic.webp",
       "fallback": "assets/characters/irel/skeptic.webp",
@@ -235,31 +193,6 @@
       "src": "assets/alternate/characters/irel/rem203/annoyed.webp",
       "fallback": "assets/characters/irel/annoyed.webp",
       "label": "Недовольство"
-    },
-    "assets/characters/alan/extra-rem201-neutral.webp": {
-      "src": "assets/alternate/characters/alan/rem203/neutral.webp",
-      "fallback": "assets/characters/alan/pose-1.webp",
-      "label": "Строгость"
-    },
-    "assets/characters/alan/extra-rem201-documents.webp": {
-      "src": "assets/alternate/characters/alan/rem203/documents.webp",
-      "fallback": "assets/characters/alan/pose-6.webp",
-      "label": "Проверяет документы"
-    },
-    "assets/characters/alan/extra-rem201-talk.webp": {
-      "src": "assets/alternate/characters/alan/rem203/talk.webp",
-      "fallback": "assets/characters/alan/pose-5.webp",
-      "label": "Говорит"
-    },
-    "assets/characters/alan/extra-rem201-think.webp": {
-      "src": "assets/alternate/characters/alan/rem203/think.webp",
-      "fallback": "assets/characters/alan/pose-3.webp",
-      "label": "Размышляет"
-    },
-    "assets/characters/alan/extra-rem201-watch.webp": {
-      "src": "assets/alternate/characters/alan/rem203/watch.webp",
-      "fallback": "assets/characters/alan/pose-4.webp",
-      "label": "Смотрит вдаль"
     }
   }
 }

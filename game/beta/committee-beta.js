@@ -123,7 +123,7 @@ const editorActor=document.createElement('div');editorActor.id='ae-dialogue-acto
 const editorBound=(v,min,max,def)=>Number.isFinite(v)?Math.max(min,Math.min(max,v)):def;
 function editorPose(row,session){
  const c=session.chars.get(row.speaker),m=window.algarCharacterManager;
- const wanted=row.speaker==='irel'?m?.effectiveIrelPose(row.pose,c?.poses):row.pose;
+ const wanted=row.speaker==='irel'?m?.effectiveIrelPose(row.pose,c?.poses):row.speaker==='alan'?m?.effectiveAlanPose(row.pose,c?.poses):row.pose;
  const poses=[...new Set([wanted,...(c?.poses||[])].filter(x=>typeof x==='string'&&(x.startsWith('assets/characters/')||m?.isCustom(x))))];
  return poses.map(src=>({src,url:m?.source(src)||(!m?.isCustom(src)?src:'')})).filter(x=>x.url);
 }
@@ -150,7 +150,7 @@ function editorPoseWidth(row,r,m,session){
  const stored=window.algarBetaBackgrounds?.record?.(src);
  // Native full-body portraits normally occupy a narrower area than their shared calibration frame.
  // Use exact local dimensions, known Irel canvas, and a stable portrait estimate otherwise.
- const aspect=stored?.width>0&&stored?.height>0?stored.width/stored.height:row.speaker==='irel'?1024/1920:.55;
+ const aspect=stored?.width>0&&stored?.height>0?stored.width/stored.height:['irel','alan'].includes(row.speaker)?1024/1920:.55;
  const calibration=m.calibration?.(row.speaker,src)?.scale??100;
  return Math.max(3,Math.min(f.w,f.size*r.height/Math.max(1,r.width)*aspect*calibration/100));
 }
