@@ -2,8 +2,9 @@
 (()=>{
 'use strict';
 const KEY='algar.beta.characterLibrary.v1',PREFIX='custom:character:';
-const IREL_STANDARD=PREFIX+'irel-standard-v1',IREL_TALK=PREFIX+'irel-talk-1-v1',IREL_TALK_2=PREFIX+'irel-talk-2-v1',IREL_TALK_3=PREFIX+'irel-talk-3-v1';
-const irelBuiltins=Object.freeze({[IREL_STANDARD]:{src:'assets/characters/irel/standard-v1.webp',label:'Стандартная'},[IREL_TALK]:{src:'assets/characters/irel/talk-1-v1.webp',label:'говорит №1'},[IREL_TALK_2]:{src:'assets/characters/irel/talk-2-v1.webp',label:'говорит №2'},[IREL_TALK_3]:{src:'assets/characters/irel/talk-3-v1.webp',label:'говорит №3'}});
+const IREL_SET=2;
+const irelBuiltins=Object.freeze(Object.fromEntries([1,2,3,4].map(n=>[PREFIX+'irel-talk-'+n+'-v2',{src:'assets/characters/irel/talk-'+n+'-v2.webp',label:'говорит №'+n}])));
+const irelIds=Object.keys(irelBuiltins);
 const isCustom=src=>typeof src==='string'&&/^custom:character:[a-z0-9-]{1,80}$/.test(src);
 const validPose=src=>isCustom(src)||(typeof src==='string'&&/^assets\/characters\/[a-z0-9-]+\/[a-z0-9-]+\.(?:png|webp|jpg)$/i.test(src));
 const validID=id=>typeof id==='string'&&/^[a-z0-9-]{1,80}$/.test(id);
@@ -24,7 +25,7 @@ function clean(raw){
  if(raw?.format!==out.format||!raw.characters||typeof raw.characters!=='object')return out;
  for(const [id,c] of Object.entries(raw.characters).slice(0,500)){
   if(!validID(id)||!c||typeof c!=='object')continue;
-  const r={name:typeof c.name==='string'?c.name.trim().slice(0,100):'',poses:[],labels:Object.create(null),calibration:Object.create(null),reference:Object.create(null),irelReset:c.irelReset===true};
+  const r={name:typeof c.name==='string'?c.name.trim().slice(0,100):'',poses:[],labels:Object.create(null),calibration:Object.create(null),reference:Object.create(null),irelReset:c.irelReset===true,irelSet:c.irelSet===IREL_SET?IREL_SET:0};
   for(const [p,src] of Object.entries(c.reference||{}))if(validID(p)&&validPose(src))r.reference[p]=src;
   if(Array.isArray(c.poses))r.poses=[...new Set(c.poses.filter(isCustom))].slice(0,1000);
   for(const [src,v] of Object.entries(c.labels||{}))if(validPose(src)&&typeof v==='string')r.labels[src]=v.trim().slice(0,100);
@@ -34,38 +35,25 @@ function clean(raw){
  return out;
 }
 let data=empty();try{data=clean(JSON.parse(localStorage.getItem(KEY)||'null'));}catch{}
-// Retire the entire old Irel library once. Preserve the newly imported standard and its calibration, then allow future poses normally.
-function resetIrelLibrary(){const r=data.characters.irel;if(!r||r.irelReset)return false;const named=r.poses.find(src=>/^стандартная$/iu.test((r.labels[src]||'').trim()));const ref=r.reference?.original||Object.values(r.reference||{}).find(src=>r.poses.includes(src)),keep=named||(isCustom(ref)&&r.poses.includes(ref)?ref:'');const talk=r.poses.find(src=>/^говорит\s*№\s*1$/iu.test((r.labels[src]||'').trim()));const talk2=r.poses.find(src=>/^говорит\s*№\s*2$/iu.test((r.labels[src]||'').trim()));const retained=[...new Set([keep,talk,talk2].filter(Boolean))];r.poses=retained;r.labels=Object.assign(Object.create(null),keep?{[keep]:'Стандартная'}:{},talk?{[talk]:'говорит №1'}:{},talk2?{[talk2]:'говорит №2'}:{});r.calibration=Object.assign(Object.create(null),Object.fromEntries(Object.entries(r.calibration).filter(([k])=>retained.includes(k.split('|')[1]))));r.reference=Object.assign(Object.create(null),keep?{original:keep}:{});r.irelReset=true;return true;}
-const record=id=>data.characters[id]||(data.characters[id]={name:'',poses:[],labels:Object.create(null),calibration:Object.create(null),reference:Object.create(null)});
+// Replace the previous Irel library once, including local metadata; keep other heroes intact.
+function resetIrelLibrary(){const r=data.characters.irel;if(!r||r.irelSet===IREL_SET)return false;r.poses=[];r.labels=Object.create(null);r.calibration=Object.create(null);r.reference=Object.create(null);r.irelReset=true;r.irelSet=IREL_SET;return true;}
+const record=id=>data.characters[id]||(data.characters[id]={name:'',poses:[],labels:Object.create(null),calibration:Object.create(null),reference:Object.create(null),...(id==='irel'?{irelReset:true,irelSet:IREL_SET}:{})});
 function save(){try{localStorage.setItem(KEY,JSON.stringify(data));return true;}catch(e){alert('Не удалось сохранить карточку персонажа: '+e.message);return false;}}
 if(resetIrelLibrary()){try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){console.warn('Irel library migration:',e);}}
 function exportData(){return JSON.parse(JSON.stringify(data));}
-function importData(raw){const old=data;data=clean(raw);resetIrelLibrary();if(!save()){data=old;throw Error('Не удалось сохранить библиотеку персонажей');}recoverIrel().catch(e=>console.warn('Irel recovery:',e));}
+function importData(raw){const old=data;data=clean(raw);resetIrelLibrary();if(!save()){data=old;throw Error('Не удалось сохранить библиотеку персонажей');}window.dispatchEvent(new Event('algar:character-library-change'));}
 function merge(base){const map=new Map(base.map(c=>[c.id,{...c,poses:c.id==='irel'?irelPoses():[...new Set(c.poses||[])]}]));for(const [id,r] of Object.entries(data.characters)){const c=map.get(id)||{id,name:r.name||(id==='irel'?'Ирэль Каор':id),poses:[]};if(r.name)c.name=r.name;if(id==='irel'){c.poses=irelPoses();}else{c.poses=[...new Set([...c.poses,...r.poses])];const ref=r.reference?.[pack()];if(ref&&c.poses.includes(ref))c.poses=[ref,...c.poses.filter(src=>src!==ref)];}map.set(id,c);}return [...map.values()];}
 const names={'beta-standing':'Стоит','neutral-full':'Нейтральная, в полный рост','skeptic':'Скепсис','glasses':'Поправляет очки','smirk':'Ухмылка','annoyed':'Раздражение','tired':'Усталость','pleased':'Довольна','plea':'Просьба','welcome':'Приветствие','serious':'Серьёзность','thoughtful':'Задумчивость','welcome-full':'Приветствие, в полный рост'};
 function label(id,src){const value=data.characters[id]?.labels[src];if(value)return value;if(id==='irel'&&irelBuiltins[src])return irelBuiltins[src].label;if(!src)return 'Без позы';const stem=src.split('/').pop().replace(/\.[^.]+$/,'');return window.algarAlternateAssets?.poseLabel(src)||names[stem]||(isCustom(src)?'Новая поза':stem);}
-function calibration(id,src){const character=data.characters[id],r=character?.calibration;const direct=r?.[pack()+'|'+src]||(isCustom(src)?r?.['original|'+src]:null);if(direct)return direct;if(id==='irel'&&irelBuiltins[src]){const alias=character?.poses.find(p=>p!==src&&irelKind(p,character)===src);if(alias)return r?.[pack()+'|'+alias]||r?.['original|'+alias]||defaults;}return defaults;}
+function calibration(id,src){const r=data.characters[id]?.calibration;return r?.[pack()+'|'+src]||(isCustom(src)?r?.['original|'+src]:null)||defaults;}
 function transform(id,src){const c=calibration(id,src);return 'translate('+c.x+'%,'+c.y+'%) scale('+(c.scale/100)+')';}
-function irelKind(src,r=data.characters.irel){if(src===IREL_STANDARD)return IREL_STANDARD;if(src===IREL_TALK)return IREL_TALK;if(src===IREL_TALK_2)return IREL_TALK_2;if(src===IREL_TALK_3)return IREL_TALK_3;const name=(r?.labels[src]||'').trim();if(/^стандартная$/iu.test(name))return IREL_STANDARD;if(/^говорит\s*№\s*1$/iu.test(name))return IREL_TALK;if(/^говорит\s*№\s*2$/iu.test(name))return IREL_TALK_2;if(/^говорит\s*№\s*3$/iu.test(name))return IREL_TALK_3;return '';}
-function standardIrelId(){const r=data.characters.irel;if(!r)return IREL_STANDARD;return [r.reference?.[pack()],r.reference?.original,...Object.values(r.reference||{}),...r.poses.filter(src=>irelKind(src,r)===IREL_STANDARD)].find(src=>isCustom(src)&&r.poses.includes(src)&&!!source(src))||IREL_STANDARD;}
-function talkIrelId(){const r=data.characters.irel;return r?.poses.find(src=>irelKind(src,r)===IREL_TALK&&!!source(src))||IREL_TALK;}
-function talk2IrelId(){const r=data.characters.irel;return r?.poses.find(src=>irelKind(src,r)===IREL_TALK_2&&!!source(src))||IREL_TALK_2;}
-function talk3IrelId(){const r=data.characters.irel;return r?.poses.find(src=>irelKind(src,r)===IREL_TALK_3&&!!source(src))||IREL_TALK_3;}
-function irelPoses(){const r=data.characters.irel,standard=standardIrelId(),talk=talkIrelId(),talk2=talk2IrelId(),talk3=talk3IrelId();return [...new Set([standard,talk,talk2,talk3,...(r?.poses||[]).filter(src=>!irelKind(src,r)&&!!source(src))])];}
+function irelPoses(){const r=data.characters.irel;const poses=[...new Set([...irelIds,...(r?.irelSet===IREL_SET?r.poses:[]).filter(src=>!/^custom:character:irel-(?:standard|talk-[1-4])-v1$/.test(src)&&!!source(src))])];const ref=r?.reference?.[pack()]||r?.reference?.original;return ref&&poses.includes(ref)?[ref,...poses.filter(p=>p!==ref)]:poses;}
+function standardIrelId(){return irelPoses()[0]||irelIds[0];}
+function effectiveIrelPose(src,available=irelPoses()){if(!src)return '';if(available.includes(src))return src;const old=/^custom:character:irel-talk-([1-4])-v1$/.exec(src);const replacement=old?irelIds[Number(old[1])-1]:null;return replacement&&available.includes(replacement)?replacement:available[0]||'';}
 function standardIrelSource(){return source(standardIrelId())||'';}
 function showStandardIrel(img){if(!img)return;const url=standardIrelSource();if(url){if(img.getAttribute('src')!==url)img.setAttribute('src',url);}else if(img.hasAttribute('src'))img.removeAttribute('src');}
-function source(src){if(!src)return '';if(isCustom(src))return store()?.assetUrl?.(src)||irelBuiltins[src]?.src||'';return window.algarAlternateAssets?.preview(src)||src;}
+function source(src){if(!src)return '';if(isCustom(src))return irelBuiltins[src]?.src||store()?.assetUrl?.(src)||'';return window.algarAlternateAssets?.preview(src)||src;}
 function preview(img,src){const url=source(src);if(url){img.src=url;if(!isCustom(src)&&url!==src)img.onerror=()=>{img.onerror=null;img.src=src;};}else img.removeAttribute('src');}
-// Restore only the two approved filenames, never arbitrary old artwork.
-const irelSpecs=[
- {key:PREFIX+'irel-standard-v1',label:'Стандартная',filename:'irel-standard.webp',match:/^(?:irel[-_ ]standard(?: \(\d+\))?\.webp|ученая_в_бордовом_плаще_и_очках\.png)$/iu},
- {key:PREFIX+'irel-talk-1-v1',label:'говорит №1',filename:'irel-talk-1.webp',match:/^(?:irel[-_ ]talk[-_ ]1(?: \(\d+\))?\.webp|a_high_detail_digital_illustration_on_a_transparen\.png)$/iu}
-];
-function registerIrelPose(spec,src){const r=record('irel');r.irelReset=true;if(!r.poses.includes(src))r.poses.push(src);r.labels[src]=spec.label;if(spec===irelSpecs[0]){r.reference.original=src;r.poses=[src,...r.poses.filter(x=>x!==src)];}return r;}
-function notifyLibrary(){window.dispatchEvent(new Event('algar:character-library-change'));if(host&&!host.hidden&&host.querySelector('#algar-character-manager'))draw();}
-async function recoverIrel(){const st=store();if(!st)return false;await st.ready;const records=await st.listRecords();let changed=false;for(const spec of irelSpecs){const r=data.characters.irel;const existing=spec===irelSpecs[0]?standardIrelId():talkIrelId();if(r?.poses.includes(existing)&&store()?.assetUrl?.(existing)){if(spec===irelSpecs[0]&&r.reference.original!==existing){registerIrelPose(spec,existing);changed=true;}continue;}const found=records.find(x=>isCustom(x.key)&&x.key===spec.key)||records.find(x=>isCustom(x.key)&&spec.match.test(x.name||''));if(found){registerIrelPose(spec,found.key);changed=true;}}if(changed&&save())notifyLibrary();return changed;}
-async function installIrelPair(file){if(!file||file.size>4000000)throw Error('Выберите файл irel-poses.json');const p=JSON.parse(await file.text());if(p?.format!=='algar-irel-poses-v1'||!Array.isArray(p.poses)||p.poses.length!==2)throw Error('Неверный комплект поз');const st=store();if(!st)throw Error('Хранилище недоступно');await st.ready;const prepared=[];for(const spec of irelSpecs){const item=p.poses.find(v=>v.filename===spec.filename&&v.label===spec.label&&v.mime==='image/webp');if(!item||typeof item.base64!=='string'||item.base64.length>1800000)throw Error('В комплекте нет '+spec.label);const bytes=Uint8Array.from(atob(item.base64),c=>c.charCodeAt(0));const image=new File([bytes],spec.filename,{type:'image/webp'});const size=await st.inspect(image);if(size.width!==1024||size.height!==1920)throw Error('Неверное разрешение '+spec.label);prepared.push({spec,image});}for(const {spec,image} of prepared){const r=data.characters.irel;const src=(spec===irelSpecs[0]?standardIrelId():r?.poses.find(s=>r.labels[s]?.toLowerCase()===spec.label.toLowerCase()&&!!source(s)))||spec.key;await st.set(src,image);registerIrelPose(spec,src);}if(!save())throw Error('Не удалось сохранить список поз');selected='irel';selectedPose=standardIrelId();notifyLibrary();}
-function pickIrelPair(){const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.style.cssText='position:fixed;left:-10000px;top:0';document.body.append(input);input.onchange=async()=>{const file=input.files[0];input.remove();if(file)try{await installIrelPair(file);}catch(e){alert(e.message||'Не удалось восстановить позы');}};input.oncancel=()=>input.remove();input.click();}
 const style=document.createElement('style');style.textContent=`
 #algar-character-manager{display:flex;flex-direction:column;min-height:0;flex:1;gap:7px;overflow:hidden}
 #algar-character-manager header{flex:none;padding:2px 3px;gap:6px}
@@ -133,7 +121,7 @@ function comparisonControls(stage,chars,id){
  }
  paint();return controls;
 }
-function open(container,characters){host=container;provider=characters;host.hidden=false;draw();recoverIrel().then(()=>{if(host===container&&!host.hidden&&host.querySelector('#algar-character-manager'))draw();}).catch(e=>console.warn('Irel recovery:',e));}
+function open(container,characters){host=container;provider=characters;host.hidden=false;draw();store()?.ready.then(()=>{if(host===container&&!host.hidden&&host.querySelector('#algar-character-manager'))draw();}).catch(()=>{});}
 function draw(){
  if(!host||host.hidden)return;
  const chars=provider?.()||[];
@@ -165,6 +153,6 @@ function draw(){
  let drag=null;stage.onpointerdown=e=>{e.preventDefault();stage.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,bx:settings.x,by:settings.y};};stage.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;const r=stage.getBoundingClientRect();settings.x=clamp(Math.round(drag.bx+(e.clientX-drag.x)*100/r.width),-50,50,0);settings.y=clamp(Math.round(drag.by+(e.clientY-drag.y)*100/r.height),-50,50,0);sync();};stage.onpointerup=stage.onpointercancel=e=>{if(drag?.id===e.pointerId){drag=null;commit();}};
  card.append(button('Сбросить положение и размер',()=>{Object.assign(settings,defaults);sync();commit();}));card.append(el('small','','Размер и положение сохраняются отдельно для каждой позы. Первая поза накладывается поверх остальных с непрозрачностью 10% и не изменяется при редактировании. Общая сетка и нижняя граница остаются одинаковыми.'));paint();
 }
-window.algarCharacterManager={open,merge,label,calibration,transform,source,isCustom,validPose,exportData,importData,heightGrid,dialogueFrame,cutMask,snapFloor,standardIrelSource,showStandardIrel};
-store()?.ready.then(()=>recoverIrel()).catch(e=>console.warn('Irel recovery:',e));
+window.algarCharacterManager={open,merge,label,calibration,transform,source,isCustom,validPose,exportData,importData,heightGrid,dialogueFrame,cutMask,snapFloor,standardIrelSource,showStandardIrel,effectiveIrelPose};
+store()?.ready.then(()=>window.dispatchEvent(new Event('algar:character-library-change'))).catch(()=>{});
 })();
