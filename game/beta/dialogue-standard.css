@@ -2,12 +2,27 @@
 #stage #prologue #p-dialogue {
  box-sizing:border-box!important;left:11.5%!important;right:11.5%!important;top:auto!important;bottom:4.2%!important;
  width:77%!important;height:22%!important;min-height:0!important;max-height:22%!important;
- padding:2.35cqw 6.3cqw 1.7cqw 2.5cqw!important;transform:none!important;translate:none!important;rotate:none!important;scale:none!important;
+ padding:2.35cqw 6.3cqw 1.7cqw 2.5cqw!important;transform:translate(var(--ae-window-x,0%),var(--ae-window-y,0%)) scale(var(--ae-window-scale,1))!important;translate:none!important;rotate:none!important;scale:none!important;
 }
-#stage #prologue #p-dialogue #p-name {left:2.1cqw!important;right:auto!important;transform:none!important;}
+#stage #prologue #p-dialogue #p-name {left:2.1cqw!important;right:auto!important;top:auto!important;bottom:calc(100% + .12cqw)!important;transform:none!important;}
 #stage #prologue #p-dialogue[data-side="right"] #p-name {left:auto!important;right:2.1cqw!important;transform:none!important;}
 #stage #prologue #p-dialogue #p-text {max-height:100%;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;margin:0;}
 #stage #prologue #p-dialogue #p-next {right:2.3cqw!important;bottom:1.5cqw!important;}
 #stage #prologue #p-dialogue.p-reveal {animation:algar-fixed-dialogue-reveal .18s ease-out backwards;}
 @keyframes algar-fixed-dialogue-reveal {from{opacity:.55}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){#stage #prologue #p-dialogue.p-reveal{animation:none}}
+
+/* Keep the name tab above the text box, and the inactive actor behind the speaker. */
+#prologue .ae-dialogue-person{transition:scale .22s ease,translate .22s ease,filter .22s ease;scale:1;translate:0 0;filter:saturate(1);}
+#prologue .ae-dialogue-person.ae-listening{scale:.94;filter:saturate(.3);}
+#prologue .ae-dialogue-person.ae-listening[data-outer="left"]{translate:-2% 0;}
+#prologue .ae-dialogue-person.ae-listening[data-outer="right"]{translate:2% 0;}
+#stage #prologue :is(#beta-office-actors img,#committee-katrin-actors img,#rem201-irel-guard,#p-alan).quiet{filter:saturate(.3)!important;z-index:1;}
+#stage #prologue :is(#beta-office-actors img,#committee-katrin-actors img){transition:scale .22s ease,translate .22s ease,filter .22s ease;transform-origin:center bottom;}
+#stage #prologue :is(#beta-irel-actor,#committee-katrin-actors img:first-child).quiet{scale:.94;translate:-2% 0;mask-image:linear-gradient(to right,transparent,#000 50%);-webkit-mask-image:linear-gradient(to right,transparent,#000 50%);}
+#stage #prologue :is(#beta-kelt-actor,#committee-katrin-actors img:last-child,#rem201-irel-guard).quiet{scale:.94;translate:2% 0;mask-image:linear-gradient(to left,transparent,#000 50%);-webkit-mask-image:linear-gradient(to left,transparent,#000 50%);}
+#stage #prologue #p-alan.quiet{mask-image:linear-gradient(to right,transparent,#000 25%);-webkit-mask-image:linear-gradient(to right,transparent,#000 25%);}
+#stage #prologue.ae-dialogue-running #p-world :is(#p-alan,#rem201-irel-guard,#p-katrin-pose){visibility:hidden!important;}
+#stage #prologue :is(#ae-dialogue-window,#algar-editor-panel,[data-ae-layout]) :is(input:not([type=range]):not([type=color]),textarea,select,option){color:#000!important;background:#fff!important;-webkit-text-fill-color:#000!important;}
+#stage #prologue .ae-layout-bar button{background:#fff!important;color:#000!important;-webkit-text-fill-color:#000!important;border:1px solid #bca278;border-radius:4px;padding:5px 8px;}
+@media(prefers-reduced-motion:reduce){#prologue .ae-dialogue-person,#stage #prologue :is(#beta-office-actors img,#committee-katrin-actors img){transition:none!important;}}
