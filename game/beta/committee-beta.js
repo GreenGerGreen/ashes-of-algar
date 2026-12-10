@@ -87,6 +87,8 @@ function syncCommitteePortraits(){
  committeeKatrinActors.children[0].classList.toggle('alternate-dialogue-portrait',alternate);
  committeeDialogueSprite(committeeKatrinActors.children[1],'assets/characters/irel/beta-standing.webp','assets/characters/irel/'+ip+'.webp');
  committeeKatrinActors.dataset.action=effect||'';
+ // The new handover sprite already contains the Linkor. Restore the separate prop for all fallback art and other actions.
+ if(effect==='handover')betaProp.hidden=alternate&&!!window.algarAlternateAssets?.alternate('assets/characters/katrin/extra-gesture.webp');
  }
 }
 window.addEventListener('algar:graphics-mode-change',syncCommitteePortraits);window.addEventListener('algar:alternate-assets-ready',syncCommitteePortraits);
