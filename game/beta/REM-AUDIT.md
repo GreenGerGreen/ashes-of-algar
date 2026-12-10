@@ -79,3 +79,8 @@
 
 - Prevent original menu background, labels and composition-specific effects from appearing while alternative artwork or local background overrides are loading. Reveal the selected menu after image decode; discard stale image completions. Preserve original mode and intentional missing-art fallback, including languages without alternative menu artwork.
 - Original and stable artwork, saved settings and scene data are unchanged. Browser/iPad visual verification remains outstanding.
+
+# BETA 2.07 — single camera handoff
+
+- Freeze the outgoing alternate background at its own camera transform while the incoming art decodes. Apply the current transform only to the matching decoded image; synchronize native camera style changes in the same mutation cycle rather than a delayed frame. Wait for the first visible background before scripted near-walk, and keep the already-visible arrival layer until the destination background is installed (bounded wait).
+- Original images, footsteps, camera paths, saved positions and story routing retained. No new artistic transition preset installed. iPad visual verification remains outstanding.

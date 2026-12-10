@@ -4,20 +4,21 @@
 const root=document.getElementById('prologue'),bg=document.getElementById('p-bg');
 if(!root||!bg)return;
 let overlay=document.createElement('img');overlay.id='ae-replacement-background';overlay.alt='';overlay.setAttribute('aria-hidden','true');overlay.hidden=true;overlay.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;display:none';bg.after(overlay);
-const files=new Map(),urls=new Map();let dbPromise,loadError=null,activeKey='',activeUrl='',targetUrl='',targetKey='',generation=0,localSettled=false,displayFailed='';
+const files=new Map(),urls=new Map();let dbPromise,loadError=null,activeKey='',activeUrl='',renderedKey='',targetUrl='',targetKey='',generation=0,localSettled=false,displayFailed='';
 const loadingStyle=document.createElement('style');loadingStyle.textContent='#prologue[data-ae-background-cover] #p-bg{visibility:hidden!important}#prologue[data-ae-background-cover] #p-world{background:#12121f}#ae-replacement-background[hidden]{display:none!important}';document.head.append(loadingStyle);
 function cover(on){root.toggleAttribute('data-ae-background-cover',on);}
 function hideOverlay(){overlay.hidden=true;overlay.style.display='none';}
 function showOverlay(){overlay.hidden=false;overlay.style.display='block';}
-function invalidateBackground(){generation++;targetUrl='';targetKey='';activeUrl='';hideOverlay();}
+function invalidateBackground(){generation++;targetUrl='';targetKey='';activeUrl='';renderedKey='';hideOverlay();}
 function useOriginal(){if(targetUrl||activeUrl)invalidateBackground();cover(false);}
 function holdBackground(){cover(true);if(targetUrl){generation++;targetUrl='';targetKey='';}if(activeUrl)showOverlay();else hideOverlay();}
-function renderReplacement(k,url){
+function syncCamera(image,follow){if(follow){image.style.transform=bg.style.transform;image.style.transformOrigin=bg.style.transformOrigin||getComputedStyle(bg).transformOrigin;}else{image.style.removeProperty('transform');image.style.removeProperty('transform-origin');}}
+function renderReplacement(k,url,follow){
  cover(true);
- if(targetKey===k&&targetUrl===url)return;
+ if(targetKey===k&&targetUrl===url){if(renderedKey===k&&activeUrl===url)syncCamera(overlay,follow);return;}
  generation++;targetKey=k;targetUrl=url;const ticket=generation;
  const incoming=new Image();
- const finish=()=>{if(ticket!==generation||targetUrl!==url||targetKey!==k)return;incoming.id=overlay.id;incoming.alt='';incoming.setAttribute('aria-hidden','true');incoming.style.cssText=overlay.style.cssText;incoming.hidden=false;incoming.style.display='block';overlay.replaceWith(incoming);overlay=incoming;activeUrl=url;window.dispatchEvent(new Event('algar:background-rendered'));};
+ const finish=()=>{if(ticket!==generation||targetUrl!==url||targetKey!==k)return;incoming.id=overlay.id;incoming.alt='';incoming.setAttribute('aria-hidden','true');incoming.style.cssText=overlay.style.cssText;syncCamera(incoming,follow);incoming.hidden=false;incoming.style.display='block';overlay.replaceWith(incoming);overlay=incoming;activeUrl=url;renderedKey=k;window.dispatchEvent(new Event('algar:background-rendered'));};
  const fail=()=>{if(ticket!==generation)return;invalidateBackground();displayFailed=k+'|'+url;cover(false);window.dispatchEvent(new Event('algar:background-rendered'));};
  incoming.onerror=fail;incoming.onload=()=>{if(typeof incoming.decode==='function')incoming.decode().then(finish,()=>{if(incoming.naturalWidth)finish();else fail();});else finish();};incoming.src=url;
 }
@@ -84,14 +85,13 @@ const fallbackLabel=document.createElement('div');fallbackLabel.id='art-fallback
 function updateFallback(missingBackground){const missingActor=alternative&&Array.from(root.querySelectorAll('img[src],canvas[data-alt-fallback]')).some(el=>{if(el.closest('[hidden]')||!el.getClientRects().length)return false;if(el.tagName==='CANVAS')return el.dataset.altFallback==='true';const src=el.getAttribute('src')||'';return src.startsWith('assets/characters/')&&!src.startsWith('assets/alternate/')&&!window.algarAlternateAssets?.alternate(src);});fallbackLabel.hidden=root.hidden||!alternative||(!missingBackground&&!missingActor);fallbackLabel.textContent=[missingBackground?'Фон не заменён':'',missingActor?'Персонаж не заменён':''].filter(Boolean).join(' · ');}
 function refresh(){
  refreshMenu();const base=currentKey(),k=editKey(base),normal=backgroundUrl(base),authored=alternative?backgroundUrl(altKey(base)):'',source=bg.getAttribute('src'),status=base&&!base.startsWith('custom:')&&activePack==='alternative'?(window.algarAlternateAssets?.backgroundStatus(source)||{state:'pending',src:''}):{state:'none',src:''},pack=status.state==='ready'?status.src:'';
- if(pack&&!authored){overlay.style.transform=bg.style.transform;overlay.style.transformOrigin=bg.style.transformOrigin||getComputedStyle(bg).transformOrigin;}else{overlay.style.removeProperty('transform');overlay.style.removeProperty('transform-origin');}
  const changed=k!==activeKey;if(changed){activeKey=k;displayFailed='';}
  if(!base){useOriginal();updateFallback(false);return;}
  updateFallback(alternative&&!authored&&status.state==='none');
  if(alternative&&!authored&&(!localSettled||status.state==='pending')){holdBackground();return;}
  const url=authored||pack||normal||inheritedCustomBackground(base);
  if(!url||displayFailed===k+'|'+url){useOriginal();if(changed)window.dispatchEvent(new Event('algar:background-rendered'));return;}
- renderReplacement(k,url);
+ renderReplacement(k,url,!!pack&&!authored);
 }
 const ready=(async()=>{try{const database=await db();for(const r of await all(database))if(r.blob instanceof Blob)remember(r);}catch(e){loadError=e;}finally{localSettled=true;refresh();}})();
 async function ensure(){await ready;if(loadError)throw loadError;return db();}
@@ -106,13 +106,14 @@ async function backup(){await ensure();const records=[];for(const r of files.val
 function importBackup(done){const input=document.createElement('input');input.type='file';input.accept='.json,application/json';document.body.append(input);input.style.display='none';input.oncancel=()=>input.remove();input.onchange=async()=>{const f=input.files[0];input.remove();if(!f)return;try{if(f.size>150*1024*1024)throw Error('Архив слишком большой');const parsed=JSON.parse(await f.text());if(parsed.format!=='algar-beta-backgrounds-v1'||!Array.isArray(parsed.records)||parsed.records.length>1000)throw Error('Неверный формат архива');const records=[];for(const r of parsed.records){if(typeof r.key!=='string'||r.key.length>1000||!(/^(native:|custom:)/.test(r.key))||typeof r.src!=='string'||!/^data:image\/(jpeg|png|webp);base64,/.test(r.src))throw Error('Некорректный фон');const blob=await (await fetch(r.src)).blob();const dimensions=await inspect(blob);records.push({key:r.key,blob,name:String(r.name||'Фон').slice(0,200),...dimensions});}if(!confirm('Импортировать '+records.length+' фонов? Совпадающие будут заменены.'))return;const database=await ensure();await write(database,s=>{for(const r of records)s.put(r);});for(const r of records)remember(r);refresh();done(null);}catch(e){done(e);}};input.click();}
 async function listRecords(){await ensure();return Array.from(files.values());}
 async function replaceRecords(records){const database=await ensure();await write(database,s=>{s.clear();for(const r of records)s.put(r);});for(const key of Array.from(files.keys()))forget(key);for(const r of records)remember(r);refresh();syncGraphicsUI();}
-window.algarBetaBackgrounds={visibleSource:()=>activeUrl||bg.getAttribute('src')||'',currentKey,editKey,editPreview,preview,refresh,ready,set,reset,pick,backup,importBackup,record:selectedRecord,listRecords,replaceRecords,inspect,alternative:()=>alternative,setMode,activePack:()=>activePack,packName:()=>packs.find(p=>p.id===activePack)?.name||'',packs:()=>packs.map(p=>({...p})),restorePacks,setPack,syncGraphicsUI};
+function waitForScene(){refresh();if(!root.hasAttribute('data-ae-background-cover')||(renderedKey===editKey()&&targetKey===renderedKey&&activeUrl===targetUrl&&!!activeUrl))return Promise.resolve(true);return new Promise(resolve=>{let timer;const done=ok=>{clearTimeout(timer);window.removeEventListener('algar:background-rendered',check);resolve(ok);};const check=()=>{if(root.hidden||!root.hasAttribute('data-ae-background-cover')||(renderedKey===editKey()&&targetKey===renderedKey&&activeUrl===targetUrl&&!!activeUrl))done(true);};window.addEventListener('algar:background-rendered',check);timer=setTimeout(()=>done(false),8000);check();});}
+window.algarBetaBackgrounds={waitForScene,visibleSource:()=>activeUrl||bg.getAttribute('src')||'',currentKey,editKey,editPreview,preview,refresh,ready,set,reset,pick,backup,importBackup,record:selectedRecord,listRecords,replaceRecords,inspect,alternative:()=>alternative,setMode,activePack:()=>activePack,packName:()=>packs.find(p=>p.id===activePack)?.name||'',packs:()=>packs.map(p=>({...p})),restorePacks,setPack,syncGraphicsUI};
 for(const el of document.querySelectorAll('[data-algar-graphics-toggle]'))el.addEventListener('change',()=>setMode(el.checked));
 document.getElementById('alt-menu-upload')?.addEventListener('click',()=>{if(!alternative)return;const key=menuKey();pick(async file=>{try{if(key!==menuKey())throw Error('Комплект изменился. Откройте загрузку снова.');await set(key,file);syncGraphicsUI();}catch(e){alert(e.message);}});});
 document.getElementById('alt-menu-reset')?.addEventListener('click',async()=>{if(!confirm('Убрать альтернативный фон главного меню?'))return;try{if(!alternative)return;await reset(menuKey());syncGraphicsUI();}catch(e){alert(e.message);}});
 document.addEventListener('change',e=>{if(e.target.matches('[data-algar-pack-select]'))setPack(e.target.value);});document.addEventListener('click',e=>{if(e.target.closest('[data-algar-pack-create]'))createPack();if(e.target.closest('[data-algar-pack-rename]'))renamePack();});syncGraphicsUI();refresh();ready.then(()=>{syncGraphicsUI();refresh();});
 let scheduled=false;function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;refresh();});}
-new MutationObserver(records=>{if(records.some(r=>r.attributeName==='src'||r.attributeName==='hidden'))refresh();else schedule();}).observe(bg,{attributes:true,attributeFilter:['src','hidden','style']});
+new MutationObserver(()=>refresh()).observe(bg,{attributes:true,attributeFilter:['src','hidden','style']});
 new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 new MutationObserver(refresh).observe(root,{attributes:true,attributeFilter:['hidden']});
 document.addEventListener('algar-story-ready',schedule);window.addEventListener('algar:alternate-assets-ready',()=>{refresh();syncGraphicsUI();window.algarSceneNavigator?.redraw();});
