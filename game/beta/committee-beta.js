@@ -49,7 +49,8 @@ const committeeOldCorridor=betaCorridor;betaCorridor=function(){committeeOldCorr
 const committeeOldKeltDoor=betaKeltDoor;betaKeltDoor=function(){committeeOldKeltDoor();committeeSetCurrent('keltdoor',mode==='beta-kelt-door');};
 function committeeDialogueSprite(img,base,portrait,full=false){
  const artwork=window.algarAlternateAssets,alternate=window.algarBetaBackgrounds?.activePack()==='alternative';
- const chosen=alternate&&portrait&&artwork?.alternate(portrait)?portrait:base;
+ const preferred=alternate&&base.includes('/irel/')?(portrait||'assets/characters/irel/skeptic.webp'):portrait;
+ const chosen=alternate&&preferred&&artwork?.alternate(preferred)?preferred:base;
  img.classList.toggle('alternate-dialogue-portrait',alternate&&chosen!==base&&!full);
  img.classList.toggle('alternate-full-portrait',alternate&&chosen!==base&&full);
  if(artwork?.setSprite)artwork.setSprite(img,chosen);else if(img.getAttribute('src')!==chosen)img.src=chosen;
@@ -66,12 +67,12 @@ function syncCommitteePortraits(){
  if(mode==='beta-office'&&!betaActors.hidden){
  const row=ALGAR_KELT_DIALOGUES[betaKeltPage];
  const irelPose=row&&['skeptic','glasses','smirk','annoyed','tired','pleased','plea'].includes(row[2])?'assets/characters/irel/'+row[2]+'.webp':null;
- const keltPose=row&&['welcome','serious','thoughtful'].includes(row[1])?'assets/characters/kelt/'+row[1]+'.webp':null;
+ const keltPose=row&&['welcome','serious','thoughtful'].includes(row[1])?'assets/characters/kelt/'+row[1]+'.webp':'assets/characters/kelt/welcome.webp';
  committeeDialogueSprite(betaIrel,'assets/characters/irel/beta-standing.webp',irelPose);
  committeeDialogueSprite(betaKelt,'assets/characters/kelt/beta-standing.webp',keltPose);
  }else if(mode==='beta-office-end'&&!betaActors.hidden){
  committeeDialogueSprite(betaIrel,'assets/characters/irel/beta-standing.webp',null);
- committeeDialogueSprite(betaKelt,'assets/characters/kelt/beta-standing.webp','assets/characters/kelt/welcome-full.webp',true);
+ committeeDialogueSprite(betaKelt,'assets/characters/kelt/beta-standing.webp','assets/characters/kelt/welcome.webp');
  }
  if(mode==='katrin'&&!committeeKatrinActors.hidden){
  const prior=katrinDialogue.slice(0,katrinPage+1);
