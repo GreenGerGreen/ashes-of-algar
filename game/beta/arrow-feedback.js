@@ -3,22 +3,29 @@
  'use strict';
  const stage=document.getElementById('stage'),root=document.getElementById('prologue');
  if(!stage||!root)return;
- // Shared absolute-time phase, not independent CSS animations on individual arrows.
+ // Shared visible-time phase: no jump from the walking/loading screen or a stalled frame.
  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
- let pulseFrame=0,lastPaint=-Infinity;
- function pulseAt(now){return (1-Math.cos(now*2*Math.PI/2400))/2;}
+ const nav=document.getElementById('p-nav'),door=document.getElementById('p-door-next');
+ let pulseFrame=0,lastFrame=null,elapsed=0;
+ const enabled=()=>!root.hidden&&!document.hidden&&!stage.classList.contains('still')&&!reduced.matches&&(!nav?.hidden||!door?.hidden||!!root.querySelector('button.ae-extra:not([hidden]):not([data-ae-deleted]):not([data-ae-removed])'));
+ function resetPulse(){
+  if(pulseFrame)cancelAnimationFrame(pulseFrame);
+  pulseFrame=0;lastFrame=null;elapsed=0;stage.style.removeProperty('--algar-arrow-pulse');
+ }
  function tick(now){
   pulseFrame=0;
-  if(root.hidden||document.hidden||stage.classList.contains('still')||reduced.matches){stage.style.removeProperty('--algar-arrow-pulse');return;}
-  if(now-lastPaint>=30){stage.style.setProperty('--algar-arrow-pulse',pulseAt(now).toFixed(4));lastPaint=now;}
+  if(!enabled()){resetPulse();return;}
+  if(lastFrame!==null)elapsed=(elapsed+Math.min(34,Math.max(0,now-lastFrame)))%2400;
+  lastFrame=now;
+  stage.style.setProperty('--algar-arrow-pulse',((1-Math.cos(elapsed*2*Math.PI/2400))/2).toFixed(4));
   pulseFrame=requestAnimationFrame(tick);
  }
  function syncPulse(){
-  if(root.hidden||document.hidden||stage.classList.contains('still')||reduced.matches){
-   if(pulseFrame)cancelAnimationFrame(pulseFrame);pulseFrame=0;lastPaint=-Infinity;stage.style.removeProperty('--algar-arrow-pulse');
-  }else if(!pulseFrame)pulseFrame=requestAnimationFrame(tick);
+  if(!enabled())resetPulse();
+  else if(!pulseFrame){lastFrame=null;elapsed=0;stage.style.setProperty('--algar-arrow-pulse','0');pulseFrame=requestAnimationFrame(tick);}
  }
  new MutationObserver(syncPulse).observe(root,{attributes:true,attributeFilter:['hidden']});
+ for(const node of [nav,door])if(node)new MutationObserver(syncPulse).observe(node,{attributes:true,attributeFilter:['hidden']});
  new MutationObserver(syncPulse).observe(stage,{attributes:true,attributeFilter:['class']});
  document.addEventListener('visibilitychange',syncPulse);
  if(reduced.addEventListener)reduced.addEventListener('change',syncPulse);else reduced.addListener?.(syncPulse);

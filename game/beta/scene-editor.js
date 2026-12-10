@@ -462,6 +462,8 @@ window.addEventListener('algar:scene-catalog-change',()=>{for(const el of root.q
 function schedule(){if(frame)return;frame=requestAnimationFrame(()=>{frame=0;const s=state();const mapButton=document.getElementById('committee-map-button');if(mapButton&&!mapButton.hidden){const m=mapButton.getBoundingClientRect(),r=root.getBoundingClientRect();toggle.style.top=(m.bottom-r.top+5)+'px';}else toggle.style.top='9%';toggle.hidden=!!s.busy||root.hidden||!document.getElementById('committee-map')?.hidden&&!!document.getElementById('committee-map');if(root.hidden||s.busy){if(active)mode(false);}refresh();});}
 new MutationObserver(records=>{if(records.some(r=>!panel.contains(r.target)&&!dialogueWindow.contains(r.target)&&r.target!==toggle&&r.target!==light&&!(r.target instanceof Element&&r.target.closest('.ae-icon-override'))))schedule();}).observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['src','hidden','data-side','data-area']});
 window.algarBetaEditorWalkSpeed=()=>1;
+// Apply saved transforms before the first painted frame of the initial guard scene.
+window.algarBetaPrepareSceneControls=()=>{if(frame){cancelAnimationFrame(frame);frame=0;}refresh();schedule();};
 document.addEventListener('algar-story-ready',schedule);window.addEventListener('resize',schedule);
 schedule();
 })();
