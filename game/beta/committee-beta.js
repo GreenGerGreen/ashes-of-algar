@@ -129,15 +129,39 @@ function editorPose(row,session){
 }
 function editorRoster(rows){
  const first=new Map();for(const row of rows)if(row.speaker&&!first.has(row.speaker))first.set(row.speaker,row);
- const result=[...first.values()];if(result.length===2&&result[0].side===result[1].side)result.sort((a,b)=>a.speaker.localeCompare(b.speaker));
- return result;
+ return [...first.values()];
+}
+// Stable slots for each side, reserved for the entire dialogue, not just visible speakers.
+function editorGroupRows(rows){
+ const groups={left:new Map(),right:new Map()};
+ for(const row of rows){const g=groups[row.side==='left'?'left':'right'];if(row.speaker&&!g.has(row.speaker))g.set(row.speaker,row);}
+ return {left:[...groups.left.values()],right:[...groups.right.values()]};
+}
+function editorGroupCenters(widths,side){
+ const n=widths.length;if(!n)return [];
+ // Half-width spacing: average of the two neighboring half-widths.
+ const distances=[0];for(let i=1;i<n;i++)distances.push(distances[i-1]+(widths[i-1]+widths[i])*.25);
+ const span=distances[n-1],factor=span>46?46/span:1,mid=side==='right'?75:25,sign=side==='right'?-1:1;
+ return distances.map(x=>mid+sign*(x-span/2)*factor);
+}
+function editorPoseWidth(row,r,m,session){
+ const f=m.dialogueFrame(row,r.width,r.height,null,session.floor);
+ const src=editorPose(row,session)[0]?.src;
+ const stored=window.algarBetaBackgrounds?.record?.(src);
+ // Native full-body portraits normally occupy a narrower area than their shared calibration frame.
+ // Use exact local dimensions, known Irel canvas, and a stable portrait estimate otherwise.
+ const aspect=stored?.width>0&&stored?.height>0?stored.width/stored.height:row.speaker==='irel'?1024/1920:.55;
+ const calibration=m.calibration?.(row.speaker,src)?.scale??100;
+ return Math.max(3,Math.min(f.w,f.size*r.height/Math.max(1,r.width)*aspect*calibration/100));
 }
 function editorPosition(row,session,common=false){
- const r=betaRoot.getBoundingClientRect(),m=window.algarCharacterManager,all=session.roster,n=all.length||1,i=Math.max(0,all.findIndex(x=>x.speaker===row.speaker));
- const sameSide=all.filter(x=>x.side===row.side).length>1;
+ const r=betaRoot.getBoundingClientRect(),m=window.algarCharacterManager,all=session.roster,n=all.length||1;
  let adjusted={...row};
  if(common){const ordered=all.slice().sort((a,b)=>(a.side==='right')-(b.side==='right')),slot=ordered.findIndex(x=>x.speaker===row.speaker);const ratio=m.heightGrid.aspect*r.height/Math.max(1,r.width);adjusted={...adjusted,actorX:(slot+.5)*100/n,actorOffsetY:0,actorFloor:null,actorY:null,actorSize:Math.min(row.actorSize??m.heightGrid.sceneSize,Math.max(10,98/n/ratio))};}
- else if(n>1&&row.actorX==null&&(n>2||sameSide))adjusted.actorX=(i+.5)*100/n;
+ else if(m&&row.actorX==null){
+  const side=row.side==='left'?'left':'right',group=session.groups[side],i=group.findIndex(x=>x.speaker===row.speaker);
+  if(group.length>1&&i>=0){const widths=group.map(x=>editorPoseWidth(x,r,m,session));adjusted.actorX=editorGroupCenters(widths,side)[i];}
+ }
  return m?.dialogueFrame(adjusted,r.width,r.height,!common&&row.thought?session.target:null,session.floor)||{size:110,w:68.75,left:row.side==='left'?-9.375:40.625,top:session.floor-110,floor:session.floor,flip:row.side==='right'};
 }
 function editorSetImage(actor,row,session){
@@ -168,7 +192,7 @@ function editorActorMask(actor){
 }
 function editorPaintActor(actor,row,session,common,active,opponentX){
  const f=editorPosition(row,session,common),center=f.left+f.w/2;actor.frame=f;actor.row=row;
- const el=actor.node;el.style.left=f.left+'%';el.style.top=f.top+'%';el.style.width=f.w+'%';el.style.height=f.size+'%';el.style.clipPath='inset(0)';actor.art.style.scale=f.flip?'-1 1':'1 1';el.style.zIndex=active?'3':'1';
+ const el=actor.node;el.style.left=f.left+'%';el.style.top=f.top+'%';el.style.width=f.w+'%';el.style.height=f.size+'%';el.style.clipPath='inset(0)';actor.art.style.scale=f.flip?'-1 1':'1 1';el.style.zIndex=active?String(session.roster.length+2):String(1+Math.max(0,session.roster.findIndex(x=>x.speaker===row.speaker)));
  editorSetImage(actor,row,session);
  const quiet=!common&&!session.layout&&!active;
  el.classList.toggle('ae-listening',quiet);el.dataset.outer=center<(opponentX??50)?'left':'right';
@@ -178,7 +202,7 @@ function editorPaintActor(actor,row,session,common,active,opponentX){
 function editorPreviousPose(session){
  const previous=session.layout?.previous;if(!previous||previous.speaker!==session.rows[0]?.speaker)return;
  const option=editorPose(previous,session)[0];if(!option)return;
- const ghost=document.createElement('div'),art=document.createElement('div'),image=document.createElement('img');ghost.setAttribute('aria-hidden','true');ghost.style.cssText='position:absolute;overflow:hidden;pointer-events:none;z-index:5;opacity:.25;';
+ const ghost=document.createElement('div'),art=document.createElement('div'),image=document.createElement('img');ghost.setAttribute('aria-hidden','true');ghost.style.cssText='position:absolute;overflow:hidden;pointer-events:none;z-index:1000;opacity:.25;';
  art.style.cssText='position:absolute;inset:0;transform-origin:center;pointer-events:none;';image.alt='';image.decoding='async';image.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;';image.style.transform=window.algarCharacterManager?.transform(previous.speaker,option.src)||'none';art.append(image);ghost.append(art);editorActor.append(ghost);image.src=option.url;
  const paint=()=>{const f=editorPosition(previous,session,false);ghost.style.left=f.left+'%';ghost.style.top=f.top+'%';ghost.style.width=f.w+'%';ghost.style.height=f.size+'%';art.style.scale=f.flip?'-1 1':'1 1';};session.previousGhost=ghost;session.previousResize=paint;paint();
 }
@@ -210,7 +234,7 @@ function editorDialogueLine(){
 function editorDialogueStart(rows,origin=null,layout=null,settings={}){
  if(!prologueActive||busy||editorDialogue||!Array.isArray(rows)||!rows.length)return false;
  const rr=betaRoot.getBoundingClientRect(),or=origin?.getBoundingClientRect(),target=or&&rr.width&&rr.height?{left:(or.left-rr.left)/rr.width*100,right:(or.right-rr.left)/rr.width*100,top:(or.top-rr.top)/rr.height*100,bottom:(or.bottom-rr.top)/rr.height*100}:null;
- const s=editorDialogue={rows,index:0,target,layout,floor:editorBound(settings.floor,0,100,100),roster:editorRoster(layout&&!layout.common&&Array.isArray(settings.rosterRows)?settings.rosterRows:rows),last:new Map(),actors:new Map(),chars:new Map((window.algarBetaEditorBridge?.characters()||[]).map(c=>[c.id,c])),oldTransform:dialog.style.transform,navHidden:nav.hidden,dialogHidden:dialog.hidden,oldName:name.textContent,oldLine:line.textContent,side:dialog.dataset.side,speaker:dialog.dataset.speaker,nextHidden:next.hidden,classes:dialog.className,controls:new Map()};
+ const s=editorDialogue={rows,index:0,target,layout,floor:editorBound(settings.floor,0,100,100),roster:editorRoster(layout&&!layout.common&&Array.isArray(settings.rosterRows)?settings.rosterRows:rows),groups:editorGroupRows(layout&&!layout.common&&Array.isArray(settings.rosterRows)?settings.rosterRows:rows),last:new Map(),actors:new Map(),chars:new Map((window.algarBetaEditorBridge?.characters()||[]).map(c=>[c.id,c])),oldTransform:dialog.style.transform,navHidden:nav.hidden,dialogHidden:dialog.hidden,oldName:name.textContent,oldLine:line.textContent,side:dialog.dataset.side,speaker:dialog.dataset.speaker,nextHidden:next.hidden,classes:dialog.className,controls:new Map()};
  root.classList.add('ae-dialogue-running');editorActor.hidden=false;editorActor.style.display='block';
  const hideControls=()=>{if(editorDialogue!==s)return;for(const el of root.children){if(el.matches('#p-world,#p-dialogue,#ae-dialogue-actor,#p-blink,[data-ae-layout]'))continue;if(!s.controls.has(el))s.controls.set(el,[el.style.getPropertyValue('display'),el.style.getPropertyPriority('display')]);if(el.style.getPropertyValue('display')!=='none'||el.style.getPropertyPriority('display')!=='important')el.style.setProperty('display','none','important');}};
  hideControls();s.observer=new MutationObserver(hideControls);s.observer.observe(root,{childList:true});
