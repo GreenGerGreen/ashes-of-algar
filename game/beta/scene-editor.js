@@ -497,7 +497,7 @@ function appendDialogueTrigger(parent){
  const trigger=document.createElement('select');trigger.add(new Option('Выберите способ запуска',''));trigger.add(new Option('Нажатие на кнопку взаимодействия','button'));trigger.value='';
  const select=document.createElement('select');select.hidden=true;select.setAttribute('aria-label','Выберите название диалога');const fill=()=>{select.replaceChildren(new Option('Выберите название диалога',''));for(const d of dialogueCatalog())select.add(new Option(d.name,d.id));};
  trigger.onchange=()=>{select.hidden=trigger.value!=='button';fill();};
- select.onchange=()=>{const id=select.value;if(!namedDialogue(id))return;const existing=dialogueButtons(id).map(find).find(Boolean);if(existing){dialogueWindow.hidden=true;select.value='';selected=key(existing);refresh(false);renderFields();return;}
+ select.onchange=()=>{const id=select.value;if(!namedDialogue(id))return;const bindings=dialogueButtons(id),existing=bindings.map(find).find(Boolean);if(existing){dialogueWindow.hidden=true;select.value='';selected=key(existing);refresh(false);renderFields();return;}if(bindings.length){say('Кнопка уже привязана, но не видна в этой версии сцены.');select.value='';return;}
  const k=add(false,'chat',id);if(k){dialogueWindow.hidden=true;selected=k;refresh(false);renderFields();}else select.value='';};
  wrap.append(trigger,select);const hint=document.createElement('small');hint.textContent='Кнопка появляется после выбора названия. Уже привязанная кнопка будет выделена вместо создания дубликата.';wrap.append(hint);parent.append(wrap);
 }
@@ -529,7 +529,7 @@ function renderDialogue(parent,p,thoughts=false){
  const linked=linkedDialogue(p);renderDialogueName(parent,linked||{dialogueName:p.dialogueName||''},name=>{snapshot();ensureNamedDialogue(k,name);renderFields();});
  selectControl(parent,'Выбрать диалог',linked?p.dialogueRef:'',[['','Выберите диалог'],...dialogueCatalog().map(x=>[x.id,x.name])],id=>{if(id){attachNamedDialogue(k,id);renderFields();}});
  const open=document.createElement('button');open.textContent='Редактор диалогов ('+((linked||p).lines?.length||0)+')';
- open.onclick=()=>{thoughtsOnly=false;const id=ensureNamedDialogue(k,p.dialogueName||p.label||'');openDialogue(id);};parent.append(open);
+ open.onclick=()=>{thoughtsOnly=false;const id=linkedDialogue(p)?p.dialogueRef:ensureNamedDialogue(k,p.dialogueName||p.label||'');openDialogue(id);};parent.append(open);
 }
 function openDialogue(id=selected){dialogueWindow.hidden=false;drawDialogue(id);}
 
