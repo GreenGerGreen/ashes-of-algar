@@ -52,6 +52,7 @@ function committeeDialogueSprite(img,base,portrait,full=false){
  const preferred=alternate&&base.includes('/irel/')?(portrait||'assets/characters/irel/skeptic.webp'):portrait;
  const chosen=alternate&&preferred&&artwork?.alternate(preferred)?preferred:base;
  img.classList.toggle('alternate-dialogue-portrait',alternate&&chosen!==base&&!full);
+ img.classList.toggle('rem203-calibrated',alternate&&!!artwork?.alternate(chosen)?.includes('/rem203/'));
  img.classList.toggle('alternate-full-portrait',alternate&&chosen!==base&&full);
  if(artwork?.setSprite)artwork.setSprite(img,chosen);else if(img.getAttribute('src')!==chosen)img.src=chosen;
 }

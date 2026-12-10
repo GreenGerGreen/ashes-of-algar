@@ -60,3 +60,8 @@
 - Use consistent rem201 Irel art in dialogue; older portraits remain available in the extra catalogue where already listed. Some emotion keys share the thinking pose pending new distinct redraws. Veran and Katrin retain existing artworks; their full style redraw is outstanding.
 - Replaced alternate portal with vertical violet/blue vortex, moving currents, sparks, runes and traveling chevrons. Original portal retained for original graphics. Replaced alternate power button with clean transparent vector states; removed conflicting forced background and box-shadow. Other look controls have no rectangular shadow.
 - JS syntax verified; browser visual verification and complete redraw remain outstanding.
+
+# BETA 2.03 — calibrated dialogue portraits
+
+- Ten replacement Alan and Irel sprites on a common 900x1200 alpha canvas, aligned by facial landmarks and preserving aspect ratio. Existing rem201 pose keys are retained; rem201 bitmap files are not deleted.
+- Alan and Irel use the same stage baseline and comparable portrait scale in scripted dialogue, with Irel's eye line lower. Existing editor transforms remain available. Existing Veran and seated Katrin framing adjusted, not redrawn. Multiple Irel emotion keys still share a pose. Full browser visual verification outstanding.

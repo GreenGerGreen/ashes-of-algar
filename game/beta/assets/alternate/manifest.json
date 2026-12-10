@@ -7,26 +7,26 @@
     }
   },
   "assets": {
-    "assets/characters/alan/pose-1.webp": "assets/alternate/characters/alan/rem201/neutral.webp",
-    "assets/characters/alan/pose-2.webp": "assets/alternate/characters/alan/rem201/talk.webp",
-    "assets/characters/alan/pose-3.webp": "assets/alternate/characters/alan/rem201/think.webp",
-    "assets/characters/alan/pose-4.webp": "assets/alternate/characters/alan/rem201/watch.webp",
-    "assets/characters/alan/pose-5.webp": "assets/alternate/characters/alan/rem201/talk.webp",
-    "assets/characters/alan/pose-6.webp": "assets/alternate/characters/alan/rem201/documents.webp",
-    "assets/characters/alan/pose-7.webp": "assets/alternate/characters/alan/rem201/neutral.webp",
+    "assets/characters/alan/pose-1.webp": "assets/alternate/characters/alan/rem203/neutral.webp",
+    "assets/characters/alan/pose-2.webp": "assets/alternate/characters/alan/rem203/talk.webp",
+    "assets/characters/alan/pose-3.webp": "assets/alternate/characters/alan/rem203/think.webp",
+    "assets/characters/alan/pose-4.webp": "assets/alternate/characters/alan/rem203/watch.webp",
+    "assets/characters/alan/pose-5.webp": "assets/alternate/characters/alan/rem203/talk.webp",
+    "assets/characters/alan/pose-6.webp": "assets/alternate/characters/alan/rem203/documents.webp",
+    "assets/characters/alan/pose-7.webp": "assets/alternate/characters/alan/rem203/neutral.webp",
     "assets/characters/katrin/pose-1.webp": "assets/alternate/characters/katrin/pose-1.webp",
     "assets/characters/katrin/pose-2.webp": "assets/alternate/characters/katrin/pose-2.webp",
     "assets/characters/katrin/pose-3.webp": "assets/alternate/characters/katrin/pose-3.webp",
     "assets/characters/katrin/pose-4.webp": "assets/alternate/characters/katrin/pose-4.webp",
     "assets/characters/katrin/beta-standing.webp": "assets/alternate/characters/katrin/beta-standing.webp",
     "assets/characters/irel/beta-standing.webp": "assets/alternate/characters/irel/beta-standing.webp",
-    "assets/characters/irel/skeptic.webp": "assets/alternate/characters/irel/rem201/think.webp",
-    "assets/characters/irel/glasses.webp": "assets/alternate/characters/irel/rem201/think.webp",
-    "assets/characters/irel/annoyed.webp": "assets/alternate/characters/irel/rem201/annoyed.webp",
-    "assets/characters/irel/smirk.webp": "assets/alternate/characters/irel/rem201/think.webp",
-    "assets/characters/irel/tired.webp": "assets/alternate/characters/irel/rem201/think.webp",
-    "assets/characters/irel/pleased.webp": "assets/alternate/characters/irel/rem201/think.webp",
-    "assets/characters/irel/plea.webp": "assets/alternate/characters/irel/rem201/fear.webp",
+    "assets/characters/irel/skeptic.webp": "assets/alternate/characters/irel/rem203/think.webp",
+    "assets/characters/irel/glasses.webp": "assets/alternate/characters/irel/rem203/think.webp",
+    "assets/characters/irel/annoyed.webp": "assets/alternate/characters/irel/rem203/annoyed.webp",
+    "assets/characters/irel/smirk.webp": "assets/alternate/characters/irel/rem203/think.webp",
+    "assets/characters/irel/tired.webp": "assets/alternate/characters/irel/rem203/think.webp",
+    "assets/characters/irel/pleased.webp": "assets/alternate/characters/irel/rem203/think.webp",
+    "assets/characters/irel/plea.webp": "assets/alternate/characters/irel/rem203/fear.webp",
     "assets/characters/kelt/beta-standing.webp": "assets/alternate/characters/kelt/beta-standing.webp",
     "assets/characters/kelt/welcome-full.webp": "assets/alternate/characters/kelt/welcome-full.webp",
     "assets/characters/kelt/serious.webp": "assets/alternate/characters/kelt/serious.webp",
@@ -72,7 +72,7 @@
   },
   "extras": {
     "assets/characters/irel/extra-surprise.webp": {
-      "src": "assets/alternate/characters/irel/rem201/surprise.webp",
+      "src": "assets/alternate/characters/irel/rem203/surprise.webp",
       "fallback": "assets/characters/irel/plea.webp",
       "label": "Удивление"
     },
@@ -212,52 +212,52 @@
       "label": "Задумчивость — прежняя рисовка"
     },
     "assets/characters/irel/extra-rem201-surprise.webp": {
-      "src": "assets/alternate/characters/irel/rem201/surprise.webp",
+      "src": "assets/alternate/characters/irel/rem203/surprise.webp",
       "fallback": "assets/characters/irel/plea.webp",
       "label": "Сильное удивление"
     },
     "assets/characters/irel/extra-rem201-shout.webp": {
-      "src": "assets/alternate/characters/irel/rem201/shout.webp",
+      "src": "assets/alternate/characters/irel/rem203/shout.webp",
       "fallback": "assets/characters/irel/annoyed.webp",
       "label": "Крик"
     },
     "assets/characters/irel/extra-rem201-fear.webp": {
-      "src": "assets/alternate/characters/irel/rem201/fear.webp",
+      "src": "assets/alternate/characters/irel/rem203/fear.webp",
       "fallback": "assets/characters/irel/plea.webp",
       "label": "Страх"
     },
     "assets/characters/irel/extra-rem201-think.webp": {
-      "src": "assets/alternate/characters/irel/rem201/think.webp",
+      "src": "assets/alternate/characters/irel/rem203/think.webp",
       "fallback": "assets/characters/irel/skeptic.webp",
       "label": "Размышление"
     },
     "assets/characters/irel/extra-rem201-annoyed.webp": {
-      "src": "assets/alternate/characters/irel/rem201/annoyed.webp",
+      "src": "assets/alternate/characters/irel/rem203/annoyed.webp",
       "fallback": "assets/characters/irel/annoyed.webp",
       "label": "Недовольство"
     },
     "assets/characters/alan/extra-rem201-neutral.webp": {
-      "src": "assets/alternate/characters/alan/rem201/neutral.webp",
+      "src": "assets/alternate/characters/alan/rem203/neutral.webp",
       "fallback": "assets/characters/alan/pose-1.webp",
       "label": "Строгость"
     },
     "assets/characters/alan/extra-rem201-documents.webp": {
-      "src": "assets/alternate/characters/alan/rem201/documents.webp",
+      "src": "assets/alternate/characters/alan/rem203/documents.webp",
       "fallback": "assets/characters/alan/pose-6.webp",
       "label": "Проверяет документы"
     },
     "assets/characters/alan/extra-rem201-talk.webp": {
-      "src": "assets/alternate/characters/alan/rem201/talk.webp",
+      "src": "assets/alternate/characters/alan/rem203/talk.webp",
       "fallback": "assets/characters/alan/pose-5.webp",
       "label": "Говорит"
     },
     "assets/characters/alan/extra-rem201-think.webp": {
-      "src": "assets/alternate/characters/alan/rem201/think.webp",
+      "src": "assets/alternate/characters/alan/rem203/think.webp",
       "fallback": "assets/characters/alan/pose-3.webp",
       "label": "Размышляет"
     },
     "assets/characters/alan/extra-rem201-watch.webp": {
-      "src": "assets/alternate/characters/alan/rem201/watch.webp",
+      "src": "assets/alternate/characters/alan/rem203/watch.webp",
       "fallback": "assets/characters/alan/pose-4.webp",
       "label": "Смотрит вдаль"
     }
