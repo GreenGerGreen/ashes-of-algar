@@ -48,10 +48,30 @@ const committeeOldAdmin=showAdmin;showAdmin=function(){committeeOldAdmin();if(mo
 const committeeOldCorridor=betaCorridor;betaCorridor=function(){committeeOldCorridor();if(mode!=='beta-corridor')return;committeeSetCurrent('directorate');nav.dataset.area='committee';committeeArrow('director',17,58,-70);committeeArrow('deputy',85,58,70);};
 const committeeOldKeltDoor=betaKeltDoor;betaKeltDoor=function(){committeeOldKeltDoor();committeeSetCurrent('keltdoor',mode==='beta-kelt-door');};
 function committeeDialogueSprite(img,base,portrait){const artwork=window.algarAlternateAssets;const chosen=portrait&&artwork?.alternate(portrait)?portrait:base;img.classList.toggle('alternate-dialogue-portrait',chosen!==base);if(artwork?.setSprite)artwork.setSprite(img,chosen);else if(img.getAttribute('src')!==chosen)img.src=chosen;}
-function syncCommitteePortraits(){if(!prologueActive)return;if(mode==='beta-office'&&!betaActors.hidden){const row=ALGAR_KELT_DIALOGUES[betaKeltPage];const portrait=row&&['skeptic','glasses','smirk','annoyed','tired','pleased','plea'].includes(row[2])?'assets/characters/irel/'+row[2]+'.webp':null;committeeDialogueSprite(betaIrel,'assets/characters/irel/beta-standing.webp',portrait);}else if(mode==='beta-office-end'&&!betaActors.hidden)committeeDialogueSprite(betaIrel,'assets/characters/irel/beta-standing.webp',null);
-if(mode==='katrin'&&!committeeKatrinActors.hidden){const row=katrinDialogue[katrinPage],n=row?.[1];const portrait=[1,2,3,4].includes(n)?katrinPoseSrcs[n-1]:null;committeeDialogueSprite(committeeKatrinActors.children[0],'assets/characters/katrin/beta-standing.webp',portrait);}}
+function syncCommitteePortraits(){
+ if(!prologueActive)return;
+ if(mode==='beta-office'&&!betaActors.hidden){
+ const row=ALGAR_KELT_DIALOGUES[betaKeltPage];
+ const irelPose=row&&['skeptic','glasses','smirk','annoyed','tired','pleased','plea'].includes(row[2])?'assets/characters/irel/'+row[2]+'.webp':null;
+ const keltPose=row&&['welcome','serious','thoughtful'].includes(row[1])?'assets/characters/kelt/'+row[1]+'.webp':null;
+ committeeDialogueSprite(betaIrel,'assets/characters/irel/beta-standing.webp',irelPose);
+ committeeDialogueSprite(betaKelt,'assets/characters/kelt/beta-standing.webp',keltPose);
+ }else if(mode==='beta-office-end'&&!betaActors.hidden){
+ committeeDialogueSprite(betaIrel,'assets/characters/irel/beta-standing.webp',null);
+ committeeDialogueSprite(betaKelt,'assets/characters/kelt/beta-standing.webp',null);
+ }
+ if(mode==='katrin'&&!committeeKatrinActors.hidden){
+ const prior=katrinDialogue.slice(0,katrinPage+1);
+ const lastK=prior.findLast?prior.findLast(r=>r[0]==='katrin'):prior.slice().reverse().find(r=>r[0]==='katrin');
+ const lastI=prior.findLast?prior.findLast(r=>r[0]==='irel'):prior.slice().reverse().find(r=>r[0]==='irel');
+ const n=lastK?.[1],portrait=[1,2,3,4].includes(n)?katrinPoseSrcs[n-1]:null;
+ const ip=({1:'skeptic',2:'glasses',3:'smirk',4:'pleased'})[lastI?.[1]];
+ committeeDialogueSprite(committeeKatrinActors.children[0],'assets/characters/katrin/beta-standing.webp',portrait);
+ committeeDialogueSprite(committeeKatrinActors.children[1],'assets/characters/irel/beta-standing.webp',ip?'assets/characters/irel/'+ip+'.webp':null);
+ }
+}
 window.addEventListener('algar:graphics-mode-change',syncCommitteePortraits);window.addEventListener('algar:alternate-assets-ready',syncCommitteePortraits);
-betaRenderOffice=function(){const [who,kp,ip,ru,en,es]=ALGAR_KELT_DIALOGUES[betaKeltPage];betaActors.hidden=false;betaActors.dataset.kelt='standing';const ksrc='assets/characters/kelt/beta-standing.webp';if(betaKelt.getAttribute('src')!==ksrc)betaKelt.src=ksrc;syncCommitteePortraits();betaIrel.classList.toggle('quiet',who!=='irel');betaKelt.classList.toggle('quiet',who!=='kelt');betaLine(who,ru,en,es);dialog.dataset.side=who==='irel'?'left':'right';committeeSetCurrent('office',false);};
+betaRenderOffice=function(){const [who,kp,ip,ru,en,es]=ALGAR_KELT_DIALOGUES[betaKeltPage];betaActors.hidden=false;betaActors.dataset.kelt='standing';syncCommitteePortraits();betaIrel.classList.toggle('quiet',who!=='irel');betaKelt.classList.toggle('quiet',who!=='kelt');betaLine(who,ru,en,es);dialog.dataset.side=who==='irel'?'left':'right';committeeSetCurrent('office',false);};
 const committeeOldEnd=betaOfficeEnd;betaOfficeEnd=function(){committeeOldEnd();betaIrel.src='assets/characters/irel/beta-standing.webp';betaKelt.src='assets/characters/kelt/beta-standing.webp';betaActors.dataset.kelt='standing';syncCommitteePortraits();committeeSetCurrent('office');};
 const committeeOldKatrinRender=renderKatrinLine;renderKatrinLine=function(){committeeOldKatrinRender();$('p-katrin-layers').hidden=true;committeeKatrinActors.hidden=false;syncCommitteePortraits();const who=katrinDialogue[katrinPage][0];committeeKatrinActors.children[0].classList.toggle('quiet',who!=='katrin');committeeKatrinActors.children[1].classList.toggle('quiet',who!=='irel');committeeSetCurrent('admin',false);};
 const committeePriorGo=go;go=function(){if(mode==='committee-unrendered'||mode==='committee-locked'){const id=committeeCurrent;dialog.hidden=true;if(id==='department')showHall();else if(id==='admin')showAdmin();else if(id==='guard')showGuard();else if(id==='directorate')betaCorridor();else committeeShow(id||'common');return;}return committeePriorGo();};

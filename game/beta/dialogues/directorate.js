@@ -29,5 +29,9 @@ const ALGAR_KELT_DIALOGUES = [
  ['kelt','welcome','tired','Не знаю. Но я верю в тебя.','I don’t know. But I believe in you.','No lo sé. Pero creo en ti.'],
  ['irel','welcome','smirk','Хоть кто-то в этом здании.','At least someone in this building does.','Al menos alguien en este edificio.'],
  ['kelt','welcome','smirk','Ну же, выше нос. Не позволяй чужому мнению определять, чего ты стоишь.','Come on, chin up. Don’t let other people’s opinions determine your worth.','Vamos, levanta la cabeza. No dejes que la opinión de otros determine lo que vales.'],
+ ['irel','welcome','glasses','В таком случае начну с того, что перестану спорить с каждым, кто носит эту звезду. Хотя бы до обеда.','Then I will start by not arguing with everyone wearing that star. At least until lunch.','Entonces empezaré por no discutir con todo el que lleve esa estrella. Al menos hasta el almuerzo.'],
+ ['kelt','welcome','pleased','Достойное начало. Только не забудь, что за каждой печатью и каждым отказом всё-таки стоит человек.','A worthy start. Just remember that behind every seal and every refusal, there is still a person.','Un buen comienzo. Recuerda que detrás de cada sello y cada negativa sigue habiendo una persona.'],
+ ['irel','welcome','smirk','А я-то думала, что за печатями здесь прячутся исключительно горы бумаг.','And here I thought nothing but mountains of paperwork hid behind those seals.','Y yo que pensaba que detrás de esos sellos solo se escondían montañas de papeles.'],
+ ['kelt','welcome','pleased','Иногда и то и другое. Береги себя, Ирэль.','Sometimes both. Take care of yourself, Irel.','A veces las dos cosas. Cuídate, Irel.'],
  ['irel','welcome','smirk','Спасибо, дядя Вэран.','Thank you, Uncle Veran.','Gracias, tío Veran.']
 ];

@@ -125,7 +125,7 @@ window.algarStoryJump = function(target) {
     case 'beta-corridor':betaDirectorAccess=true;betaDirectorOpened=true;betaCorridor();break;
     case 'beta-kelt-door':betaDirectorAccess=true;betaDirectorOpened=true;betaKeltDoor();break;
     case 'beta-knock':betaDirectorAccess=true;betaDirectorOpened=true;betaKeltDoor();mode='beta-knock';betaLine('kelt','Войдите!','Come in!','¡Adelante!');break;
-    case 'beta-office':case 'beta-kelt-refusal':case 'beta-kelt-support':case 'beta-kelt-final':betaDirectorAccess=true;betaDirectorOpened=true;betaOffice(({'beta-office':0,'beta-kelt-refusal':6,'beta-kelt-support':12,'beta-kelt-final':19})[target]);break;
+    case 'beta-office':case 'beta-kelt-refusal':case 'beta-kelt-support':case 'beta-kelt-final':betaDirectorAccess=true;betaDirectorOpened=true;betaOffice(({'beta-office':0,'beta-kelt-refusal':6,'beta-kelt-support':12,'beta-kelt-final':ALGAR_KELT_DIALOGUES.length-1})[target]);break;
     case 'beta-office-end':betaDirectorAccess=true;betaDirectorOpened=true;betaOfficeEnd();break;
     case 'door':show(script.findIndex(r=>r[0]===4));break;
     case 'entry':show(script.findIndex(r=>r[0]===5));break;

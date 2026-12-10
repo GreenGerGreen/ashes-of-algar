@@ -1,0 +1,10 @@
+/* Alternate graphics only. The puzzle documents, device states and interaction geometry remain original. */
+html[data-graphics-pack="alternative"]{--rem-btn:url("assets/alternate/ui/button.svg");--rem-frame:url("assets/alternate/ui/frame.svg");--rem-gold:#e5ba7b;--rem-teal:#8ce5d2}
+html[data-graphics-pack="alternative"] :is(.registry,.detail,.task-note,.modal,.verify-card,.help-card,.task,.hint){background:linear-gradient(135deg,#3b273e,#201b30 65%,#19262e);border-color:#ceaa77;color:#fae3c2;box-shadow:0 4px 15px #0009,inset 0 0 0 3px #25192d}
+html[data-graphics-pack="alternative"] :is(.toolbar button,.toolbar a,.doc-controls button,.doc-nav button,.tabs button,.batch button,.decision,.modal button){--fill:linear-gradient(145deg,#502b44,#251d34 60%,#192a35);color:#fae3c2}
+html[data-graphics-pack="alternative"] :is(.tabs button.active,.doc-nav button.active,.decision[aria-pressed="true"]){--fill:linear-gradient(145deg,#30665f,#233949);color:#dbfff2}
+html[data-graphics-pack="alternative"] #archive button:not(.red-action):not([hidden]){background-image:var(--rem-btn);background-color:transparent;border-color:transparent;color:#fae3c2}
+html[data-graphics-pack="alternative"] #archive button[aria-pressed="true"]{filter:drop-shadow(0 0 4px #82e9ca)}
+html[data-graphics-pack="alternative"] #archive :is(.verify-card,.help-card){border-image:var(--rem-frame) 22 stretch;border-width:9px}
+html[data-graphics-pack="alternative"] #archive #code{border-color:#c5b488;background:#20172c;color:#ffe9ca}
+html[data-graphics-pack="alternative"] :is(.toolbar button,.tabs button,.doc-nav button,#archive button):focus-visible{outline:2px solid #8ce5d2;outline-offset:3px}
