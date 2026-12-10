@@ -8,36 +8,36 @@
   },
   "assets": {
     "assets/characters/alan/pose-1.webp": "assets/alternate/characters/alan/pose-1.webp",
-    "assets/locations/committee-waiting.webp": "assets/alternate/locations/committee-waiting.webp",
-    "assets/locations/committee-common.webp": "assets/alternate/locations/committee-common.webp",
-    "assets/locations/committee-vestibule.webp": "assets/alternate/locations/committee-vestibule.webp",
-    "assets/locations/committee-administrative.webp": "assets/alternate/locations/committee-administrative.webp",
     "assets/characters/alan/pose-2.webp": "assets/alternate/characters/alan/pose-2.webp",
-    "assets/characters/alan/pose-4.webp": "assets/alternate/characters/alan/pose-4.webp",
-    "assets/characters/alan/pose-6.webp": "assets/alternate/characters/alan/pose-6.webp",
     "assets/characters/alan/pose-3.webp": "assets/alternate/characters/alan/pose-3.webp",
+    "assets/characters/alan/pose-4.webp": "assets/alternate/characters/alan/pose-4.webp",
+    "assets/characters/alan/pose-5.webp": "assets/alternate/characters/alan/pose-5.webp",
+    "assets/characters/alan/pose-6.webp": "assets/alternate/characters/alan/pose-6.webp",
+    "assets/characters/alan/pose-7.webp": "assets/alternate/characters/alan/pose-7.webp",
+    "assets/characters/katrin/pose-1.webp": "assets/alternate/characters/katrin/pose-1.webp",
     "assets/characters/katrin/pose-2.webp": "assets/alternate/characters/katrin/pose-2.webp",
     "assets/characters/katrin/pose-3.webp": "assets/alternate/characters/katrin/pose-3.webp",
+    "assets/characters/katrin/pose-4.webp": "assets/alternate/characters/katrin/pose-4.webp",
+    "assets/characters/katrin/beta-standing.webp": "assets/alternate/characters/katrin/beta-standing.webp",
     "assets/characters/irel/beta-standing.webp": "assets/alternate/characters/irel/beta-standing.webp",
-    "assets/characters/irel/skeptic.webp": "assets/alternate/characters/irel/skeptic.webp",
+    "assets/characters/irel/skeptic.webp": "assets/alternate/characters/irel/rem98-neutral.webp",
     "assets/characters/irel/glasses.webp": "assets/alternate/characters/irel/glasses.webp",
     "assets/characters/irel/annoyed.webp": "assets/alternate/characters/irel/annoyed.webp",
     "assets/characters/irel/smirk.webp": "assets/alternate/characters/irel/smirk.webp",
     "assets/characters/irel/tired.webp": "assets/alternate/characters/irel/tired.webp",
-    "assets/characters/irel/pleased.webp": "assets/alternate/characters/irel/pleased.webp",
+    "assets/characters/irel/pleased.webp": "assets/alternate/characters/irel/rem98-explain.webp",
     "assets/characters/irel/plea.webp": "assets/alternate/characters/irel/plea.webp",
     "assets/characters/kelt/beta-standing.webp": "assets/alternate/characters/kelt/beta-standing.webp",
     "assets/characters/kelt/welcome-full.webp": "assets/alternate/characters/kelt/welcome-full.webp",
     "assets/characters/kelt/serious.webp": "assets/alternate/characters/kelt/serious.webp",
-    "assets/characters/kelt/thoughtful.webp": "assets/alternate/characters/kelt/thoughtful.webp",
-    "assets/characters/kelt/welcome.webp": "assets/alternate/characters/kelt/welcome.webp",
-    "assets/characters/alan/pose-5.webp": "assets/alternate/characters/alan/pose-5.webp",
-    "assets/characters/alan/pose-7.webp": "assets/alternate/characters/alan/pose-7.webp",
-    "assets/characters/katrin/pose-1.webp": "assets/alternate/characters/katrin/pose-1.webp",
-    "assets/characters/katrin/pose-4.webp": "assets/alternate/characters/katrin/pose-4.webp",
-    "assets/characters/katrin/beta-standing.webp": "assets/alternate/characters/katrin/beta-standing.webp",
+    "assets/characters/kelt/thoughtful.webp": "assets/alternate/characters/kelt/rem98-thoughtful.webp",
+    "assets/characters/kelt/welcome.webp": "assets/alternate/characters/kelt/rem98-welcome.webp",
     "assets/characters/katrin/standing.webp": "assets/alternate/characters/katrin/beta-standing.webp",
     "assets/characters/irel/neutral-full.webp": "assets/alternate/characters/irel/beta-standing.webp",
+    "assets/locations/committee-waiting.webp": "assets/alternate/locations/committee-waiting.webp",
+    "assets/locations/committee-common.webp": "assets/alternate/locations/committee-common.webp",
+    "assets/locations/committee-vestibule.webp": "assets/alternate/locations/committee-vestibule.webp",
+    "assets/locations/committee-administrative.webp": "assets/alternate/locations/committee-administrative.webp",
     "assets/locations/admin-en.webp": "assets/alternate/locations/admin-en.webp",
     "assets/locations/admin-es.webp": "assets/alternate/locations/admin-es.webp",
     "assets/locations/admin-ru.webp": "assets/alternate/locations/admin-ru.webp",
@@ -72,7 +72,7 @@
   },
   "extras": {
     "assets/characters/irel/extra-surprise.webp": {
-      "src": "assets/alternate/characters/irel/surprise.webp",
+      "src": "assets/alternate/characters/irel/rem98-surprise.webp",
       "fallback": "assets/characters/irel/plea.webp",
       "label": "Удивление"
     },
@@ -90,41 +90,6 @@
       "src": "assets/alternate/characters/katrin/inspection.webp",
       "fallback": "assets/characters/katrin/pose-4.webp",
       "label": "Осмотр документа"
-    },
-    "assets/characters/alan/extra-full-front.webp": {
-      "src": "assets/alternate/characters/alan/full-front.webp",
-      "fallback": "assets/characters/alan/pose-1.webp",
-      "label": "В полный рост — анфас"
-    },
-    "assets/characters/alan/extra-full-back.webp": {
-      "src": "assets/alternate/characters/alan/full-back.webp",
-      "fallback": "assets/characters/alan/pose-7.webp",
-      "label": "В полный рост — со спины"
-    },
-    "assets/characters/alan/extra-laugh.webp": {
-      "src": "assets/alternate/characters/alan/laugh.webp",
-      "fallback": "assets/characters/alan/pose-7.webp",
-      "label": "Смех"
-    },
-    "assets/characters/alan/extra-facepalm.webp": {
-      "src": "assets/alternate/characters/alan/facepalm.webp",
-      "fallback": "assets/characters/alan/pose-7.webp",
-      "label": "Усталость"
-    },
-    "assets/characters/alan/extra-surprised.webp": {
-      "src": "assets/alternate/characters/alan/surprised.webp",
-      "fallback": "assets/characters/alan/pose-7.webp",
-      "label": "Удивление"
-    },
-    "assets/characters/alan/extra-angry.webp": {
-      "src": "assets/alternate/characters/alan/angry.webp",
-      "fallback": "assets/characters/alan/pose-7.webp",
-      "label": "Гнев"
-    },
-    "assets/characters/alan/extra-downcast.webp": {
-      "src": "assets/alternate/characters/alan/downcast.webp",
-      "fallback": "assets/characters/alan/pose-7.webp",
-      "label": "Огорчение"
     },
     "assets/characters/katrin/extra-read.webp": {
       "src": "assets/alternate/characters/katrin/read.webp",
@@ -167,19 +132,84 @@
       "label": "Проверяет печать"
     },
     "assets/characters/katrin/extra-gesture.webp": {
-      "src": "assets/alternate/characters/katrin/gesture.webp",
+      "src": "assets/alternate/characters/katrin/rem98-handover.webp",
       "fallback": "assets/characters/katrin/pose-2.webp",
-      "label": "Приглашает"
+      "label": "Передаёт Линкор"
     },
     "assets/characters/katrin/extra-facepalm.webp": {
       "src": "assets/alternate/characters/katrin/facepalm.webp",
       "fallback": "assets/characters/katrin/pose-4.webp",
       "label": "Разочарование"
     },
+    "assets/characters/katrin/extra-invite.webp": {
+      "src": "assets/alternate/characters/katrin/gesture.webp",
+      "fallback": "assets/characters/katrin/pose-2.webp",
+      "label": "Приглашает"
+    },
     "assets/characters/katrin/extra-standing-cut.webp": {
       "src": "assets/alternate/characters/katrin/beta-standing-cut.svg",
       "fallback": "assets/characters/katrin/pose-4.webp",
       "label": "В полный рост — контур без фона (проверка)"
+    },
+    "assets/characters/alan/extra-full-front.webp": {
+      "src": "assets/alternate/characters/alan/full-front.webp",
+      "fallback": "assets/characters/alan/pose-1.webp",
+      "label": "В полный рост — анфас"
+    },
+    "assets/characters/alan/extra-full-back.webp": {
+      "src": "assets/alternate/characters/alan/full-back.webp",
+      "fallback": "assets/characters/alan/pose-7.webp",
+      "label": "В полный рост — со спины"
+    },
+    "assets/characters/alan/extra-laugh.webp": {
+      "src": "assets/alternate/characters/alan/laugh.webp",
+      "fallback": "assets/characters/alan/pose-7.webp",
+      "label": "Смех"
+    },
+    "assets/characters/alan/extra-facepalm.webp": {
+      "src": "assets/alternate/characters/alan/facepalm.webp",
+      "fallback": "assets/characters/alan/pose-7.webp",
+      "label": "Усталость"
+    },
+    "assets/characters/alan/extra-surprised.webp": {
+      "src": "assets/alternate/characters/alan/surprised.webp",
+      "fallback": "assets/characters/alan/pose-7.webp",
+      "label": "Удивление"
+    },
+    "assets/characters/alan/extra-angry.webp": {
+      "src": "assets/alternate/characters/alan/angry.webp",
+      "fallback": "assets/characters/alan/pose-7.webp",
+      "label": "Гнев"
+    },
+    "assets/characters/alan/extra-downcast.webp": {
+      "src": "assets/alternate/characters/alan/downcast.webp",
+      "fallback": "assets/characters/alan/pose-7.webp",
+      "label": "Огорчение"
+    },
+    "assets/characters/irel/extra-prior-skeptic.webp": {
+      "src": "assets/alternate/characters/irel/skeptic.webp",
+      "fallback": "assets/characters/irel/skeptic.webp",
+      "label": "Сомнение — прежняя рисовка"
+    },
+    "assets/characters/irel/extra-prior-pleased.webp": {
+      "src": "assets/alternate/characters/irel/pleased.webp",
+      "fallback": "assets/characters/irel/pleased.webp",
+      "label": "Улыбка — прежняя рисовка"
+    },
+    "assets/characters/irel/extra-prior-surprise.webp": {
+      "src": "assets/alternate/characters/irel/surprise.webp",
+      "fallback": "assets/characters/irel/plea.webp",
+      "label": "Удивление — прежняя рисовка"
+    },
+    "assets/characters/kelt/extra-prior-welcome.webp": {
+      "src": "assets/alternate/characters/kelt/welcome.webp",
+      "fallback": "assets/characters/kelt/welcome.webp",
+      "label": "Приветствие — прежняя рисовка"
+    },
+    "assets/characters/kelt/extra-prior-thoughtful.webp": {
+      "src": "assets/alternate/characters/kelt/thoughtful.webp",
+      "fallback": "assets/characters/kelt/thoughtful.webp",
+      "label": "Задумчивость — прежняя рисовка"
     }
   }
 }
