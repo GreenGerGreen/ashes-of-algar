@@ -9,7 +9,7 @@ const loadingStyle=document.createElement('style');loadingStyle.textContent='#pr
 function cover(on){root.toggleAttribute('data-ae-background-cover',on);}
 function hideOverlay(){overlay.hidden=true;overlay.style.display='none';}
 function showOverlay(){overlay.hidden=false;overlay.style.display='block';}
-function invalidateBackground(){generation++;targetUrl='';targetKey='';activeUrl='';renderedKey='';hideOverlay();}
+function invalidateBackground(){generation++;targetUrl='';targetKey='';activeUrl='';renderedKey='';hideOverlay();overlay.removeAttribute('src');}
 function useOriginal(){if(targetUrl||activeUrl)invalidateBackground();cover(false);}
 function holdBackground(){cover(true);if(targetUrl){generation++;targetUrl='';targetKey='';}if(activeUrl)showOverlay();else hideOverlay();}
 function syncCamera(image,follow){if(follow){image.style.transform=bg.style.transform;image.style.transformOrigin=bg.style.transformOrigin||getComputedStyle(bg).transformOrigin;}else{image.style.removeProperty('transform');image.style.removeProperty('transform-origin');}}
@@ -18,7 +18,7 @@ function renderReplacement(k,url,follow){
  if(targetKey===k&&targetUrl===url){if(renderedKey===k&&activeUrl===url)syncCamera(overlay,follow);return;}
  generation++;targetKey=k;targetUrl=url;const ticket=generation;
  const incoming=new Image();
- const finish=()=>{if(ticket!==generation||targetUrl!==url||targetKey!==k)return;incoming.id=overlay.id;incoming.alt='';incoming.setAttribute('aria-hidden','true');incoming.style.cssText=overlay.style.cssText;syncCamera(incoming,follow);incoming.hidden=false;incoming.style.display='block';overlay.replaceWith(incoming);overlay=incoming;activeUrl=url;renderedKey=k;window.dispatchEvent(new Event('algar:background-rendered'));};
+ const finish=()=>{if(ticket!==generation||targetUrl!==url||targetKey!==k)return;incoming.id=overlay.id;incoming.alt='';incoming.setAttribute('aria-hidden','true');incoming.style.cssText=overlay.style.cssText;syncCamera(incoming,follow);incoming.hidden=false;incoming.style.display='block';const previous=overlay;previous.replaceWith(incoming);overlay=incoming;previous.removeAttribute('src');activeUrl=url;renderedKey=k;window.dispatchEvent(new Event('algar:background-rendered'));};
  const fail=()=>{if(ticket!==generation)return;invalidateBackground();displayFailed=k+'|'+url;cover(false);window.dispatchEvent(new Event('algar:background-rendered'));};
  incoming.onerror=fail;incoming.onload=()=>{if(typeof incoming.decode==='function')incoming.decode().then(finish,()=>{if(incoming.naturalWidth)finish();else fail();});else finish();};incoming.src=url;
 }
@@ -113,9 +113,10 @@ document.getElementById('alt-menu-upload')?.addEventListener('click',()=>{if(!al
 document.getElementById('alt-menu-reset')?.addEventListener('click',async()=>{if(!confirm('Убрать альтернативный фон главного меню?'))return;try{if(!alternative)return;await reset(menuKey());syncGraphicsUI();}catch(e){alert(e.message);}});
 document.addEventListener('change',e=>{if(e.target.matches('[data-algar-pack-select]'))setPack(e.target.value);});document.addEventListener('click',e=>{if(e.target.closest('[data-algar-pack-create]'))createPack();if(e.target.closest('[data-algar-pack-rename]'))renamePack();});syncGraphicsUI();refresh();ready.then(()=>{syncGraphicsUI();refresh();});
 let scheduled=false;function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;refresh();});}
-new MutationObserver(()=>refresh()).observe(bg,{attributes:true,attributeFilter:['src','hidden','style']});
+new MutationObserver(schedule).observe(bg,{attributes:true,attributeFilter:['src','hidden','style']});
 new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 new MutationObserver(refresh).observe(root,{attributes:true,attributeFilter:['hidden']});
 document.addEventListener('algar-story-ready',schedule);window.addEventListener('algar:alternate-assets-ready',()=>{refresh();syncGraphicsUI();window.algarSceneNavigator?.redraw();});
-setInterval(refresh,200);
+let lastPoll=0;setInterval(()=>{if(document.hidden)return;const now=performance.now();if(root.classList.contains('algar-editor-active')&&now-lastPoll<600)return;lastPoll=now;refresh();},200);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule();});
 })();
