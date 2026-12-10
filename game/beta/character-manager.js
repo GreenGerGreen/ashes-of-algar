@@ -13,11 +13,12 @@ const pack=()=>window.algarBetaBackgrounds?.activePack?.()||'original';
 const store=()=>window.algarBetaBackgrounds;
 const defaults={scale:100,x:0,y:0};
 // One physical frame for calibration, comparisons and dialogue playback.
-const heightGrid=Object.freeze({aspect:10/9,referenceMax:220,sceneSize:80,sceneFloor:100});
+const referenceMax=220,screenTopHeight=200;
+const heightGrid=Object.freeze({aspect:10/9,referenceMax,screenTopHeight,sceneSize:referenceMax/screenTopHeight*100,sceneFloor:100,sceneSizeMax:200});
 // All poses use the same fixed crop: the bottom edge of the shared canvas.
 function cutMask(){return 'inset(0)';}
 function snapFloor(v){v=clamp(v,0,100,100);return v>=98?100:v<=2?0:v;}
-function dialogueFrame(row,width,height,target=null){const g=heightGrid,ratio=width>0&&height>0?g.aspect*height/width:.625;let size=clamp(row.actorSize,10,100,g.sceneSize),w=size*ratio,flip=row.side==='right',x=row.actorX??(flip?75:25);if(target){const leftSpace=Math.max(0,target.left-3),rightSpace=Math.max(0,100-target.right-3),onLeft=leftSpace>=rightSpace;if(row.actorX==null){flip=!onLeft;if(row.actorSize==null){size=Math.max(0,Math.min(size,(onLeft?leftSpace:rightSpace)/ratio));w=size*ratio;}x=onLeft?leftSpace-w/2:100-rightSpace+w/2;}}const floor=clamp(row.actorFloor,0,100,Number.isFinite(row.actorY)?clamp(row.actorY+size/2,0,100,100):g.sceneFloor);return {size,w,flip,floor,left:Math.max(0,Math.min(100-w,x-w/2)),top:floor-size};}
+function dialogueFrame(row,width,height,target=null){const g=heightGrid,ratio=width>0&&height>0?g.aspect*height/width:.625;let size=clamp(row.actorSize,10,g.sceneSizeMax,g.sceneSize),w=size*ratio,flip=row.side==='right',x=row.actorX??(flip?75:25);if(target){const leftSpace=Math.max(0,target.left-3),rightSpace=Math.max(0,100-target.right-3),onLeft=leftSpace>=rightSpace;if(row.actorX==null){flip=!onLeft;if(row.actorSize==null){size=Math.max(0,Math.min(size,(onLeft?leftSpace:rightSpace)/ratio));w=size*ratio;}x=onLeft?leftSpace-w/2:100-rightSpace+w/2;}}const floor=clamp(row.actorFloor,0,100,Number.isFinite(row.actorY)?clamp(row.actorY+size/2,0,100,100):g.sceneFloor);return {size,w,flip,floor,left:x-w/2,top:floor-size};}
 const cleanCalibration=v=>({scale:clamp(v?.scale,25,200,100),x:clamp(v?.x,-50,50,0),y:clamp(v?.y,-50,50,0)});
 const empty=()=>({format:'algar-character-library-v1',characters:Object.create(null)});
 function clean(raw){
