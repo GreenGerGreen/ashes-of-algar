@@ -154,6 +154,7 @@ function editorPoseWidth(row,r,m,session){
  const calibration=m.calibration?.(row.speaker,src)?.scale??100;
  return Math.max(3,Math.min(f.w,f.size*r.height/Math.max(1,r.width)*aspect*calibration/100));
 }
+function editorShiftFrame(f,x=0,y=0){return {...f,left:f.left+x,top:f.top+y,floor:f.floor+y};}
 function editorPosition(row,session,common=false){
  const r=betaRoot.getBoundingClientRect(),m=window.algarCharacterManager;
  let adjusted={...row};
@@ -161,7 +162,7 @@ function editorPosition(row,session,common=false){
   const side=row.side==='left'?'left':'right',group=session.groups[side],i=group.findIndex(x=>x.speaker===row.speaker);
   if(group.length>1&&i>=0){const widths=group.map(x=>editorPoseWidth(x,r,m,session));adjusted.actorX=editorGroupCenters(widths,side)[i];}
  }
- return m?.dialogueFrame(adjusted,r.width,r.height,row.thought?session.target:null,100,session.scale)||{size:110*session.scale/100,w:68.75*session.scale/100,left:(row.side==='left'?25:75)-34.375*session.scale/100,top:100-110*session.scale/100,floor:100,flip:row.side==='right'};
+ const frame=m?.dialogueFrame(adjusted,r.width,r.height,row.thought?session.target:null,100,session.scale)||{size:110*session.scale/100,w:68.75*session.scale/100,left:(row.side==='left'?25:75)-34.375*session.scale/100,top:100-110*session.scale/100,floor:100,flip:row.side==='right'};return editorShiftFrame(frame,session.x,session.y);
 }
 function editorSetImage(actor,row,session){
  const options=editorPose(row,session),first=options[0],img=actor.image;
@@ -233,7 +234,7 @@ function editorDialogueLine(){
 function editorDialogueStart(rows,origin=null,layout=null,settings={}){
  if(!prologueActive||busy||editorDialogue||!Array.isArray(rows)||!rows.length)return false;
  const rr=betaRoot.getBoundingClientRect(),or=origin?.getBoundingClientRect(),target=or&&rr.width&&rr.height?{left:(or.left-rr.left)/rr.width*100,right:(or.right-rr.left)/rr.width*100,top:(or.top-rr.top)/rr.height*100,bottom:(or.bottom-rr.top)/rr.height*100}:null;
- const s=editorDialogue={rows,index:0,target,layout,scale:editorBound(settings.scale,25,175,100),roster:editorRoster(layout&&!layout.common&&Array.isArray(settings.rosterRows)?settings.rosterRows:rows),groups:editorGroupRows(layout&&!layout.common&&Array.isArray(settings.rosterRows)?settings.rosterRows:rows),last:new Map(),actors:new Map(),chars:new Map((window.algarBetaEditorBridge?.characters()||[]).map(c=>[c.id,c])),oldTransform:dialog.style.transform,navHidden:nav.hidden,dialogHidden:dialog.hidden,oldName:name.textContent,oldLine:line.textContent,side:dialog.dataset.side,speaker:dialog.dataset.speaker,nextHidden:next.hidden,nextDisabled:next.disabled,nextPointer:next.style.pointerEvents,classes:dialog.className,controls:new Map()};
+ const s=editorDialogue={rows,index:0,target,layout,scale:editorBound(settings.scale,25,175,100),x:editorBound(settings.x,-100,100,0),y:editorBound(settings.y,-100,100,0),roster:editorRoster(layout&&!layout.common&&Array.isArray(settings.rosterRows)?settings.rosterRows:rows),groups:editorGroupRows(layout&&!layout.common&&Array.isArray(settings.rosterRows)?settings.rosterRows:rows),last:new Map(),actors:new Map(),chars:new Map((window.algarBetaEditorBridge?.characters()||[]).map(c=>[c.id,c])),oldTransform:dialog.style.transform,navHidden:nav.hidden,dialogHidden:dialog.hidden,oldName:name.textContent,oldLine:line.textContent,side:dialog.dataset.side,speaker:dialog.dataset.speaker,nextHidden:next.hidden,nextDisabled:next.disabled,nextPointer:next.style.pointerEvents,classes:dialog.className,controls:new Map()};
  root.classList.add('ae-dialogue-running');editorActor.hidden=false;editorActor.style.display='block';
  const hideControls=()=>{if(editorDialogue!==s)return;for(const el of root.children){if(el.matches('#p-world,#p-dialogue,#ae-dialogue-actor,#p-blink,[data-ae-layout]'))continue;if(!s.controls.has(el))s.controls.set(el,[el.style.getPropertyValue('display'),el.style.getPropertyPriority('display')]);if(el.style.getPropertyValue('display')!=='none'||el.style.getPropertyPriority('display')!=='important')el.style.setProperty('display','none','important');}};
  hideControls();s.observer=new MutationObserver(hideControls);s.observer.observe(root,{childList:true});
@@ -250,7 +251,7 @@ function editorDialogueEnd(){
 }
 function editorLayout(){
  const s=editorDialogue,row=s.rows[0],common=!!s.layout.common,bar=document.createElement('div');bar.dataset.aeLayout='';bar.className='ae-layout-bar';bar.style.cssText='position:absolute;top:2%;left:2%;z-index:10010;background:#211b16;color:#f4d8a4;padding:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:96%';
- const title=document.createElement('strong');title.textContent=common?'Общий масштаб · все участники':'Расположение персонажа и окна';bar.append(title);
+ const title=document.createElement('strong');title.textContent=common?'Общий масштаб и положение · все участники':'Расположение персонажа и окна';bar.append(title);
  const btn=(text,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;bar.append(b);return b;};
  const listeners=[];const drag=(el,move,begin)=>{let d=null;const down=e=>{if(e.target.closest('button,input,select'))return;e.preventDefault();e.stopPropagation();d={id:e.pointerId,x:e.clientX,y:e.clientY,...begin()};el.setPointerCapture(e.pointerId);};const moving=e=>{if(d?.id!==e.pointerId)return;move(d,e);};const up=e=>{if(d?.id===e.pointerId)d=null;};const old=el.style.pointerEvents,oldTouch=el.style.touchAction;el.style.pointerEvents='auto';el.style.touchAction='none';for(const [event,fn] of [['pointerdown',down],['pointermove',moving],['pointerup',up],['pointercancel',up]])el.addEventListener(event,fn);listeners.push(()=>{el.style.pointerEvents=old;el.style.touchAction=oldTouch;for(const [event,fn] of [['pointerdown',down],['pointermove',moving],['pointerup',up],['pointercancel',up]])el.removeEventListener(event,fn);});};
  if(common){
@@ -259,6 +260,9 @@ function editorLayout(){
   input.oninput=()=>{s.scale=Number(input.value);out.textContent=s.scale+'%';editorDialogueLine();};
   label.append(input,out);bar.append(label);
   btn('100%',()=>{s.scale=100;input.value=100;out.textContent='100%';editorDialogueLine();});
+  const hint=document.createElement('span');hint.textContent='Перетащи героев вместе';bar.append(hint);
+  drag(editorActor,(d,e)=>{const r=betaRoot.getBoundingClientRect();if(!r.width||!r.height)return;s.x=editorBound(d.gx+(e.clientX-d.x)*100/r.width,-100,100,0);s.y=editorBound(d.gy+(e.clientY-d.y)*100/r.height,-100,100,0);editorDialogueLine();},()=>({gx:s.x,gy:s.y}));
+  btn('Сбросить положение',()=>{s.x=0;s.y=0;editorDialogueLine();});
   const pick=document.createElement('select');pick.setAttribute('aria-label','Реплика для просмотра');pick.style.cssText='max-width:180px;background:#fff;color:#000;-webkit-text-fill-color:#000';
   s.rows.forEach((r,i)=>pick.add(new Option((i+1)+' · '+(s.chars.get(r.speaker)?.name||r.speaker),String(i))));
   pick.value=String(s.index);pick.onchange=()=>{s.index=Number(pick.value);editorDialogueLine();};bar.append(pick);
@@ -269,10 +273,10 @@ function editorLayout(){
   btn('По ростомеру',()=>{row.actorX=null;row.actorY=null;row.actorFloor=null;row.actorOffsetY=0;row.actorSize=null;size.input.value=standard;size.out.textContent=standard+'%';editorDialogueLine();});
   btn('Сбросить окно',()=>{row.windowX=0;row.windowY=0;row.windowScale=100;win.input.value=100;win.out.textContent='100%';editorDialogueLine();});
   const actor=s.actors.get(row.speaker);
-  if(actor)drag(actor.node,(d,e)=>{const r=betaRoot.getBoundingClientRect();if(!r.width||!r.height)return;row.actorX=editorBound(d.cx+(e.clientX-d.x)*100/r.width,0,100,50);row.actorY=null;row.actorFloor=null;row.actorOffsetY=editorBound(d.offset+(e.clientY-d.y)*100/r.height,-100,100,0);editorDialogueLine();},()=>({cx:actor.frame.left+actor.frame.w/2,offset:actor.frame.floor-100}));
+  if(actor)drag(actor.node,(d,e)=>{const r=betaRoot.getBoundingClientRect();if(!r.width||!r.height)return;row.actorX=editorBound(d.cx+(e.clientX-d.x)*100/r.width,0,100,50);row.actorY=null;row.actorFloor=null;row.actorOffsetY=editorBound(d.offset+(e.clientY-d.y)*100/r.height,-100,100,0);editorDialogueLine();},()=>({cx:actor.frame.left+actor.frame.w/2-s.x,offset:actor.frame.floor-100-s.y}));
   drag(dialog,(d,e)=>{row.windowX=editorBound(d.wx+(e.clientX-d.x)*100/Math.max(1,d.w),-50,50,0);row.windowY=editorBound(d.wy+(e.clientY-d.y)*100/Math.max(1,d.h),-50,50,0);editorDialogueLine();},()=>({wx:row.windowX||0,wy:row.windowY||0,w:betaRoot.clientWidth*.77,h:betaRoot.clientHeight*.22}));
  }
- btn('Сохранить',()=>{try{s.layout.onSave(common?s.scale:row);}finally{editorDialogueEnd();}});btn('Отмена',()=>editorDialogueEnd());root.append(bar);
+ btn('Сохранить',()=>{try{s.layout.onSave(common?{scale:s.scale,x:s.x,y:s.y}:row);}finally{editorDialogueEnd();}});btn('Отмена',()=>editorDialogueEnd());root.append(bar);
  s.cleanup=()=>{for(const fn of listeners)fn();bar.remove();};
 }
 
