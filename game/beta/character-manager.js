@@ -2,8 +2,8 @@
 (()=>{
 'use strict';
 const KEY='algar.beta.characterLibrary.v1',PREFIX='custom:character:';
-const IREL_STANDARD=PREFIX+'irel-standard-v1',IREL_TALK=PREFIX+'irel-talk-1-v1',IREL_TALK_2=PREFIX+'irel-talk-2-v1';
-const irelBuiltins=Object.freeze({[IREL_STANDARD]:{src:'assets/characters/irel/standard-v1.webp',label:'Стандартная'},[IREL_TALK]:{src:'assets/characters/irel/talk-1-v1.webp',label:'говорит №1'},[IREL_TALK_2]:{src:'assets/characters/irel/talk-2-v1.webp',label:'говорит №2'}});
+const IREL_STANDARD=PREFIX+'irel-standard-v1',IREL_TALK=PREFIX+'irel-talk-1-v1',IREL_TALK_2=PREFIX+'irel-talk-2-v1',IREL_TALK_3=PREFIX+'irel-talk-3-v1';
+const irelBuiltins=Object.freeze({[IREL_STANDARD]:{src:'assets/characters/irel/standard-v1.webp',label:'Стандартная'},[IREL_TALK]:{src:'assets/characters/irel/talk-1-v1.webp',label:'говорит №1'},[IREL_TALK_2]:{src:'assets/characters/irel/talk-2-v1.webp',label:'говорит №2'},[IREL_TALK_3]:{src:'assets/characters/irel/talk-3-v1.webp',label:'говорит №3'}});
 const isCustom=src=>typeof src==='string'&&/^custom:character:[a-z0-9-]{1,80}$/.test(src);
 const validPose=src=>isCustom(src)||(typeof src==='string'&&/^assets\/characters\/[a-z0-9-]+\/[a-z0-9-]+\.(?:png|webp|jpg)$/i.test(src));
 const validID=id=>typeof id==='string'&&/^[a-z0-9-]{1,80}$/.test(id);
@@ -46,11 +46,12 @@ const names={'beta-standing':'Стоит','neutral-full':'Нейтральная
 function label(id,src){const value=data.characters[id]?.labels[src];if(value)return value;if(id==='irel'&&irelBuiltins[src])return irelBuiltins[src].label;if(!src)return 'Без позы';const stem=src.split('/').pop().replace(/\.[^.]+$/,'');return window.algarAlternateAssets?.poseLabel(src)||names[stem]||(isCustom(src)?'Новая поза':stem);}
 function calibration(id,src){const character=data.characters[id],r=character?.calibration;const direct=r?.[pack()+'|'+src]||(isCustom(src)?r?.['original|'+src]:null);if(direct)return direct;if(id==='irel'&&irelBuiltins[src]){const alias=character?.poses.find(p=>p!==src&&irelKind(p,character)===src);if(alias)return r?.[pack()+'|'+alias]||r?.['original|'+alias]||defaults;}return defaults;}
 function transform(id,src){const c=calibration(id,src);return 'translate('+c.x+'%,'+c.y+'%) scale('+(c.scale/100)+')';}
-function irelKind(src,r=data.characters.irel){if(src===IREL_STANDARD)return IREL_STANDARD;if(src===IREL_TALK)return IREL_TALK;if(src===IREL_TALK_2)return IREL_TALK_2;const name=(r?.labels[src]||'').trim();if(/^стандартная$/iu.test(name))return IREL_STANDARD;if(/^говорит\s*№\s*1$/iu.test(name))return IREL_TALK;if(/^говорит\s*№\s*2$/iu.test(name))return IREL_TALK_2;return '';}
+function irelKind(src,r=data.characters.irel){if(src===IREL_STANDARD)return IREL_STANDARD;if(src===IREL_TALK)return IREL_TALK;if(src===IREL_TALK_2)return IREL_TALK_2;if(src===IREL_TALK_3)return IREL_TALK_3;const name=(r?.labels[src]||'').trim();if(/^стандартная$/iu.test(name))return IREL_STANDARD;if(/^говорит\s*№\s*1$/iu.test(name))return IREL_TALK;if(/^говорит\s*№\s*2$/iu.test(name))return IREL_TALK_2;if(/^говорит\s*№\s*3$/iu.test(name))return IREL_TALK_3;return '';}
 function standardIrelId(){const r=data.characters.irel;if(!r)return IREL_STANDARD;return [r.reference?.[pack()],r.reference?.original,...Object.values(r.reference||{}),...r.poses.filter(src=>irelKind(src,r)===IREL_STANDARD)].find(src=>isCustom(src)&&r.poses.includes(src)&&!!source(src))||IREL_STANDARD;}
 function talkIrelId(){const r=data.characters.irel;return r?.poses.find(src=>irelKind(src,r)===IREL_TALK&&!!source(src))||IREL_TALK;}
 function talk2IrelId(){const r=data.characters.irel;return r?.poses.find(src=>irelKind(src,r)===IREL_TALK_2&&!!source(src))||IREL_TALK_2;}
-function irelPoses(){const r=data.characters.irel,standard=standardIrelId(),talk=talkIrelId(),talk2=talk2IrelId();return [...new Set([standard,talk,talk2,...(r?.poses||[]).filter(src=>!irelKind(src,r)&&!!source(src))])];}
+function talk3IrelId(){const r=data.characters.irel;return r?.poses.find(src=>irelKind(src,r)===IREL_TALK_3&&!!source(src))||IREL_TALK_3;}
+function irelPoses(){const r=data.characters.irel,standard=standardIrelId(),talk=talkIrelId(),talk2=talk2IrelId(),talk3=talk3IrelId();return [...new Set([standard,talk,talk2,talk3,...(r?.poses||[]).filter(src=>!irelKind(src,r)&&!!source(src))])];}
 function standardIrelSource(){return source(standardIrelId())||'';}
 function showStandardIrel(img){if(!img)return;const url=standardIrelSource();if(url){if(img.getAttribute('src')!==url)img.setAttribute('src',url);}else if(img.hasAttribute('src'))img.removeAttribute('src');}
 function source(src){if(!src)return '';if(isCustom(src))return store()?.assetUrl?.(src)||irelBuiltins[src]?.src||'';return window.algarAlternateAssets?.preview(src)||src;}
