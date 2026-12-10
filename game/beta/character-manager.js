@@ -1,0 +1,100 @@
+/* Shared character library: stable pose IDs, local image storage, and common height reference. */
+(()=>{
+'use strict';
+const KEY='algar.beta.characterLibrary.v1',PREFIX='custom:character:';
+const isCustom=src=>typeof src==='string'&&/^custom:character:[a-z0-9-]{1,80}$/.test(src);
+const validPose=src=>isCustom(src)||(typeof src==='string'&&/^assets\/characters\/[a-z0-9-]+\/[a-z0-9-]+\.(?:png|webp|jpg)$/i.test(src));
+const validID=id=>typeof id==='string'&&/^[a-z0-9-]{1,80}$/.test(id);
+const clamp=(v,min,max,def)=>Number.isFinite(v)?Math.max(min,Math.min(max,v)):def;
+const pack=()=>window.algarBetaBackgrounds?.activePack?.()||'original';
+const store=()=>window.algarBetaBackgrounds;
+const defaults={scale:100,x:0,y:0};
+const cleanCalibration=v=>({scale:clamp(v?.scale,25,200,100),x:clamp(v?.x,-50,50,0),y:clamp(v?.y,-50,50,0)});
+const empty=()=>({format:'algar-character-library-v1',characters:Object.create(null)});
+function clean(raw){
+ const out=empty();
+ if(raw?.format!==out.format||!raw.characters||typeof raw.characters!=='object')return out;
+ for(const [id,c] of Object.entries(raw.characters).slice(0,500)){
+  if(!validID(id)||!c||typeof c!=='object')continue;
+  const r={name:typeof c.name==='string'?c.name.trim().slice(0,100):'',poses:[],labels:Object.create(null),calibration:Object.create(null)};
+  if(Array.isArray(c.poses))r.poses=[...new Set(c.poses.filter(isCustom))].slice(0,1000);
+  for(const [src,v] of Object.entries(c.labels||{}))if(validPose(src)&&typeof v==='string')r.labels[src]=v.trim().slice(0,100);
+  for(const [k,v] of Object.entries(c.calibration||{})){const pos=k.indexOf('|'),p=k.slice(0,pos),src=k.slice(pos+1);if(pos>0&&validID(p)&&validPose(src))r.calibration[k]=cleanCalibration(v);}
+  out.characters[id]=r;
+ }
+ return out;
+}
+let data=empty();try{data=clean(JSON.parse(localStorage.getItem(KEY)||'null'));}catch{}
+const record=id=>data.characters[id]||(data.characters[id]={name:'',poses:[],labels:Object.create(null),calibration:Object.create(null)});
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data));return true;}catch(e){alert('Не удалось сохранить карточку персонажа: '+e.message);return false;}}
+function exportData(){return JSON.parse(JSON.stringify(data));}
+function importData(raw){const old=data;data=clean(raw);if(!save()){data=old;throw Error('Не удалось сохранить библиотеку персонажей');}}
+function merge(base){const map=new Map(base.map(c=>[c.id,{...c,poses:[...new Set(c.poses||[])]}]));for(const [id,r] of Object.entries(data.characters)){const c=map.get(id)||{id,name:r.name||id,poses:[]};if(r.name)c.name=r.name;c.poses=[...new Set([...c.poses,...r.poses])];map.set(id,c);}return [...map.values()];}
+const names={'beta-standing':'Стоит','neutral-full':'Нейтральная, в полный рост','skeptic':'Скепсис','glasses':'Поправляет очки','smirk':'Ухмылка','annoyed':'Раздражение','tired':'Усталость','pleased':'Довольна','plea':'Просьба','welcome':'Приветствие','serious':'Серьёзность','thoughtful':'Задумчивость','welcome-full':'Приветствие, в полный рост'};
+function label(id,src){const value=data.characters[id]?.labels[src];if(value)return value;if(!src)return 'Без позы';const stem=src.split('/').pop().replace(/\.[^.]+$/,'');return window.algarAlternateAssets?.poseLabel(src)||names[stem]||(isCustom(src)?'Новая поза':stem);}
+function calibration(id,src){const r=data.characters[id]?.calibration;return r?.[pack()+'|'+src]||(isCustom(src)?r?.['original|'+src]:null)||defaults;}
+function transform(id,src){const c=calibration(id,src);return 'translate('+c.x+'%,'+c.y+'%) scale('+(c.scale/100)+')';}
+function source(src){if(isCustom(src))return store()?.assetUrl?.(src)||'';return window.algarAlternateAssets?.preview(src)||src;}
+function preview(img,src){const url=source(src);if(url){img.src=url;if(!isCustom(src)&&url!==src)img.onerror=()=>{img.onerror=null;img.src=src;};}else img.removeAttribute('src');}
+const style=document.createElement('style');style.textContent=`
+#algar-character-manager{display:flex;flex-direction:column;min-height:0;flex:1;gap:7px;overflow:hidden}
+#algar-character-manager header{flex:none;padding:2px 3px;gap:6px}
+#algar-character-manager .acm-main{display:grid;grid-template-columns:minmax(118px,26%) minmax(0,1fr);gap:10px;overflow:auto;min-height:0;flex:1;touch-action:pan-y}
+#algar-character-manager .acm-list,#algar-character-manager .acm-card{min-width:0;display:flex;flex-direction:column;gap:6px}
+#algar-character-manager .acm-list button{text-align:left}
+#algar-character-manager button[aria-pressed=true]{border-color:#e5ca86;background:#785b32}
+#algar-character-manager .acm-title{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+#algar-character-manager .acm-poses{display:flex;gap:5px;flex-wrap:wrap;max-height:110px;overflow:auto;align-content:start}
+#algar-character-manager .acm-poses button{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#algar-character-manager .acm-preview{width:min(100%,390px);align-self:center;position:relative;aspect-ratio:10/9;overflow:hidden;background:#15191f;border:1px solid #ad8c57;box-sizing:border-box;touch-action:none}
+#algar-character-manager .acm-preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform-origin:center;pointer-events:none}
+#algar-character-manager .acm-grid{position:absolute;inset:0;pointer-events:none}
+#algar-character-manager .acm-line{position:absolute;left:0;right:0;border-top:1px solid #c9e6ef55;color:#d9f4f4;font:10px system-ui}
+#algar-character-manager .acm-line span{position:absolute;left:4px;top:-7px;text-shadow:0 1px 3px #000;background:#172027aa;padding:0 2px}
+#algar-character-manager .acm-axis{position:absolute;top:0;bottom:0;left:50%;border-left:1px dashed #e2c47caa}
+#algar-character-manager .acm-control{display:grid;grid-template-columns:78px minmax(0,1fr) 44px;align-items:center;gap:5px}
+#algar-character-manager input{color:#000!important;background:#fff!important}
+#algar-character-manager input[type=range]{accent-color:#c4a46b;background:transparent!important}
+#algar-character-manager small{color:#d7c6a9}
+#algar-character-manager .acm-label{display:flex;gap:5px;align-items:center}
+#algar-character-manager .acm-label input{min-width:0;flex:1}
+#algar-character-manager .acm-caption{text-align:center;font-weight:600;min-height:1em}
+#algar-character-manager .acm-empty{padding:10px;color:#d7c6a9}
+#algar-character-manager .acm-close{font-size:22px;line-height:1}
+#ae-dialogue-window .ae-pose-grid button:has(.acm-pose-label){width:66px;height:86px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;overflow:hidden}
+#ae-dialogue-window .ae-pose-grid button:has(.acm-pose-label) img{height:58px;min-height:0;object-fit:contain}
+#ae-dialogue-window .ae-pose-grid .acm-pose-label{display:block;width:100%;font-size:9px;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+`;document.head.append(style);
+const el=(tag,cls='',text='')=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;};
+const button=(text,fn,cls='')=>{const b=el('button',cls,text);b.type='button';b.onclick=fn;return b;};
+let host=null,provider=null,selected='',selectedPose='';
+function open(container,characters){host=container;provider=characters;host.hidden=false;draw();store()?.ready.then(()=>{if(host===container&&!host.hidden&&host.querySelector('#algar-character-manager'))draw();}).catch(()=>{});}
+function draw(){
+ if(!host||host.hidden)return;
+ const chars=provider?.()||[];
+ if(!chars.some(c=>c.id===selected)){selected=chars.find(c=>c.id==='irel')?.id||chars[0]?.id||'';selectedPose='';}
+ const current=chars.find(c=>c.id===selected);
+ if(!current?.poses.includes(selectedPose))selectedPose=current?.poses[0]||'';
+ const root=el('section');root.id='algar-character-manager';
+ const head=el('header');head.append(el('strong','','Менеджер персонажей'),el('small','',store()?.packName?.()||''),button('×',()=>{host.hidden=true;},'acm-close'));root.append(head);
+ const main=el('div','acm-main'),list=el('div','acm-list'),card=el('div','acm-card');main.append(list,card);root.append(main);host.replaceChildren(root);
+ list.append(button('+ Персонаж',()=>{const name=prompt('Имя персонажа');if(!name?.trim())return;const id='hero-'+crypto.randomUUID();record(id).name=name.trim().slice(0,100);if(save()){selected=id;selectedPose='';draw();}}));
+ for(const c of chars){const b=button(c.name,()=>{selected=c.id;selectedPose='';draw();});b.setAttribute('aria-pressed',String(c.id===selected));list.append(b);}
+ if(!current){card.append(el('p','acm-empty','Добавьте персонажа.'));return;}
+ const title=el('div','acm-title');title.append(el('strong','',current.name),button('+ Добавить позу / эмоцию',()=>{const id=current.id,name=prompt('Подпись позы / эмоции');if(!name?.trim())return;store()?.pick(async file=>{try{const src=PREFIX+crypto.randomUUID();await store().set(src,file);const r=record(id);r.poses.push(src);r.labels[src]=name.trim().slice(0,100);if(!save())return;if(host&&!host.hidden&&host.querySelector('#algar-character-manager')){selected=id;selectedPose=src;draw();}}catch(e){alert(e.message||'Не удалось добавить изображение');}});}));card.append(title);
+ const poses=el('div','acm-poses');for(const src of current.poses){const b=button(label(current.id,src),()=>{selectedPose=src;draw();});b.setAttribute('aria-pressed',String(src===selectedPose));poses.append(b);}card.append(poses);
+ if(!selectedPose){card.append(el('p','acm-empty','Загрузите изображение персонажа с прозрачным фоном.'));return;}
+ const id=current.id,src=selectedPose,settings=cleanCalibration(calibration(id,src));
+ const stage=el('div','acm-preview'),img=el('img');img.alt='';img.decoding='async';preview(img,src);stage.append(img);
+ const grid=el('div','acm-grid');for(let h=0;h<=220;h+=20){const line=el('div','acm-line');line.style.top=(100-h/220*100)+'%';if(h===0)line.style.top='calc(100% - 1px)';if(h===220)line.style.top='7px';line.append(el('span','',h+' см'));grid.append(line);}grid.append(el('div','acm-axis'));stage.append(grid);
+ const caption=el('div','acm-caption',label(id,src));card.append(stage,caption);
+ const labelRow=el('div','acm-label'),labelInput=el('input');labelInput.type='text';labelInput.maxLength=100;labelInput.value=label(id,src);labelInput.setAttribute('aria-label','Подпись позы / эмоции');const saveLabel=()=>{const v=labelInput.value.trim();if(!v)return;record(id).labels[src]=v;if(save())draw();};labelRow.append(labelInput,button('✓',saveLabel));labelInput.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();saveLabel();}};card.append(labelRow);
+ const paint=()=>{img.style.transform='translate('+settings.x+'%,'+settings.y+'%) scale('+(settings.scale/100)+')';};
+ const commit=()=>{record(id).calibration[pack()+'|'+src]={...settings};save();};
+ const controls={};for(const [key,name,min,max] of [['scale','Размер',25,200],['x','Влево / вправо',-50,50],['y','Вверх / вниз',-50,50]]){const row=el('div','acm-control'),input=el('input'),out=el('output');input.type='range';input.min=min;input.max=max;input.step=1;input.value=settings[key];input.setAttribute('aria-label',name);out.textContent=settings[key]+'%';controls[key]=[input,out];input.oninput=()=>{settings[key]=Number(input.value);out.textContent=settings[key]+'%';paint();};input.onchange=commit;row.append(el('span','',name),input,out);card.append(row);}
+ const sync=()=>{for(const k of Object.keys(controls)){controls[k][0].value=settings[k];controls[k][1].textContent=settings[k]+'%';}paint();};
+ let drag=null;stage.onpointerdown=e=>{e.preventDefault();stage.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,bx:settings.x,by:settings.y};};stage.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;const r=stage.getBoundingClientRect();settings.x=clamp(Math.round(drag.bx+(e.clientX-drag.x)*100/r.width),-50,50,0);settings.y=clamp(Math.round(drag.by+(e.clientY-drag.y)*100/r.height),-50,50,0);sync();};stage.onpointerup=stage.onpointercancel=e=>{if(drag?.id===e.pointerId){drag=null;commit();}};
+ card.append(button('Сбросить положение и размер',()=>{Object.assign(settings,defaults);sync();commit();}));card.append(el('small','','Общая шкала 0–220 см: выровняйте голову, ноги или видимую часть тела. Масштаб и смещение сохраняются для выбранной позы и применяются в пользовательских диалогах.'));paint();
+}
+window.algarCharacterManager={open,merge,label,calibration,transform,source,isCustom,validPose,exportData,importData};
+})();
