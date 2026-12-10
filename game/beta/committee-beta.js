@@ -176,9 +176,9 @@ function editorPaintActor(actor,row,session,common,active,opponentX){
  return f;
 }
 function editorPreviousPose(session){
- const previous=session.layout?.previous;if(!previous?.pose)return;
+ const previous=session.layout?.previous;if(!previous||previous.speaker!==session.rows[0]?.speaker)return;
  const option=editorPose(previous,session)[0];if(!option)return;
- const ghost=document.createElement('div'),art=document.createElement('div'),image=document.createElement('img');ghost.setAttribute('aria-hidden','true');ghost.style.cssText='position:absolute;overflow:hidden;pointer-events:none;z-index:5;opacity:.10;';
+ const ghost=document.createElement('div'),art=document.createElement('div'),image=document.createElement('img');ghost.setAttribute('aria-hidden','true');ghost.style.cssText='position:absolute;overflow:hidden;pointer-events:none;z-index:5;opacity:.25;';
  art.style.cssText='position:absolute;inset:0;transform-origin:center;pointer-events:none;';image.alt='';image.decoding='async';image.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;';image.style.transform=window.algarCharacterManager?.transform(previous.speaker,option.src)||'none';art.append(image);ghost.append(art);editorActor.append(ghost);image.src=option.url;
  const paint=()=>{const f=editorPosition(previous,session,false);ghost.style.left=f.left+'%';ghost.style.top=f.top+'%';ghost.style.width=f.w+'%';ghost.style.height=f.size+'%';art.style.scale=f.flip?'-1 1':'1 1';};session.previousGhost=ghost;session.previousResize=paint;paint();
 }
@@ -196,7 +196,7 @@ function editorDialogueLine(){
 function editorDialogueStart(rows,origin=null,layout=null,settings={}){
  if(!prologueActive||busy||editorDialogue||!Array.isArray(rows)||!rows.length)return false;
  const rr=betaRoot.getBoundingClientRect(),or=origin?.getBoundingClientRect(),target=or&&rr.width&&rr.height?{left:(or.left-rr.left)/rr.width*100,right:(or.right-rr.left)/rr.width*100,top:(or.top-rr.top)/rr.height*100,bottom:(or.bottom-rr.top)/rr.height*100}:null;
- const s=editorDialogue={rows,index:0,target,layout,floor:editorBound(settings.floor,0,100,100),roster:editorRoster(rows),last:new Map(),actors:new Map(),chars:new Map((window.algarBetaEditorBridge?.characters()||[]).map(c=>[c.id,c])),oldTransform:dialog.style.transform,navHidden:nav.hidden,dialogHidden:dialog.hidden,oldName:name.textContent,oldLine:line.textContent,side:dialog.dataset.side,speaker:dialog.dataset.speaker,nextHidden:next.hidden,classes:dialog.className,controls:new Map()};
+ const s=editorDialogue={rows,index:0,target,layout,floor:editorBound(settings.floor,0,100,100),roster:editorRoster(layout&&!layout.common&&Array.isArray(settings.rosterRows)?settings.rosterRows:rows),last:new Map(),actors:new Map(),chars:new Map((window.algarBetaEditorBridge?.characters()||[]).map(c=>[c.id,c])),oldTransform:dialog.style.transform,navHidden:nav.hidden,dialogHidden:dialog.hidden,oldName:name.textContent,oldLine:line.textContent,side:dialog.dataset.side,speaker:dialog.dataset.speaker,nextHidden:next.hidden,classes:dialog.className,controls:new Map()};
  root.classList.add('ae-dialogue-running');editorActor.hidden=false;editorActor.style.display='block';
  const hideControls=()=>{if(editorDialogue!==s)return;for(const el of root.children){if(el.matches('#p-world,#p-dialogue,#ae-dialogue-actor,#p-blink,[data-ae-layout]'))continue;if(!s.controls.has(el))s.controls.set(el,[el.style.getPropertyValue('display'),el.style.getPropertyPriority('display')]);if(el.style.getPropertyValue('display')!=='none'||el.style.getPropertyPriority('display')!=='important')el.style.setProperty('display','none','important');}};
  hideControls();s.observer=new MutationObserver(hideControls);s.observer.observe(root,{childList:true});
