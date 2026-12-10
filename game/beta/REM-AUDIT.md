@@ -89,3 +89,8 @@
 
 - Installed the actual approved gold/teal artwork as 30 aligned transparent atlas cells and nine separate arrow, portal and rotated switch state images. Reference rows serve as normal, hover and active visuals. Eye replaces magnifier; hand uses simplified open palm; arrow geometry retains native direction and editor rotation. Power retains active glow. Preloaded assets and no rectangular backing.
 - Portal uses teal illustrated oval plus interpolated brightness, counter-moving currents and twinkling sparks; these animations are authored to match the still reference, not copied from an existing animation. Switch artwork rotated for original vertical swipe mechanic, sphere changes ends with direction. Scene coordinates and original graphics retained. Editor thumbnails share atlas. No character or scene changes. Preserves 2.07 camera handoff. Syntax checked; live visual validation on iPad not yet performed.
+
+# BETA 2.09 — per-arrow scene transition settings
+
+- Arrow editor: automatic, original/scripted, cinematic fade, blue-green magic ripple, one gentle approach, mist and no added effect. 200–1800 ms duration, 0–100% intensity, preview on current scene without travel. Automatic uses original scripted behavior for existing native arrows, cinematic for configured destinations, ripple for portal shape. Shared across graphics packs; stored per scene and element, included in import/export and undo.
+- Effects use one temporary stage layer and wait for the destination art. Existing scripted footsteps are not replaced; the gentle approach preset is a visual effect, not a new walking route or sound. Reduced-motion mode skips new live effects. Stable files unchanged; iPad testing pending.

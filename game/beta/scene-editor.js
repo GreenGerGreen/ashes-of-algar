@@ -15,6 +15,7 @@ const types=[["arrow","Переход сцен"],["hidden","Обнаружени
 const specs=[['x','Смещение X, %',-100,100,0,.1],['y','Смещение Y, %',-100,100,0,.1],['scale','Размер, %',10,300,100,1],['rotation','Поворот, °',-180,180,0,1],['opacity','Прозрачность, %',0,100,100,1],['brightness','Яркость, %',0,200,100,1],['mirror','Отражение',0,1,0,1],['width','Ширина, % (0 — исходная)',0,100,0,.5],['height','Высота, % (0 — исходная)',0,100,0,.5],['glow','Свечение, %',0,100,0,1]];
 function validImage(s){return typeof s==='string'&&(s.startsWith('assets/locations/')||s.startsWith('assets/alternate/locations/')||s.startsWith('assets/characters/')||(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(s)&&s.length<=12000000));}
 function normalizeArrowShape(shape){if(shape==='twist-right')return 'depth-right';if(shape==='twist-left')return 'depth-left';return ['straight','depth','depth-right','depth-left','portal'].includes(shape)?shape:null;}
+const transitionTypes=[['auto','Автоматически'],['original','Исходный / сюжетный'],['cinema','Кинематографический'],['ripple','Магическая рябь'],['walk','Мягкое приближение'],['mist','Дымка'],['instant','Без дополнительного эффекта']];
 function sanitize(raw){
  const out=dictionary();if(!raw||typeof raw!=='object'||Array.isArray(raw))return out;
  for(const [scene,v] of Object.entries(raw).slice(0,1000)){
@@ -28,6 +29,9 @@ function sanitize(raw){
    if(['original','arrow','eye','hand','chat','diamond'].includes(p.icon))q.icon=p.icon;
    if(types.some(([k])=>k===p.kind))q.kind=p.kind;if(['once','invert'].includes(p.swipeMode))q.swipeMode=p.swipeMode;if(['up','down'].includes(p.swipeDirection))q.swipeDirection=p.swipeDirection;if(['light','cut','metal','crystal','none','relay','soft','mechanical','pulse','chime'].includes(p.sound))q.sound=p.sound;if(Array.isArray(p.lines))q.lines=p.lines.slice(0,200).filter(x=>x&&typeof x.text==='string').map(x=>({speaker:String(x.speaker||'irel').slice(0,80),text:x.text.slice(0,4000),pose:String(x.pose||'').slice(0,200),side:x.side==='left'?'left':'right',thought:!!x.thought,actorX:Number.isFinite(x.actorX)?clamp(x.actorX,0,100):null,actorY:Number.isFinite(x.actorY)?clamp(x.actorY,0,100):null,actorSize:Number.isFinite(x.actorSize)?clamp(x.actorSize,10,100):80,windowX:Number.isFinite(x.windowX)?clamp(x.windowX,-50,50):0,windowY:Number.isFinite(x.windowY)?clamp(x.windowY,-50,50):0}));if(p.permanent===true){q.permanent=true;q.deleted=true;}if(typeof p.powerOn==='boolean')q.powerOn=p.powerOn;if(typeof p.caption==='boolean')q.caption=p.caption;if(typeof p.action==='string')q.action=p.action.slice(0,200);
    if(typeof p.label==='string')q.label=p.label.slice(0,100);
+   if(transitionTypes.some(([id])=>id===p.transitionType))q.transitionType=p.transitionType;
+   if(Number.isFinite(p.transitionDuration))q.transitionDuration=clamp(p.transitionDuration,200,1800);
+   if(Number.isFinite(p.transitionIntensity))q.transitionIntensity=clamp(p.transitionIntensity,0,100);
    rec.elements[k]=q;
   }
   for(const [k,p] of Object.entries(v.extra||{}).slice(0,100)){
@@ -255,7 +259,7 @@ function renderFields(){
 
    if(kind==='power'){selectControl(fields,'Звук кнопки',p.sound||'relay',[['relay','Щелчок реле'],['soft','Мягкий щелчок'],['mechanical','Механический щелчок'],['pulse','Энергетический импульс'],['chime','Кристаллический сигнал'],['none','Без звука']],v=>{change('sound',v);bridge()?.sliderSound?.(v);});selectControl(fields,'Начальное состояние',p.powerOn?'on':'off',[['off','Выключено'],['on','Включено']],v=>change('powerOn',v==='on'));}if(kind==='chat'||kind==='eye')renderDialogue(fields,p,kind==='eye');if(kind==='switch'){selectControl(fields,'Звук слайдера',p.sound||'light',[['light','Переключатель света'],['cut','Разрез'],['metal','Металлическое скольжение'],['crystal','Кристаллический импульс'],['none','Без звука']],v=>{change('sound',v);bridge()?.sliderSound?.(v);});selectControl(fields,'Режим слайдера',p.swipeMode||'invert',[['once','Одно направление'],['invert','Инвертировать после срабатывания']],v=>change('swipeMode',v));selectControl(fields,'Начальное направление',p.swipeDirection||'up',[['up','Вверх'],['down','Вниз']],v=>change('swipeDirection',v));}
    if(kind==='hidden'){const info=document.createElement('p');info.textContent='Невидимая область до обнаружения. После нажатия — оригинальное обнаружение предмета, если привязано игровое действие.';fields.append(info);}
-   if(kind==='arrow'){selectControl(fields,'Форма стрелки',normalizeArrowShape(p.arrowShape)||'straight',[['straight','Классическая'],['depth','Прямо в глубину'],['depth-right','Вправо в глубину'],['depth-left','Влево в глубину'],['portal','Портал']],v=>{change('arrowShape',v);persist();});const routes=namedRoutes(),groups=[...new Set(routes.map(x=>x.group||'Другие сцены'))];let group=routes.find(x=>x.id===p.route)?.group||groups[0]||'';const targetBox=document.createElement('div');const draw=()=>{targetBox.replaceChildren();selectControl(targetBox,'Переход в сцену',p.route||'',[['','Без нового перехода'],...routes.filter(x=>(x.group||'Другие сцены')===group).map(x=>[x.id,x.label+(x.state==='planned'?' (не готова)':x.state==='locked'?' (закрыта сюжетом)':'')])],v=>{change('route',v);if(v)change('action','');});};selectControl(fields,'Группа сцен',group,groups.map(x=>[x,x]),v=>{group=v;draw();});fields.append(targetBox);draw();}
+   if(kind==='arrow'){selectControl(fields,'Форма стрелки',normalizeArrowShape(p.arrowShape)||'straight',[['straight','Классическая'],['depth','Прямо в глубину'],['depth-right','Вправо в глубину'],['depth-left','Влево в глубину'],['portal','Портал']],v=>{change('arrowShape',v);persist();renderFields();});const routes=namedRoutes(),groups=[...new Set(routes.map(x=>x.group||'Другие сцены'))];let group=routes.find(x=>x.id===p.route)?.group||groups[0]||'';const targetBox=document.createElement('div');const draw=()=>{targetBox.replaceChildren();selectControl(targetBox,'Переход в сцену',p.route||'',[['','Без нового перехода'],...routes.filter(x=>(x.group||'Другие сцены')===group).map(x=>[x.id,x.label+(x.state==='planned'?' (не готова)':x.state==='locked'?' (закрыта сюжетом)':'')])],v=>{change('route',v);if(v)change('action','');renderFields();});};selectControl(fields,'Группа сцен',group,groups.map(x=>[x,x]),v=>{group=v;draw();});fields.append(targetBox);draw();renderTransitionFields(e,p);}
    if(kind!=='arrow'){const actions=elements().filter(x=>x instanceof HTMLButtonElement&&x!==e&&!x.dataset.aeExtra&&!item(key(x))?.deleted&&nativeKind(x)===kind);selectControl(fields,'Игровое действие',p.action||'',[['',e.dataset.aeExtra?'Без события':'Исходное действие'],...actions.map(x=>[key(x),title(x)])],v=>{change('action',v);if(v)change('route','');});}
   }
   for(const [k,label,min,max,def,step] of specs)if(!['mirror','x','y'].includes(k)&&(!(e instanceof HTMLButtonElement)||!['width','height','brightness'].includes(k))){control(fields,label,p[k]??def,min,max,step,v=>change(k,v),['rotation','scale','opacity','brightness'].includes(k)?def:null);if(k==='glow'){const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=!!p.glowInvert;i.style.width='auto';l.append(i,document.createTextNode(' Инвертировать'));i.onchange=()=>{snapshot();change('glowInvert',i.checked);persist();};fields.append(l);}}
@@ -295,16 +299,85 @@ root.addEventListener('pointermove',ev=>{
  }else if(drag?.id===ev.pointerId){const r=root.getBoundingClientRect(),p=item(selected,true);if(r.width&&r.height){p.x=clamp(Math.round((drag.bx+(ev.clientX-drag.x)*100/r.width)*10)/10,-100,100);p.y=clamp(Math.round((drag.by+(ev.clientY-drag.y)*100/r.height)*10)/10,-100,100);dirty=true;refresh(false);}}
 },true);
 for(const type of ['pointerup','pointercancel','lostpointercapture'])root.addEventListener(type,ev=>{if(!touches.has(ev.pointerId))return;touches.delete(ev.pointerId);drag=pinch=null;if(dirty)persist();if(active)renderFields();},true);
-function fade(t){if(t?.type==='fade'&&t.duration!==0&&typeof bg.animate==='function')bg.animate([{opacity:0},{opacity:1}],{duration:t.duration??300,easing:'ease-out'});}
+function transitionSettings(e,p,route){
+ const type=p?.transitionType||'auto',portal=normalizeArrowShape(p?.arrowShape)==='portal';
+ const resolved=type==='auto'?(portal?'ripple':route?'cinema':'original'):type;
+ return {type:resolved,duration:p?.transitionDuration??(resolved==='ripple'?800:resolved==='mist'?850:resolved==='walk'?900:500),intensity:p?.transitionIntensity??65};
+}
+function renderTransitionFields(e,p){
+ const section=document.createElement('div');section.style.cssText='border-top:1px solid #a48b61;padding-top:5px;margin-top:5px';
+ const title=document.createElement('strong');title.textContent='Эффект перехода';section.append(title);fields.append(section);
+ const settings=()=>transitionSettings(e,item(key(e))||{},item(key(e))?.route||rec()?.extra[key(e)]?.route);
+ selectControl(section,'Вид перехода',p.transitionType||'auto',transitionTypes,v=>{change('transitionType',v);persist();renderFields();});
+ const t=settings();
+ if(!['original','instant'].includes(t.type)){
+  control(section,'Длительность, мс',t.duration,200,1800,50,v=>change('transitionDuration',v));
+  control(section,'Интенсивность, %',t.intensity,0,100,1,v=>change('transitionIntensity',v));
+ }
+ const test=document.createElement('button');test.type='button';test.textContent='Предпросмотр эффекта';test.disabled=['original','instant'].includes(t.type);test.onclick=()=>runTransition(settings(),()=>true,true);section.append(test);
+ const hint=document.createElement('p');hint.style.cssText='font-size:10px;margin:4px 0;color:#333';hint.textContent='Настройки этой стрелки общие для графических комплектов. Исходный режим сохраняет сюжетную анимацию.';section.append(hint);
+}
+let transitionRunning=false;
+const transitionStage=document.getElementById('stage');
+const sleepFrame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+const reduced=()=>transitionStage.classList.contains('still')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+async function runTransition(t,action,preview=false){
+ if(transitionRunning)return false;
+ if(!preview&&(['original','instant'].includes(t.type)||reduced()))return action();
+ if(['original','instant'].includes(t.type))return false;
+ transitionRunning=true;
+ const layer=document.createElement('div'),fx=document.createElement('div'),shade=document.createElement('div');
+ layer.setAttribute('aria-hidden','true');layer.style.cssText='position:absolute;inset:0;overflow:hidden;z-index:19000;visibility:visible!important;pointer-events:auto!important;touch-action:none';
+ const fill='position:absolute;inset:0;pointer-events:none;';
+ shade.style.cssText=fill+'background:#090c12;opacity:0;';
+ fx.style.cssText=fill+'opacity:0;';
+ const intensity=Math.max(0,Math.min(1,t.intensity/100)),ms=Math.max(200,Math.min(1800,t.duration));
+ const strength=intensity;
+ let image=null,animations=[];
+ if(t.type==='walk'){
+  const src=window.algarBetaBackgrounds?.visibleSource()||bg.getAttribute('src');
+  if(src){image=document.createElement('img');image.alt='';image.src=src;image.style.cssText=fill+'width:100%;height:100%;object-fit:cover;transform-origin:50% 50%;';layer.append(image);}
+ }
+ if(t.type==='ripple')fx.style.background='radial-gradient(ellipse at 50% 50%,transparent 0 23%,#50d9c733 32%,#8df6e8aa 39%,#d1fff5aa 41%,#3db5c877 44%,transparent 55%)';
+ if(t.type==='mist')fx.style.background='radial-gradient(ellipse at 20% 60%,#a8c0c4aa,transparent 65%),radial-gradient(ellipse at 80% 35%,#7d92ac99,transparent 70%),linear-gradient(110deg,transparent,#9db7c077,transparent)';
+ if(t.type==='cinema')shade.style.background='linear-gradient(145deg,#090c12,#19171a)';
+ layer.append(shade,fx);transitionStage.append(layer);
+ const keyGuard=ev=>{if(['Enter',' ','ArrowRight','ArrowLeft'].includes(ev.key)){ev.preventDefault();ev.stopImmediatePropagation();}};
+ document.addEventListener('keydown',keyGuard,true);
+ function animatePart(el,frames,duration){const a=el.animate(frames,{duration,easing:'ease-in-out',fill:'forwards'});animations.push(a);return a.finished.catch(()=>{});}
+ let ok=false;
+ try{
+  if(image){try{await Promise.race([image.decode(),new Promise(r=>setTimeout(r,350))]);}catch{}if(!image.naturalWidth){image.remove();image=null;}}
+  const enter=ms*.48,exit=ms*.52;
+  const enterFx=t.type==='ripple'?[{opacity:0,transform:'scale(.25)'},{opacity:strength,transform:'scale(1.05)'}]:t.type==='mist'?[{opacity:0,transform:'translateX(-12%) scale(1.18)'},{opacity:strength,transform:'translateX(0) scale(1.18)'}]:[{opacity:0},{opacity:0}];
+  await Promise.all([animatePart(shade,(t.type==='cinema'?[{opacity:0},{opacity:.2+.6*intensity,offset:.55},{opacity:1}]:[{opacity:0},{opacity:1}]),enter),animatePart(fx,enterFx,enter),...(image?[animatePart(image,[{transform:'scale(1)'},{transform:'scale('+(1+.09*intensity)+')'}],enter)]:[])]);
+  if(root.hidden&&!preview)return false;
+  shade.style.opacity='1';
+  animations[0].cancel();
+  ok=await action();
+  if(!preview&&ok!==false){await sleepFrame();await window.algarBetaBackgrounds?.waitForScene?.();if(!root.hasAttribute('data-ae-background-cover')){try{await Promise.race([bg.decode(),new Promise(r=>setTimeout(r,800))]);}catch{}}}
+  if(image){image.remove();image=null;}
+  const outFx=t.type==='ripple'?[{opacity:strength,transform:'scale(1.05)'},{opacity:0,transform:'scale(2.2)'}]:t.type==='mist'?[{opacity:strength,transform:'translateX(0) scale(1.18)'},{opacity:0,transform:'translateX(12%) scale(1.18)'}]:[{opacity:0},{opacity:0}];
+  await Promise.all([animatePart(shade,[{opacity:1},{opacity:0}],exit),animatePart(fx,outFx,exit)]);
+  return ok;
+ }catch(err){console.warn('Scene transition',err);return false;}
+ finally{for(const a of animations)a.cancel();layer.remove();document.removeEventListener('keydown',keyGuard,true);transitionRunning=false;}
+}
+function playArrow(e,p,c,route){
+ const t=transitionSettings(e,p,route);
+ const action=()=>{if(route){if(!routeTravel(route)){unconfigured();return false;}return true;}const source=c?.source?find(c.source):e;if(!source||!source.isConnected){unconfigured();return false;}replaySource=source;try{source.click();return true;}finally{replaySource=null;}};
+ return runTransition(t,action);
+}
 let unconfiguredTimer;const unconfiguredToast=document.createElement('div');unconfiguredToast.setAttribute('role','status');unconfiguredToast.hidden=true;unconfiguredToast.textContent='Кнопка ещё не настроена';unconfiguredToast.style.cssText='position:absolute;left:50%;bottom:12%;transform:translateX(-50%);z-index:10004;background:#211b16ed;color:#f4d8a4;border:1px solid #ad8c57;border-radius:6px;padding:10px 16px;font:14px system-ui;pointer-events:none;white-space:nowrap';root.append(unconfiguredToast);function unconfigured(){clearTimeout(unconfiguredTimer);unconfiguredToast.hidden=false;unconfiguredTimer=setTimeout(()=>{unconfiguredToast.hidden=true;},2000);}
 root.addEventListener('click',ev=>{
  if((panel.contains(ev.target)||dialogueWindow.contains(ev.target)||ev.target.closest?.('#algar-scene-navigator'))||toggle.contains(ev.target))return;
  if(active){ev.preventDefault();ev.stopImmediatePropagation();return;}
- if(bridge()?.dialoguePreviewActive?.()){if(!ev.target.closest('#p-dialogue,[data-ae-layout]')){ev.preventDefault();ev.stopImmediatePropagation();}return;}const e=ev.target.closest(selector);if(!e)return;const k=key(e),p=item(k),c=rec()?.extra[k],t=null;
+ if(bridge()?.dialoguePreviewActive?.()){if(!ev.target.closest('#p-dialogue,[data-ae-layout]')){ev.preventDefault();ev.stopImmediatePropagation();}return;}const e=ev.target.closest(selector);if(!e)return;const k=key(e),p=item(k),c=rec()?.extra[k];if(transitionRunning&&replaySource!==e){ev.preventDefault();ev.stopImmediatePropagation();return;}
  if((p?.removed||p?.deleted||e.hasAttribute('data-ae-scene-blocked'))&&replaySource!==e){ev.preventDefault();ev.stopImmediatePropagation();return;}
  const kind=p?.kind||nativeKind(e);const source=c?.source?find(c.source):null;const configuredAction=p?.action?find(p.action):null;if(replaySource!==e&&c&&kind!=='power'&&kind!=='hidden'&&!(['chat','eye'].includes(kind)&&p?.lines?.some(x=>x.text.trim()))&&!(kind==='arrow'&&(p?.route||c.route))&&!configuredAction&&!source){ev.preventDefault();ev.stopImmediatePropagation();unconfigured();return;}if(kind==='power'&&replaySource!==e){ev.preventDefault();ev.stopImmediatePropagation();p.powerOn=!p.powerOn;e.setAttribute('aria-pressed',String(p.powerOn));bridge()?.sliderSound?.(p.sound||'relay');e.dispatchEvent(new CustomEvent('algar:power',{bubbles:true,detail:{key:k,on:p.powerOn}}));persist();return;}if(['chat','eye'].includes(kind)&&p?.lines?.some(x=>x.text.trim())&&replaySource!==e){ev.preventDefault();ev.stopImmediatePropagation();bridge()?.customDialogue?.(p.lines.filter(x=>x.text.trim()).map(x=>kind==='eye'?{...x,thought:true}:x),kind==='eye'?e:null);return;}if(!active&&kind==='switch'&&e.id!=='p-switch'&&replaySource!==e&&!e.dataset.aeSwipeActivated){ev.preventDefault();ev.stopImmediatePropagation();return;}if(kind==='hidden'&&(c||nativeKind(e)!=='hidden')&&!p.action){ev.preventDefault();ev.stopImmediatePropagation();if(!e.classList.contains('ae-discovered')){e.classList.add('ae-discovered','p-look','look-discovered');e.dataset.aeStableKey=k;e.dataset.look='note';e.classList.remove('p-hidden-detail');e.innerHTML='<span class="note-outer-ring" aria-hidden="true"></span>';bridge()?.discovery?.();}return;}if(replaySource!==e&&kind&&kind!=='original'&&kind!==nativeKind(e)&&!(kind==='arrow'?(p.route||c?.route):p.action)){ev.preventDefault();ev.stopImmediatePropagation();unconfigured();return;}const route=(!kind||kind==='original'?nativeKind(e)==='arrow':kind==='arrow')?(p?.route||c?.route):null;if(!route&&p?.action&&replaySource!==e&&kind!=='arrow'){const source=find(p.action);ev.preventDefault();ev.stopImmediatePropagation();if(source&&source!==e&&nativeKind(source)===kind){replaySource=source;try{if(source.id==='p-switch')window.algarBetaNativeSliderActivate?.();else source.click();}finally{replaySource=null;}}else unconfigured();return;}
- if(route||c){ev.preventDefault();ev.stopImmediatePropagation();if(route){if(routeTravel(route))fade(t);else unconfigured();}else{const source=find(c.source);if(source&&source!==e){replaySource=source;try{source.click();}finally{replaySource=null;}}}return;}
- if(e.classList.contains('p-way')&&t?.type==='fade')requestAnimationFrame(()=>fade(t));
+ if(replaySource!==e&&kind==='arrow'&&(route||c||!['original','instant'].includes(transitionSettings(e,p,route).type))){ev.preventDefault();ev.stopImmediatePropagation();void playArrow(e,p,c,route);return;}
+ if(route||c){ev.preventDefault();ev.stopImmediatePropagation();if(route){if(!routeTravel(route))unconfigured();}else{const source=find(c.source);if(source&&source!==e){replaySource=source;try{source.click();}finally{replaySource=null;}}}return;}
+ 
 },true);
 root.addEventListener('keydown',ev=>{if(active&&!(panel.contains(ev.target)||dialogueWindow.contains(ev.target)||ev.target.closest?.('#algar-scene-navigator'))&&!toggle.contains(ev.target)&&['Enter',' ','ArrowLeft','ArrowRight','Escape'].includes(ev.key)){ev.preventDefault();ev.stopImmediatePropagation();if(ev.key==='Escape')mode(false);}},true);
 function add(duplicate,kind='arrow'){
