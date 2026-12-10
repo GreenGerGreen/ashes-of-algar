@@ -30,3 +30,14 @@
 # BETA 1.97 — optional full-length Katrin cutout
 
 - Added a hand-traced clipping silhouette of existing full-length artwork to the alternative pose catalogue. Not a new redraw; optional only until the edge quality is visually checked. Existing bitmap retained.
+
+# BETA 1.98 — six newly drawn portrait assets
+
+- Installed separate Irel neutral, explain and surprise; Veran welcome and thoughtful; Katrin handover. Previous poses preserved as alternatives where replaced.
+
+# BETA 1.99 — visual continuity and interaction fixes
+
+- Avoid duplicate Linkor in the handover scene once the drawn handover sprite is loaded; keep the standalone effect with fallback artwork.
+- Access door uses current scene art and matching destination art, including changes to the graphics pack; updates on image readiness.
+- Committee map and interaction previews use the alternate engraved theme; refined access glow. Original graphics retained.
+- Syntax checked for modified JS; full browser and artistic review remain required. No further bitmap redraws in 1.99.
