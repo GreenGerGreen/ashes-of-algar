@@ -145,7 +145,7 @@ function editorGroupCenters(widths,side){
  return distances.map(x=>mid+sign*(x-span/2)*factor);
 }
 function editorPoseWidth(row,r,m,session){
- const f=m.dialogueFrame(row,r.width,r.height,null,session.floor);
+ const f=m.dialogueFrame(row,r.width,r.height,null,100,session.scale);
  const src=editorPose(row,session)[0]?.src;
  const stored=window.algarBetaBackgrounds?.record?.(src);
  // Native full-body portraits normally occupy a narrower area than their shared calibration frame.
@@ -155,14 +155,13 @@ function editorPoseWidth(row,r,m,session){
  return Math.max(3,Math.min(f.w,f.size*r.height/Math.max(1,r.width)*aspect*calibration/100));
 }
 function editorPosition(row,session,common=false){
- const r=betaRoot.getBoundingClientRect(),m=window.algarCharacterManager,all=session.roster,n=all.length||1;
+ const r=betaRoot.getBoundingClientRect(),m=window.algarCharacterManager;
  let adjusted={...row};
- if(common){const ordered=all.slice().sort((a,b)=>(a.side==='right')-(b.side==='right')),slot=ordered.findIndex(x=>x.speaker===row.speaker);const ratio=m.heightGrid.aspect*r.height/Math.max(1,r.width);adjusted={...adjusted,actorX:(slot+.5)*100/n,actorOffsetY:0,actorFloor:null,actorY:null,actorSize:Math.min(row.actorSize??m.heightGrid.sceneSize,Math.max(10,98/n/ratio))};}
- else if(m&&row.actorX==null){
+ if(m&&row.actorX==null){
   const side=row.side==='left'?'left':'right',group=session.groups[side],i=group.findIndex(x=>x.speaker===row.speaker);
   if(group.length>1&&i>=0){const widths=group.map(x=>editorPoseWidth(x,r,m,session));adjusted.actorX=editorGroupCenters(widths,side)[i];}
  }
- return m?.dialogueFrame(adjusted,r.width,r.height,!common&&row.thought?session.target:null,session.floor)||{size:110,w:68.75,left:row.side==='left'?-9.375:40.625,top:session.floor-110,floor:session.floor,flip:row.side==='right'};
+ return m?.dialogueFrame(adjusted,r.width,r.height,row.thought?session.target:null,100,session.scale)||{size:110*session.scale/100,w:68.75*session.scale/100,left:(row.side==='left'?25:75)-34.375*session.scale/100,top:100-110*session.scale/100,floor:100,flip:row.side==='right'};
 }
 function editorSetImage(actor,row,session){
  const options=editorPose(row,session),first=options[0],img=actor.image;
@@ -209,7 +208,7 @@ function editorPreviousPose(session){
 function editorWindow(row){dialog.style.setProperty('--ae-window-x',(row.windowX||0)+'%');dialog.style.setProperty('--ae-window-y',(row.windowY||0)+'%');dialog.style.setProperty('--ae-window-scale',String(editorBound(row.windowScale,50,140,100)/100));}
 // Full roster reserves stable positions, but only characters who have spoken are rendered during playback.
 function editorVisibleRoster(s,row,common){
- if(common)return s.roster;
+ if(common){const latest=new Map();for(let i=0;i<=s.index;i++)latest.set(s.rows[i].speaker,s.rows[i]);return s.roster.map(first=>latest.get(first.speaker)||first);}
  if(s.layout)return [row];
  s.last.set(row.speaker,row);
  return s.roster.filter(first=>s.last.has(first.speaker)).map(first=>s.last.get(first.speaker));
@@ -223,18 +222,18 @@ function editorCompleteLine(s){
  if(actor){actor.image.onerror=null;actor.image.onload=null;actor.image.removeAttribute('src');actor.node.remove();s.actors.delete(row.speaker);}
 }
 function editorDialogueLine(){
- const s=editorDialogue;if(!s)return;const row=s.rows[s.index],common=!!s.layout?.common;dialog.hidden=common;
- if(!common){dialog.dataset.speaker=row.speaker;dialog.dataset.side=row.side;dialog.style.transform='';editorWindow(row);dialog.classList.toggle('thought-mode',!!row.thought);dialog.classList.remove('p-final');name.textContent=s.chars.get(row.speaker)?.name||row.speaker;line.textContent=row.text;next.hidden=false;}
+ const s=editorDialogue;if(!s)return;const row=s.rows[s.index],common=!!s.layout?.common;dialog.hidden=false;
+ {dialog.dataset.speaker=row.speaker;dialog.dataset.side=row.side;dialog.style.transform='';editorWindow(row);dialog.classList.toggle('thought-mode',!!row.thought);dialog.classList.remove('p-final');name.textContent=s.chars.get(row.speaker)?.name||row.speaker;line.textContent=row.text;next.hidden=false;}
  const roster=editorVisibleRoster(s,row,common);
  const focusFrame=editorPosition(row,s,common),focusX=focusFrame.left+focusFrame.w/2;
- for(const entry of roster){const a=s.actors.get(entry.speaker)||editorMakeActor(s,entry.speaker),f=editorPaintActor(a,entry,s,common,entry.speaker===row.speaker,focusX);if(entry.speaker===row.speaker){s.frame=f;if(!common)dialog.dataset.side=f.left+f.w/2<50?'left':'right';}}
- s.syncFloor?.();s.previousResize?.();
- if(!common){next.style.pointerEvents='auto';next.disabled=false;dialog.classList.remove('p-reveal');if(motion&&!s.layout){void dialog.offsetWidth;dialog.classList.add('p-reveal');restoreDialoguePulse();}}
+ for(const entry of roster){const a=s.actors.get(entry.speaker)||editorMakeActor(s,entry.speaker),f=editorPaintActor(a,entry,s,common,entry.speaker===row.speaker,focusX);if(entry.speaker===row.speaker){s.frame=f;dialog.dataset.side=f.left+f.w/2<50?'left':'right';}}
+ s.previousResize?.();
+ next.style.pointerEvents=s.layout?'none':'auto';next.disabled=!!s.layout;dialog.classList.remove('p-reveal');if(motion&&!s.layout){void dialog.offsetWidth;dialog.classList.add('p-reveal');restoreDialoguePulse();}
 }
 function editorDialogueStart(rows,origin=null,layout=null,settings={}){
  if(!prologueActive||busy||editorDialogue||!Array.isArray(rows)||!rows.length)return false;
  const rr=betaRoot.getBoundingClientRect(),or=origin?.getBoundingClientRect(),target=or&&rr.width&&rr.height?{left:(or.left-rr.left)/rr.width*100,right:(or.right-rr.left)/rr.width*100,top:(or.top-rr.top)/rr.height*100,bottom:(or.bottom-rr.top)/rr.height*100}:null;
- const s=editorDialogue={rows,index:0,target,layout,floor:editorBound(settings.floor,0,100,100),roster:editorRoster(layout&&!layout.common&&Array.isArray(settings.rosterRows)?settings.rosterRows:rows),groups:editorGroupRows(layout&&!layout.common&&Array.isArray(settings.rosterRows)?settings.rosterRows:rows),last:new Map(),actors:new Map(),chars:new Map((window.algarBetaEditorBridge?.characters()||[]).map(c=>[c.id,c])),oldTransform:dialog.style.transform,navHidden:nav.hidden,dialogHidden:dialog.hidden,oldName:name.textContent,oldLine:line.textContent,side:dialog.dataset.side,speaker:dialog.dataset.speaker,nextHidden:next.hidden,classes:dialog.className,controls:new Map()};
+ const s=editorDialogue={rows,index:0,target,layout,scale:editorBound(settings.scale,25,175,100),roster:editorRoster(layout&&!layout.common&&Array.isArray(settings.rosterRows)?settings.rosterRows:rows),groups:editorGroupRows(layout&&!layout.common&&Array.isArray(settings.rosterRows)?settings.rosterRows:rows),last:new Map(),actors:new Map(),chars:new Map((window.algarBetaEditorBridge?.characters()||[]).map(c=>[c.id,c])),oldTransform:dialog.style.transform,navHidden:nav.hidden,dialogHidden:dialog.hidden,oldName:name.textContent,oldLine:line.textContent,side:dialog.dataset.side,speaker:dialog.dataset.speaker,nextHidden:next.hidden,nextDisabled:next.disabled,nextPointer:next.style.pointerEvents,classes:dialog.className,controls:new Map()};
  root.classList.add('ae-dialogue-running');editorActor.hidden=false;editorActor.style.display='block';
  const hideControls=()=>{if(editorDialogue!==s)return;for(const el of root.children){if(el.matches('#p-world,#p-dialogue,#ae-dialogue-actor,#p-blink,[data-ae-layout]'))continue;if(!s.controls.has(el))s.controls.set(el,[el.style.getPropertyValue('display'),el.style.getPropertyPriority('display')]);if(el.style.getPropertyValue('display')!=='none'||el.style.getPropertyPriority('display')!=='important')el.style.setProperty('display','none','important');}};
  hideControls();s.observer=new MutationObserver(hideControls);s.observer.observe(root,{childList:true});
@@ -246,21 +245,23 @@ function editorDialogueEnd(){
  const s=editorDialogue;if(!s)return;editorDialogue=null;s.observer?.disconnect();window.removeEventListener('resize',s.resize);s.cleanup?.();
  for(const [el,[value,priority]] of s.controls)el.style.setProperty('display',value,priority);
  root.classList.remove('ae-dialogue-running');for(const img of editorActor.querySelectorAll('img')){img.onerror=null;img.onload=null;img.removeAttribute('src');}editorActor.replaceChildren();editorActor.hidden=true;editorActor.style.display='none';
- nav.hidden=s.navHidden;dialog.hidden=s.dialogHidden;name.textContent=s.oldName;line.textContent=s.oldLine;dialog.dataset.side=s.side||'';dialog.dataset.speaker=s.speaker||'';next.hidden=s.nextHidden;dialog.className=s.classes;dialog.style.transform=s.oldTransform;for(const k of ['--ae-window-x','--ae-window-y','--ae-window-scale'])dialog.style.removeProperty(k);
+ nav.hidden=s.navHidden;dialog.hidden=s.dialogHidden;name.textContent=s.oldName;line.textContent=s.oldLine;dialog.dataset.side=s.side||'';dialog.dataset.speaker=s.speaker||'';next.hidden=s.nextHidden;next.disabled=s.nextDisabled;next.style.pointerEvents=s.nextPointer;dialog.className=s.classes;dialog.style.transform=s.oldTransform;for(const k of ['--ae-window-x','--ae-window-y','--ae-window-scale'])dialog.style.removeProperty(k);
  window.dispatchEvent(new Event('algar:dialogue-end'));s.layout?.onClose?.();
 }
 function editorLayout(){
  const s=editorDialogue,row=s.rows[0],common=!!s.layout.common,bar=document.createElement('div');bar.dataset.aeLayout='';bar.className='ae-layout-bar';bar.style.cssText='position:absolute;top:2%;left:2%;z-index:10010;background:#211b16;color:#f4d8a4;padding:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:96%';
- const title=document.createElement('strong');title.textContent=common?'Общая нижняя граница · все участники':'Расположение персонажа и окна';bar.append(title);
+ const title=document.createElement('strong');title.textContent=common?'Общий масштаб · все участники':'Расположение персонажа и окна';bar.append(title);
  const btn=(text,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;bar.append(b);return b;};
  const listeners=[];const drag=(el,move,begin)=>{let d=null;const down=e=>{if(e.target.closest('button,input,select'))return;e.preventDefault();e.stopPropagation();d={id:e.pointerId,x:e.clientX,y:e.clientY,...begin()};el.setPointerCapture(e.pointerId);};const moving=e=>{if(d?.id!==e.pointerId)return;move(d,e);};const up=e=>{if(d?.id===e.pointerId)d=null;};const old=el.style.pointerEvents,oldTouch=el.style.touchAction;el.style.pointerEvents='auto';el.style.touchAction='none';for(const [event,fn] of [['pointerdown',down],['pointermove',moving],['pointerup',up],['pointercancel',up]])el.addEventListener(event,fn);listeners.push(()=>{el.style.pointerEvents=old;el.style.touchAction=oldTouch;for(const [event,fn] of [['pointerdown',down],['pointermove',moving],['pointerup',up],['pointercancel',up]])el.removeEventListener(event,fn);});};
- let floorLine=null;
  if(common){
-  floorLine=document.createElement('div');floorLine.dataset.aeLayout='';floorLine.style.cssText='position:absolute;left:0;right:0;height:24px;z-index:10009;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;pointer-events:none';
-  const rule=document.createElement('div');rule.style.cssText='position:absolute;left:0;right:0;top:50%;border-top:2px dashed #ff6962;pointer-events:none';const grip=document.createElement('button');grip.type='button';grip.textContent='↕ Общая нижняя граница';grip.style.cssText='position:relative;pointer-events:auto;touch-action:none;background:#fff;color:#000;border:1px solid #ff9690;border-radius:4px;padding:4px 8px;';floorLine.append(rule,grip);root.append(floorLine);
-  s.syncFloor=()=>{floorLine.style.top=s.floor+'%';grip.style.transform=s.floor>=98?'translateY(-55%)':s.floor<=2?'translateY(55%)':'none';};s.syncFloor();
-  let fd=null;grip.onpointerdown=e=>{e.preventDefault();e.stopPropagation();fd={id:e.pointerId,y:e.clientY,floor:s.floor};grip.setPointerCapture(e.pointerId);};grip.onpointermove=e=>{if(fd?.id!==e.pointerId)return;const r=betaRoot.getBoundingClientRect();if(!r.height)return;s.floor=window.algarCharacterManager?.snapFloor(fd.floor+(e.clientY-fd.y)*100/r.height)??100;editorDialogueLine();};grip.onpointerup=grip.onpointercancel=e=>{if(fd?.id===e.pointerId)fd=null;};
-  btn('К низу экрана',()=>{s.floor=100;editorDialogueLine();});
+  const label=document.createElement('label'),input=document.createElement('input'),out=document.createElement('output');
+  label.textContent='Масштаб всех героев ';input.type='range';input.min=25;input.max=175;input.step=1;input.value=s.scale;input.setAttribute('aria-label','Масштаб всех героев');out.textContent=input.value+'%';
+  input.oninput=()=>{s.scale=Number(input.value);out.textContent=s.scale+'%';editorDialogueLine();};
+  label.append(input,out);bar.append(label);
+  btn('100%',()=>{s.scale=100;input.value=100;out.textContent='100%';editorDialogueLine();});
+  const pick=document.createElement('select');pick.setAttribute('aria-label','Реплика для просмотра');pick.style.cssText='max-width:180px;background:#fff;color:#000;-webkit-text-fill-color:#000';
+  s.rows.forEach((r,i)=>pick.add(new Option((i+1)+' · '+(s.chars.get(r.speaker)?.name||r.speaker),String(i))));
+  pick.value=String(s.index);pick.onchange=()=>{s.index=Number(pick.value);editorDialogueLine();};bar.append(pick);
  }else{
   const grid=window.algarCharacterManager?.heightGrid,standard=grid?.sceneSize??110;
   const slider=(text,min,max,initial,update)=>{const label=document.createElement('label'),input=document.createElement('input'),out=document.createElement('output');label.textContent=text+' ';input.type='range';input.min=min;input.max=max;input.value=initial;input.setAttribute('aria-label',text);out.textContent=input.value+'%';input.oninput=()=>{out.textContent=input.value+'%';update(Number(input.value));editorDialogueLine();};label.append(input,out);bar.append(label);return {input,out};};
@@ -268,11 +269,11 @@ function editorLayout(){
   btn('По ростомеру',()=>{row.actorX=null;row.actorY=null;row.actorFloor=null;row.actorOffsetY=0;row.actorSize=null;size.input.value=standard;size.out.textContent=standard+'%';editorDialogueLine();});
   btn('Сбросить окно',()=>{row.windowX=0;row.windowY=0;row.windowScale=100;win.input.value=100;win.out.textContent='100%';editorDialogueLine();});
   const actor=s.actors.get(row.speaker);
-  if(actor)drag(actor.node,(d,e)=>{const r=betaRoot.getBoundingClientRect();if(!r.width||!r.height)return;row.actorX=editorBound(d.cx+(e.clientX-d.x)*100/r.width,0,100,50);row.actorY=null;row.actorFloor=null;row.actorOffsetY=editorBound(d.offset+(e.clientY-d.y)*100/r.height,-100,100,0);editorDialogueLine();},()=>({cx:actor.frame.left+actor.frame.w/2,offset:actor.frame.floor-s.floor}));
+  if(actor)drag(actor.node,(d,e)=>{const r=betaRoot.getBoundingClientRect();if(!r.width||!r.height)return;row.actorX=editorBound(d.cx+(e.clientX-d.x)*100/r.width,0,100,50);row.actorY=null;row.actorFloor=null;row.actorOffsetY=editorBound(d.offset+(e.clientY-d.y)*100/r.height,-100,100,0);editorDialogueLine();},()=>({cx:actor.frame.left+actor.frame.w/2,offset:actor.frame.floor-100}));
   drag(dialog,(d,e)=>{row.windowX=editorBound(d.wx+(e.clientX-d.x)*100/Math.max(1,d.w),-50,50,0);row.windowY=editorBound(d.wy+(e.clientY-d.y)*100/Math.max(1,d.h),-50,50,0);editorDialogueLine();},()=>({wx:row.windowX||0,wy:row.windowY||0,w:betaRoot.clientWidth*.77,h:betaRoot.clientHeight*.22}));
  }
- btn('Сохранить',()=>{try{s.layout.onSave(common?s.floor:row);}finally{editorDialogueEnd();}});btn('Отмена',()=>editorDialogueEnd());root.append(bar);
- s.cleanup=()=>{for(const fn of listeners)fn();floorLine?.remove();bar.remove();};
+ btn('Сохранить',()=>{try{s.layout.onSave(common?s.scale:row);}finally{editorDialogueEnd();}});btn('Отмена',()=>editorDialogueEnd());root.append(bar);
+ s.cleanup=()=>{for(const fn of listeners)fn();bar.remove();};
 }
 
 let editorCheckpoint=null,editorCheckpointSignature='';
