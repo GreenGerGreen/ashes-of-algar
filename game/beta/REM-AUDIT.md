@@ -53,3 +53,10 @@
 - 40 actual WebP files: 10 transparent character crops, 27 UI assets, three 4K background images. New Alan/Irel poses in catalogue and guard conversation, new dialogue frame/name/advance and action states; directional arrows and swipe mechanics retained. Russian guard close-up and Veran office mapped; grand hall is an optional custom scene asset, not a replacement for the approved domed common hall. Other languages retain their existing close-up art.
 - Alternate backgrounds preload in batches and swap after decode while retaining the previous image. Custom scenes inherit missing backgrounds/layers; fallback notice by version label. Existing saves not deleted.
 - Syntax validation only; full Safari/gameplay and remaining character/location art review outstanding.
+
+# BETA 2.02 — live portrait and interaction cleanup
+
+- Adjusted Alan canvas and Irel, Veran and Katrin portrait framing, preserving aspect ratio, with a lower eye line for seated Katrin. Irel guard portrait is now an editor target. Kept explicit manual editor transforms.
+- Use consistent rem201 Irel art in dialogue; older portraits remain available in the extra catalogue where already listed. Some emotion keys share the thinking pose pending new distinct redraws. Veran and Katrin retain existing artworks; their full style redraw is outstanding.
+- Replaced alternate portal with vertical violet/blue vortex, moving currents, sparks, runes and traveling chevrons. Original portal retained for original graphics. Replaced alternate power button with clean transparent vector states; removed conflicting forced background and box-shadow. Other look controls have no rectangular shadow.
+- JS syntax verified; browser visual verification and complete redraw remain outstanding.
