@@ -84,3 +84,22 @@
 #stage[data-graphics-pack="alternative"] #prologue :is(.p-way,#p-door-next):active .rem208-arrow-art .rem208-state-2{opacity:1}
 @media (prefers-reduced-motion:reduce){#stage[data-graphics-pack="alternative"] #prologue .rem208-arrow-art{animation:none!important;transition:none!important}}
 #modal #panelTitle:focus{outline:none}
+
+/* 2.11: physical press state only, in both built-in graphics packs.
+   Safari can keep :hover, :focus and even active styling after a tap.
+   Keep the default artwork constant; no independently phased idle brightness. */
+#stage #prologue :is(.p-way,#p-door-next):not(:has(.ae-portal-active)){filter:drop-shadow(0 .15cqw .25cqw #0009);-webkit-tap-highlight-color:transparent!important}
+#stage[data-graphics-pack="alternative"] #prologue :is(.p-way,#p-door-next):not(:has(.ae-portal-active)){filter:none}
+#stage #prologue :is(.p-way,#p-door-next) .way-mark:not(.ae-portal-active){opacity:1!important;filter:none!important;scale:1!important}
+#stage #prologue :is(.p-way,#p-door-next) .way-mark:not(.ae-portal-active) .way-echo{animation:none!important;opacity:.85!important;transform:scale(1.03)}
+#stage #prologue :is(.p-way,#p-door-next) .way-mark:not(.ae-portal-active) .way-shaft{animation:none!important}
+#stage[data-graphics-pack="alternative"] #prologue :is(.p-way,#p-door-next) .way-mark:not(.ae-portal-active) .rem204-arrow{animation:none!important;filter:none!important}
+#stage[data-graphics-pack="alternative"] #prologue :is(.p-way,#p-door-next) .way-mark:not(.ae-portal-active) .rem208-arrow-art{animation:none!important;filter:drop-shadow(0 0 2.2px #ffd596cc) drop-shadow(0 0 5px #f4a44b88)!important}
+#stage[data-graphics-pack="alternative"] #prologue :is(.p-way,#p-door-next) .way-mark:not(.ae-portal-active) .rem208-arrow-art .rem208-state-0{opacity:1!important;transition:none!important}
+#stage[data-graphics-pack="alternative"] #prologue :is(.p-way,#p-door-next) .way-mark:not(.ae-portal-active) .rem208-arrow-art :is(.rem208-state-1,.rem208-state-2){opacity:0!important;transition:none!important}
+#stage #prologue :is(.p-way,#p-door-next).algar-arrow-pressed .way-mark:not(.ae-portal-active){scale:.95!important;filter:brightness(1.18) drop-shadow(0 0 .35cqw #ffde9a99)!important}
+#stage[data-graphics-pack="alternative"] #prologue :is(.p-way,#p-door-next).algar-arrow-pressed .way-mark:not(.ae-portal-active) .rem208-state-0{opacity:0!important}
+#stage[data-graphics-pack="alternative"] #prologue :is(.p-way,#p-door-next).algar-arrow-pressed .way-mark:not(.ae-portal-active) .rem208-state-2{opacity:1!important}
+#stage #prologue :is(.p-way,#p-door-next):not(:has(.ae-portal-active)):focus-visible{outline:none!important}
+#stage[data-arrow-input="keyboard"] #prologue :is(.p-way,#p-door-next):focus-visible .way-mark:not(.ae-portal-active){outline:1px dashed #ffe0ad;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){#stage #prologue :is(.p-way,#p-door-next).algar-arrow-pressed .way-mark:not(.ae-portal-active){scale:1!important}}

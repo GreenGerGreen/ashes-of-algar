@@ -100,3 +100,8 @@
 - Comic arrows share a visible idle gold glow, including planned destination markers; touch devices no longer use sticky hover art for standard arrows. Pointer/keyboard active states and explicit editor opacity/glow settings are retained. Original pack retains its existing appearance and destination state behavior; portal mechanics unchanged.
 - Built-in graphics names are fixed to «Оригинал» and «Комикс», retaining their original IDs for saved scene data. Existing built-in legacy names are normalized, including imported backups; custom packs keep names and remain renameable.
 - Opening settings focuses the dialog title, not the native language select. Language selection opens only by deliberate user interaction. JS syntax and pack migration regression checked; iPad Safari visual testing pending.
+
+# BETA 2.11 — physical arrow feedback across both graphics packs
+
+- Original and Comic non-portal arrows use constant idle brightness; independent idle pulse phases and sticky CSS hover/focus/active art no longer alter brightness. Press feedback follows actual pointer or keyboard events, cleared on release, cancel, drag, focus loss, scene removal or graphics change. Planned destination markers retain routing behavior but no longer dim the arrow. Explicit editor filters/opacity on buttons preserved. Portals retain their own effects.
+- Syntax and simulated pointer lifecycle verified. Actual iPad Safari rendering remains to be verified.
