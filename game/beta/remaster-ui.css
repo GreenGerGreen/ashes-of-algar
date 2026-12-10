@@ -173,3 +173,51 @@
 #stage[data-graphics-pack="alternative"]:not(.still) #beta-access-door[data-lit="true"] #beta-door-halo{animation:rem199-door-light 2.4s ease-in-out infinite}
 @keyframes rem199-door-light{0%,100%{opacity:.68;scale:.88}50%{opacity:1;scale:1.09}}
 @media(prefers-reduced-motion:reduce){#stage[data-graphics-pack="alternative"] #beta-access-door #beta-door-halo{animation:none!important}}
+
+/* 2.01: original generated game assets, not screenshot mockups. */
+#stage[data-graphics-pack="alternative"] #p-dialogue:not(.thought-mode){left:6%;right:6%;width:auto;bottom:3%;min-height:17%;padding:2.4cqw 6.3cqw 2.4cqw 4.7cqw;background:transparent url("assets/alternate/ui/rem201/dialogue.webp") center/100% 100% no-repeat;border:0;box-shadow:none;border-radius:0}
+#stage[data-graphics-pack="alternative"] #p-dialogue:not(.thought-mode) .dialogue-trim,#stage[data-graphics-pack="alternative"] #p-dialogue:not(.thought-mode) .dialogue-aura{display:none}
+#stage[data-graphics-pack="alternative"] #p-dialogue:not(.thought-mode) #p-name{background:url("assets/alternate/ui/rem201/name.webp") center/100% 100% no-repeat;border:0;min-width:15cqw;padding:.9cqw 2.5cqw;color:#fff0d2;letter-spacing:.04em;box-shadow:none}
+#stage[data-graphics-pack="alternative"] #p-dialogue:not(.thought-mode) #p-next{background:url("assets/alternate/ui/rem201/next.webp") center/contain no-repeat;width:4cqw;height:4cqw;right:2.3cqw;bottom:2.4cqw;filter:none}
+#stage[data-graphics-pack="alternative"] #p-dialogue:not(.thought-mode) #p-next::after{display:none}
+#stage[data-graphics-pack="alternative"] #p-next:is(:hover,:active,:focus-visible){filter:drop-shadow(0 0 .65cqw #ffd18c)}
+#stage[data-graphics-pack="alternative"] #p-alan{object-fit:contain}
+#rem201-irel-guard{position:absolute;bottom:0;right:2%;height:81%;width:34%;object-fit:contain;object-position:right bottom;z-index:1;pointer-events:none;transform:scaleX(-1);filter:drop-shadow(0 .3cqw .8cqw #07091a88)}#rem201-irel-guard[hidden]{display:none!important}#rem201-irel-guard.quiet{filter:brightness(.86) drop-shadow(0 .3cqw .8cqw #07091a88)}
+#stage[data-graphics-pack="alternative"] #beta-office-desk{background-image:url("assets/alternate/locations/rem201-office.webp");clip-path:inset(69% 0 0 46%)}
+#art-fallback-status{font:600 .82cqw system-ui;color:#ffdcad;background:#221c37e8;border:1px solid #b4885d;padding:.3cqw .55cqw;white-space:nowrap;text-align:right}#art-fallback-status[hidden]{display:none}
+#stage[data-graphics-pack="alternative"] #ae-add-types [data-remaster-kind="eye"]{background:url("assets/alternate/ui/rem201/eye-idle.webp") center/contain no-repeat!important;width:100%!important;height:34px!important}
+#stage[data-graphics-pack="alternative"] #ae-add-types [data-remaster-kind="eye"]::before,#stage[data-graphics-pack="alternative"] #ae-add-types [data-remaster-kind="eye"]>*{visibility:hidden!important}
+#stage[data-graphics-pack="alternative"] #ae-add-types .ae-type-tile:hover [data-remaster-kind="eye"]{background-image:url("assets/alternate/ui/rem201/eye-hover.webp")!important}
+#stage[data-graphics-pack="alternative"] .p-look .look-diamond{--rem201-idle:url("assets/alternate/ui/rem201/eye-idle.webp");--rem201-hover:url("assets/alternate/ui/rem201/eye-hover.webp");--rem201-active:url("assets/alternate/ui/rem201/eye-active.webp");}
+#stage[data-graphics-pack="alternative"] #ae-add-types [data-remaster-kind="chat"]{background:url("assets/alternate/ui/rem201/chat-idle.webp") center/contain no-repeat!important;width:100%!important;height:34px!important}
+#stage[data-graphics-pack="alternative"] #ae-add-types [data-remaster-kind="chat"]::before,#stage[data-graphics-pack="alternative"] #ae-add-types [data-remaster-kind="chat"]>*{visibility:hidden!important}
+#stage[data-graphics-pack="alternative"] #ae-add-types .ae-type-tile:hover [data-remaster-kind="chat"]{background-image:url("assets/alternate/ui/rem201/chat-hover.webp")!important}
+#stage[data-graphics-pack="alternative"] :is([data-look="talk"],[data-look="reception"],[data-ae-visual="chat"]) .look-diamond{--rem201-idle:url("assets/alternate/ui/rem201/chat-idle.webp");--rem201-hover:url("assets/alternate/ui/rem201/chat-hover.webp");--rem201-active:url("assets/alternate/ui/rem201/chat-active.webp");}
+#stage[data-graphics-pack="alternative"] #ae-add-types [data-remaster-kind="hand"]{background:url("assets/alternate/ui/rem201/hand-idle.webp") center/contain no-repeat!important;width:100%!important;height:34px!important}
+#stage[data-graphics-pack="alternative"] #ae-add-types [data-remaster-kind="hand"]::before,#stage[data-graphics-pack="alternative"] #ae-add-types [data-remaster-kind="hand"]>*{visibility:hidden!important}
+#stage[data-graphics-pack="alternative"] #ae-add-types .ae-type-tile:hover [data-remaster-kind="hand"]{background-image:url("assets/alternate/ui/rem201/hand-hover.webp")!important}
+#stage[data-graphics-pack="alternative"] :is([data-look="beta-action"],[data-look="chair"],[data-ae-visual="hand"]) .look-diamond{--rem201-idle:url("assets/alternate/ui/rem201/hand-idle.webp");--rem201-hover:url("assets/alternate/ui/rem201/hand-hover.webp");--rem201-active:url("assets/alternate/ui/rem201/hand-active.webp");}
+#stage[data-graphics-pack="alternative"] #ae-add-types [data-remaster-kind="power"]{background:url("assets/alternate/ui/rem201/power-idle.webp") center/contain no-repeat!important;width:100%!important;height:34px!important}
+#stage[data-graphics-pack="alternative"] #ae-add-types [data-remaster-kind="power"]::before,#stage[data-graphics-pack="alternative"] #ae-add-types [data-remaster-kind="power"]>*{visibility:hidden!important}
+#stage[data-graphics-pack="alternative"] #ae-add-types .ae-type-tile:hover [data-remaster-kind="power"]{background-image:url("assets/alternate/ui/rem201/power-hover.webp")!important}
+#stage[data-graphics-pack="alternative"] .p-look.ae-power .look-diamond{--rem201-idle:url("assets/alternate/ui/rem201/power-idle.webp");--rem201-hover:url("assets/alternate/ui/rem201/power-hover.webp");--rem201-active:url("assets/alternate/ui/rem201/power-active.webp");}
+#stage[data-graphics-pack="alternative"] #ae-add-types [data-remaster-kind="hidden"]{background:url("assets/alternate/ui/rem201/hidden-idle.webp") center/contain no-repeat!important;width:100%!important;height:34px!important}
+#stage[data-graphics-pack="alternative"] #ae-add-types [data-remaster-kind="hidden"]::before,#stage[data-graphics-pack="alternative"] #ae-add-types [data-remaster-kind="hidden"]>*{visibility:hidden!important}
+#stage[data-graphics-pack="alternative"] #ae-add-types .ae-type-tile:hover [data-remaster-kind="hidden"]{background-image:url("assets/alternate/ui/rem201/hidden-hover.webp")!important}
+#stage[data-graphics-pack="alternative"] #ae-add-types [data-remaster-kind="switch"]{background:url("assets/alternate/ui/rem201/switch-idle.webp") center/contain no-repeat!important;width:100%!important;height:34px!important}
+#stage[data-graphics-pack="alternative"] #ae-add-types [data-remaster-kind="switch"]::before,#stage[data-graphics-pack="alternative"] #ae-add-types [data-remaster-kind="switch"]>*{visibility:hidden!important}
+#stage[data-graphics-pack="alternative"] #ae-add-types .ae-type-tile:hover [data-remaster-kind="switch"]{background-image:url("assets/alternate/ui/rem201/switch-hover.webp")!important}
+#stage[data-graphics-pack="alternative"] #ae-add-types [data-remaster-kind="arrow"]{background:url("assets/alternate/ui/rem201/arrow-idle.webp") center/contain no-repeat!important;width:100%!important;height:34px!important}
+#stage[data-graphics-pack="alternative"] #ae-add-types [data-remaster-kind="arrow"]::before,#stage[data-graphics-pack="alternative"] #ae-add-types [data-remaster-kind="arrow"]>*{visibility:hidden!important}
+#stage[data-graphics-pack="alternative"] #ae-add-types .ae-type-tile:hover [data-remaster-kind="arrow"]{background-image:url("assets/alternate/ui/rem201/arrow-hover.webp")!important}
+#stage[data-graphics-pack="alternative"] #ae-add-types [data-remaster-kind="portal"]{background:url("assets/alternate/ui/rem201/portal-idle.webp") center/contain no-repeat!important;width:100%!important;height:34px!important}
+#stage[data-graphics-pack="alternative"] #ae-add-types [data-remaster-kind="portal"]::before,#stage[data-graphics-pack="alternative"] #ae-add-types [data-remaster-kind="portal"]>*{visibility:hidden!important}
+#stage[data-graphics-pack="alternative"] #ae-add-types .ae-type-tile:hover [data-remaster-kind="portal"]{background-image:url("assets/alternate/ui/rem201/portal-hover.webp")!important}
+#stage[data-graphics-pack="alternative"] .p-look .look-diamond{background:var(--rem201-idle,var(--rem-medal)) center/contain no-repeat;inset:-10% -38%;border-radius:0;transition:filter .16s ease}
+#stage[data-graphics-pack="alternative"] .p-look .look-diamond::after{display:none}
+#stage[data-graphics-pack="alternative"] .p-look:is(:hover,:focus-visible) .look-diamond{background-image:var(--rem201-hover,var(--rem-medal));filter:drop-shadow(0 0 .5cqw #e4b87588)}
+#stage[data-graphics-pack="alternative"] .p-look:is(:active,[aria-pressed="true"]) .look-diamond{background-image:var(--rem201-active,var(--rem-medal));filter:drop-shadow(0 0 .65cqw #7df8ef99)}
+#stage[data-graphics-pack="alternative"] .way-mark:has(.ae-portal){filter:drop-shadow(0 0 .45cqw #a17bff)}
+#stage[data-graphics-pack="alternative"] :is(.p-way,#p-door-next):is(:hover,:focus-visible) .way-mark{filter:drop-shadow(0 0 .65cqw #ffe0a6)}
+#stage[data-graphics-pack="alternative"] :is(.p-way,#p-door-next):active .way-mark{filter:drop-shadow(0 0 .9cqw #75ede6)}
+#stage[data-graphics-pack="alternative"]:not(.still) .way-mark .ae-portal .rem-portal-arc{animation:rem195-portal-travel 1.9s linear infinite}

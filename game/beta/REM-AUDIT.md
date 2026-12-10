@@ -47,3 +47,9 @@
 - Created interaction coordinates x/y shared per scene. Legacy alternate overrides migrated on load/import; built-in alternate wins if legacy copies disagree. Other visual styling and native controls remain pack-specific.
 - Hide original scene while alternate manifest/image is loading; reveal only after decode; reject stale completions. Missing/failed replacements retain original fallback.
 - Syntax and migration regression checked; iPad Safari visual confirmation remains outstanding.
+
+# BETA 2.01 — generated art integration
+
+- 40 actual WebP files: 10 transparent character crops, 27 UI assets, three 4K background images. New Alan/Irel poses in catalogue and guard conversation, new dialogue frame/name/advance and action states; directional arrows and swipe mechanics retained. Russian guard close-up and Veran office mapped; grand hall is an optional custom scene asset, not a replacement for the approved domed common hall. Other languages retain their existing close-up art.
+- Alternate backgrounds preload in batches and swap after decode while retaining the previous image. Custom scenes inherit missing backgrounds/layers; fallback notice by version label. Existing saves not deleted.
+- Syntax validation only; full Safari/gameplay and remaining character/location art review outstanding.
