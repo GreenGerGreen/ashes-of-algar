@@ -103,3 +103,11 @@
 #stage #prologue :is(.p-way,#p-door-next):not(:has(.ae-portal-active)):focus-visible{outline:none!important}
 #stage[data-arrow-input="keyboard"] #prologue :is(.p-way,#p-door-next):focus-visible .way-mark:not(.ae-portal-active){outline:1px dashed #ffe0ad;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){#stage #prologue :is(.p-way,#p-door-next).algar-arrow-pressed .way-mark:not(.ae-portal-active){scale:1!important}}
+
+/* 2.12 — synchronized idle breathing, independent of physical press feedback. */
+#stage #prologue :is(.p-way,#p-door-next):not(.algar-arrow-pressed) .way-mark:not(.ae-portal-active){
+ filter:drop-shadow(0 0 calc(.32cqw * var(--algar-arrow-pulse,0)) rgb(255 211 135 / calc(.66 * var(--algar-arrow-pulse,0)))) brightness(calc(1 + .13 * var(--algar-arrow-pulse,0)))!important;
+}
+@media(prefers-reduced-motion:reduce){
+ #stage #prologue :is(.p-way,#p-door-next):not(.algar-arrow-pressed) .way-mark:not(.ae-portal-active){filter:none!important}
+}

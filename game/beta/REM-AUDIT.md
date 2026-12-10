@@ -105,3 +105,7 @@
 
 - Original and Comic non-portal arrows use constant idle brightness; independent idle pulse phases and sticky CSS hover/focus/active art no longer alter brightness. Press feedback follows actual pointer or keyboard events, cleared on release, cancel, drag, focus loss, scene removal or graphics change. Planned destination markers retain routing behavior but no longer dim the arrow. Explicit editor filters/opacity on buttons preserved. Portals retain their own effects.
 - Syntax and simulated pointer lifecycle verified. Actual iPad Safari rendering remains to be verified.
+
+# BETA 2.12 — restore synchronized arrow breathing
+
+- Both built-in graphics packs again have a gentle 2.8-second gold glow pulse. A single absolute-time phase on the stage is inherited by every standard arrow, including newly created scene markers; no per-arrow idle animation can drift or restart after tapping. Portals retain their existing effects. Explicit physical press feedback from 2.11 remains separate; release returns to the current shared phase. Stops when motion is disabled, reduced motion requested, or scene/page hidden. Editor transforms and explicit per-button glow retained. Syntax and shared phase math checked; iPad visual confirmation outstanding.

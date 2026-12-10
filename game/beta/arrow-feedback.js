@@ -3,6 +3,26 @@
  'use strict';
  const stage=document.getElementById('stage'),root=document.getElementById('prologue');
  if(!stage||!root)return;
+ // Shared absolute-time phase, not independent CSS animations on individual arrows.
+ const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+ let pulseFrame=0,lastPaint=-Infinity;
+ function pulseAt(now){return (1-Math.cos(now*2*Math.PI/2800))/2;}
+ function tick(now){
+  pulseFrame=0;
+  if(root.hidden||document.hidden||stage.classList.contains('still')||reduced.matches){stage.style.removeProperty('--algar-arrow-pulse');return;}
+  if(now-lastPaint>=30){stage.style.setProperty('--algar-arrow-pulse',pulseAt(now).toFixed(4));lastPaint=now;}
+  pulseFrame=requestAnimationFrame(tick);
+ }
+ function syncPulse(){
+  if(root.hidden||document.hidden||stage.classList.contains('still')||reduced.matches){
+   if(pulseFrame)cancelAnimationFrame(pulseFrame);pulseFrame=0;lastPaint=-Infinity;stage.style.removeProperty('--algar-arrow-pulse');
+  }else if(!pulseFrame)pulseFrame=requestAnimationFrame(tick);
+ }
+ new MutationObserver(syncPulse).observe(root,{attributes:true,attributeFilter:['hidden']});
+ new MutationObserver(syncPulse).observe(stage,{attributes:true,attributeFilter:['class']});
+ document.addEventListener('visibilitychange',syncPulse);
+ if(reduced.addEventListener)reduced.addEventListener('change',syncPulse);else reduced.addListener?.(syncPulse);
+ syncPulse();
  let pressed=null,pointer=null,origin=null;
  function reset(){if(pressed)pressed.classList.remove('algar-arrow-pressed');pressed=null;pointer=null;origin=null;}
  function arrow(target){
