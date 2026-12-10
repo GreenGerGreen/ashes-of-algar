@@ -84,3 +84,8 @@
 
 - Freeze the outgoing alternate background at its own camera transform while the incoming art decodes. Apply the current transform only to the matching decoded image; synchronize native camera style changes in the same mutation cycle rather than a delayed frame. Wait for the first visible background before scripted near-walk, and keep the already-visible arrival layer until the destination background is installed (bounded wait).
 - Original images, footsteps, camera paths, saved positions and story routing retained. No new artistic transition preset installed. iPad visual verification remains outstanding.
+
+# BETA 2.08 — approved painted interaction atlas
+
+- Installed the actual approved gold/teal artwork as 30 aligned transparent atlas cells and nine separate arrow, portal and rotated switch state images. Reference rows serve as normal, hover and active visuals. Eye replaces magnifier; hand uses simplified open palm; arrow geometry retains native direction and editor rotation. Power retains active glow. Preloaded assets and no rectangular backing.
+- Portal uses teal illustrated oval plus interpolated brightness, counter-moving currents and twinkling sparks; these animations are authored to match the still reference, not copied from an existing animation. Switch artwork rotated for original vertical swipe mechanic, sphere changes ends with direction. Scene coordinates and original graphics retained. Editor thumbnails share atlas. No character or scene changes. Preserves 2.07 camera handoff. Syntax checked; live visual validation on iPad not yet performed.

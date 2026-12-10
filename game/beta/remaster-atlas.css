@@ -1,0 +1,71 @@
+
+/* 2.08: approved painted alpha atlas; 3 registered states per glyph. */
+#stage[data-graphics-pack="alternative"] #prologue :is(.p-look,.p-way,.p-hidden-detail,.ae-native-switch,#p-switch,#p-door-next,#p-chair,#p-next){--rem208-y:0%;-webkit-tap-highlight-color:transparent!important;background-color:transparent!important;box-shadow:none!important;-webkit-appearance:none;appearance:none}
+#stage[data-graphics-pack="alternative"] #prologue :is(.p-look,.p-way,.p-hidden-detail,.ae-native-switch,#p-switch,#p-door-next,#p-chair,#p-next):is(:hover,:focus-visible){--rem208-y:50%}
+#stage[data-graphics-pack="alternative"] #prologue :is(.p-look,.p-way,.p-hidden-detail,.ae-native-switch,#p-switch,#p-door-next,#p-chair,#p-next):active{--rem208-y:100%}
+#stage[data-graphics-pack="alternative"] #prologue .p-look:not([data-look="note"]) .look-diamond{--rem208-x:11.111111%;background-image:url("assets/alternate/ui/rem207/atlas.webp")!important;background-size:1000% 300%!important;background-position:var(--rem208-x,11.111111%) var(--rem208-y,0%)!important;background-repeat:no-repeat!important;background-color:transparent!important;inset:-22%!important;transform:none!important;scale:1;filter:none!important;transition:scale .18s ease,filter .18s ease}
+#stage[data-graphics-pack="alternative"] #prologue :is([data-look="talk"],[data-look="reception"],[data-ae-visual="chat"]) .look-diamond{--rem208-x:22.222222%}
+#stage[data-graphics-pack="alternative"] #prologue :is([data-look="beta-action"],[data-look="chair"],[data-ae-visual="hand"],#p-chair) .look-diamond{--rem208-x:33.333333%}
+#stage[data-graphics-pack="alternative"] #prologue :is(.ae-power,[data-ae-visual="power"]) .look-diamond{--rem208-x:66.666667%}
+#stage[data-graphics-pack="alternative"] #prologue .p-look:not([data-look="note"]):is(:hover,:focus-visible) .look-diamond{filter:drop-shadow(0 0 .11cqw #ffd89b55)!important}
+#stage[data-graphics-pack="alternative"] #prologue .p-look:not([data-look="note"]):active .look-diamond{scale:.95;filter:brightness(1.09)!important}
+#stage[data-graphics-pack="alternative"] #prologue .ae-power[aria-pressed="true"] .look-diamond{--rem208-y:100%;filter:none!important}
+#stage[data-graphics-pack="alternative"] #prologue .ae-power[aria-pressed="true"]:active .look-diamond{filter:brightness(1.12)!important}
+#stage[data-graphics-pack="alternative"] #prologue .p-look[data-look="note"] .note-outer-ring{--rem208-x:44.444444%;background-image:url("assets/alternate/ui/rem207/atlas.webp")!important;background-size:1000% 300%!important;background-position:var(--rem208-x,11.111111%) var(--rem208-y,0%)!important;background-repeat:no-repeat!important;background-color:transparent!important;width:6.25cqw;height:6.25cqw;filter:none!important;border:0!important;box-shadow:none!important}
+#stage[data-graphics-pack="alternative"] #prologue .p-look[data-look="note"].note-read .note-outer-ring{display:none!important}
+#stage[data-graphics-pack="alternative"] #prologue.algar-editor-active .p-hidden-detail::after{--rem208-x:44.444444%;background-image:url("assets/alternate/ui/rem207/atlas.webp")!important;background-size:1000% 300%!important;background-position:var(--rem208-x,11.111111%) var(--rem208-y,0%)!important;background-repeat:no-repeat!important;background-color:transparent!important;border:0!important;box-shadow:none!important}
+#stage[data-graphics-pack="alternative"] #prologue #p-dialogue #p-next{--rem208-x:100.000000%;background-image:url("assets/alternate/ui/rem207/atlas.webp")!important;background-size:1000% 300%!important;background-position:var(--rem208-x,11.111111%) var(--rem208-y,0%)!important;background-repeat:no-repeat!important;background-color:transparent!important;filter:none!important}
+#stage[data-graphics-pack="alternative"] #prologue #p-dialogue #p-next:active{scale:.95}
+#stage:not([data-graphics-pack="alternative"]) .rem208-arrow-art,#stage:not([data-graphics-pack="alternative"]) .rem208-portal-art{display:none!important}
+#stage[data-graphics-pack="alternative"] .way-mark .rem204-arrow:has(>.rem208-arrow-art)>g:not(.rem208-arrow-art){display:none}
+#stage[data-graphics-pack="alternative"] .way-mark .rem204-arrow{filter:none;animation:none!important}
+#stage[data-graphics-pack="alternative"] .rem208-arrow-art{pointer-events:none}
+#stage[data-graphics-pack="alternative"] .rem208-state{opacity:0;transition:opacity .15s ease}
+#stage[data-graphics-pack="alternative"] .rem208-state-0{opacity:1}
+#stage[data-graphics-pack="alternative"] :is(.p-way,#p-door-next):is(:hover,:focus-visible) .rem208-arrow-art .rem208-state-1{opacity:1}
+#stage[data-graphics-pack="alternative"] :is(.p-way,#p-door-next):active .rem208-arrow-art .rem208-state-2{opacity:1}
+#stage[data-graphics-pack="alternative"] :is(.p-way,#p-door-next):is(:hover,:focus-visible) .rem208-arrow-art .rem208-state-0,#stage[data-graphics-pack="alternative"] :is(.p-way,#p-door-next):active .rem208-arrow-art .rem208-state-1{opacity:0}
+#stage[data-graphics-pack="alternative"] :is(.p-way,#p-door-next):active .rem208-arrow-art .rem208-state-0{opacity:0}
+#stage[data-graphics-pack="alternative"] .way-mark.ae-portal-active{filter:none!important}
+#stage[data-graphics-pack="alternative"] .ae-portal>.rem202-portal{display:none!important}
+#stage[data-graphics-pack="alternative"] .ae-portal>.rem208-portal-art{display:inline!important;pointer-events:none}
+#stage[data-graphics-pack="alternative"] .rem208-portal-art .rem208-state-0{opacity:1}
+#stage[data-graphics-pack="alternative"]:not(.still) .rem208-portal-art .rem208-state-1{animation:rem208-vortex 2.8s ease-in-out infinite alternate}
+#stage[data-graphics-pack="alternative"] :is(.p-way,#p-door-next):is(:hover,:focus-visible) .rem208-portal-art .rem208-state-1{opacity:1;animation:none!important}
+#stage[data-graphics-pack="alternative"] :is(.p-way,#p-door-next):active .rem208-portal-art .rem208-state-2{opacity:1}
+#stage[data-graphics-pack="alternative"] .rem208-currents{filter:drop-shadow(0 0 2px #52efc6)}
+#stage[data-graphics-pack="alternative"] .rem208-stream{opacity:.78}
+#stage[data-graphics-pack="alternative"] .rem208-inner-current{opacity:.55}
+#stage[data-graphics-pack="alternative"]:not(.still) .rem208-stream{animation:rem208-flow 1.65s linear infinite}
+#stage[data-graphics-pack="alternative"]:not(.still) .rem208-counter{animation-direction:reverse;animation-duration:2.4s}
+#stage[data-graphics-pack="alternative"]:not(.still) .rem208-inner-current{animation:rem208-flow 3.1s linear infinite reverse}
+#stage[data-graphics-pack="alternative"]:not(.still) .rem208-sparks{animation:rem208-twinkle 1.45s ease-in-out infinite alternate}
+@keyframes rem208-vortex{from{opacity:.08}to{opacity:.78}}
+@keyframes rem208-flow{to{stroke-dashoffset:-100}}
+@keyframes rem208-twinkle{0%{opacity:.22}100%{opacity:1}}
+/* The painted horizontal switch is rotated to preserve the established vertical swipe gesture. */
+#stage[data-graphics-pack="alternative"] #prologue :is(#p-switch,.ae-native-switch){--rem208-switch:url("assets/alternate/ui/rem207/switch-0.webp");--rem208-up:1;--rem208-down:0}
+#stage[data-graphics-pack="alternative"] #prologue :is(#p-switch,.ae-native-switch):is(:hover,:focus-visible,.is-swipe-armed){--rem208-switch:url("assets/alternate/ui/rem207/switch-1.webp")}
+#stage[data-graphics-pack="alternative"] #prologue :is(#p-switch,.ae-native-switch):is(:active,.swipe-ready){--rem208-switch:url("assets/alternate/ui/rem207/switch-2.webp")}
+#stage[data-graphics-pack="alternative"] #prologue :is(#p-switch,.ae-native-switch)[data-swipe-direction="down"]{--rem208-up:0;--rem208-down:1}
+#stage[data-graphics-pack="alternative"] #prologue :is(#p-switch,.ae-native-switch) .switch-rail,#stage[data-graphics-pack="alternative"] #prologue :is(#p-switch,.ae-native-switch) .switch-arrow-stack{visibility:hidden!important}
+#stage[data-graphics-pack="alternative"] #prologue :is(#p-switch,.ae-native-switch) .switch-swipe-shell::before,#stage[data-graphics-pack="alternative"] #prologue :is(#p-switch,.ae-native-switch) .switch-swipe-shell::after{content:"";position:absolute;inset:-5% -43%;background:var(--rem208-switch) center/contain no-repeat!important;border:0!important;border-radius:0!important;filter:none!important;transition:opacity .24s ease;pointer-events:none}
+#stage[data-graphics-pack="alternative"] #prologue :is(#p-switch,.ae-native-switch) .switch-swipe-shell::before{opacity:var(--rem208-up);transform:none}
+#stage[data-graphics-pack="alternative"] #prologue :is(#p-switch,.ae-native-switch) .switch-swipe-shell::after{opacity:var(--rem208-down);transform:scaleY(-1)}
+#stage[data-graphics-pack="alternative"]:not(.still) #prologue :is(#p-switch,.ae-native-switch) .switch-swipe-shell{animation:rem208-magic-breath 2.7s ease-in-out infinite}
+#stage[data-graphics-pack="alternative"] #prologue :is(#p-switch,.ae-native-switch).swipe-ready .switch-swipe-shell{filter:brightness(1.16)}
+@keyframes rem208-magic-breath{0%,100%{filter:none}50%{filter:drop-shadow(0 0 .24cqw #4edcc977)}}
+#stage[data-graphics-pack="alternative"] #ae-add-types .ae-type-tile .ae-thumbnail{--rem208-y:0%;width:44px!important;height:44px!important;background-image:url("assets/alternate/ui/rem207/atlas.webp")!important;background-size:1000% 300%!important;background-position:var(--rem208-x,11.111111%) var(--rem208-y,0%)!important;background-repeat:no-repeat!important;background-color:transparent!important;filter:none!important}
+#stage[data-graphics-pack="alternative"] #ae-add-types .ae-type-tile [data-remaster-kind="left"]{--rem208-x:0.000000%;background-image:url("assets/alternate/ui/rem207/atlas.webp")!important;background-size:1000% 300%!important;background-position:var(--rem208-x,11.111111%) var(--rem208-y,0%)!important;background-repeat:no-repeat!important;background-color:transparent!important;}
+#stage[data-graphics-pack="alternative"] #ae-add-types .ae-type-tile [data-remaster-kind="eye"]{--rem208-x:11.111111%;background-image:url("assets/alternate/ui/rem207/atlas.webp")!important;background-size:1000% 300%!important;background-position:var(--rem208-x,11.111111%) var(--rem208-y,0%)!important;background-repeat:no-repeat!important;background-color:transparent!important;}
+#stage[data-graphics-pack="alternative"] #ae-add-types .ae-type-tile [data-remaster-kind="chat"]{--rem208-x:22.222222%;background-image:url("assets/alternate/ui/rem207/atlas.webp")!important;background-size:1000% 300%!important;background-position:var(--rem208-x,11.111111%) var(--rem208-y,0%)!important;background-repeat:no-repeat!important;background-color:transparent!important;}
+#stage[data-graphics-pack="alternative"] #ae-add-types .ae-type-tile [data-remaster-kind="hand"]{--rem208-x:33.333333%;background-image:url("assets/alternate/ui/rem207/atlas.webp")!important;background-size:1000% 300%!important;background-position:var(--rem208-x,11.111111%) var(--rem208-y,0%)!important;background-repeat:no-repeat!important;background-color:transparent!important;}
+#stage[data-graphics-pack="alternative"] #ae-add-types .ae-type-tile [data-remaster-kind="hidden"]{--rem208-x:44.444444%;background-image:url("assets/alternate/ui/rem207/atlas.webp")!important;background-size:1000% 300%!important;background-position:var(--rem208-x,11.111111%) var(--rem208-y,0%)!important;background-repeat:no-repeat!important;background-color:transparent!important;}
+#stage[data-graphics-pack="alternative"] #ae-add-types .ae-type-tile [data-remaster-kind="switch"]{--rem208-x:55.555556%;background-image:url("assets/alternate/ui/rem207/atlas.webp")!important;background-size:1000% 300%!important;background-position:var(--rem208-x,11.111111%) var(--rem208-y,0%)!important;background-repeat:no-repeat!important;background-color:transparent!important;}
+#stage[data-graphics-pack="alternative"] #ae-add-types .ae-type-tile [data-remaster-kind="power"]{--rem208-x:66.666667%;background-image:url("assets/alternate/ui/rem207/atlas.webp")!important;background-size:1000% 300%!important;background-position:var(--rem208-x,11.111111%) var(--rem208-y,0%)!important;background-repeat:no-repeat!important;background-color:transparent!important;}
+#stage[data-graphics-pack="alternative"] #ae-add-types .ae-type-tile [data-remaster-kind="arrow"]{--rem208-x:77.777778%;background-image:url("assets/alternate/ui/rem207/atlas.webp")!important;background-size:1000% 300%!important;background-position:var(--rem208-x,11.111111%) var(--rem208-y,0%)!important;background-repeat:no-repeat!important;background-color:transparent!important;}
+#stage[data-graphics-pack="alternative"] #ae-add-types .ae-type-tile [data-remaster-kind="portal"]{--rem208-x:88.888889%;background-image:url("assets/alternate/ui/rem207/atlas.webp")!important;background-size:1000% 300%!important;background-position:var(--rem208-x,11.111111%) var(--rem208-y,0%)!important;background-repeat:no-repeat!important;background-color:transparent!important;}
+#stage[data-graphics-pack="alternative"] #ae-add-types .ae-type-tile [data-remaster-kind="next"]{--rem208-x:100.000000%;background-image:url("assets/alternate/ui/rem207/atlas.webp")!important;background-size:1000% 300%!important;background-position:var(--rem208-x,11.111111%) var(--rem208-y,0%)!important;background-repeat:no-repeat!important;background-color:transparent!important;}
+#stage[data-graphics-pack="alternative"] #ae-add-types .ae-type-tile:hover .ae-thumbnail{--rem208-y:50%}
+#stage[data-graphics-pack="alternative"] #ae-add-types .ae-type-tile:active .ae-thumbnail{--rem208-y:100%}
+@media(prefers-reduced-motion:reduce){#stage[data-graphics-pack="alternative"] .rem208-portal-art *,#stage[data-graphics-pack="alternative"] #prologue :is(#p-switch,.ae-native-switch) .switch-swipe-shell{animation:none!important;transition:none!important}}
