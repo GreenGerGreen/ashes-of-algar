@@ -13,3 +13,9 @@
 - Original-composition 4K upscales, not newly redrawn: locations/beta-directorate.webp, locations/beta-kelt-door.webp, locations/beta-kelt-office.webp, locations/committee-reception.webp, locations/guard-close-en.webp, locations/guard-close-es.webp, locations/guard-close-ru.webp, locations/guard-empty.webp, locations/interrogation-dark.webp, locations/interrogation-door-en.webp, locations/interrogation-door-es.webp, locations/interrogation-door-ru.webp, locations/interrogation-entry-en.webp, locations/interrogation-entry-es.webp, locations/interrogation-entry-ru.webp, locations/interrogation-room.webp, locations/repeat-dark.webp, locations/repeat-lit.webp, locations/seated.webp, locations/switch-dark.jpg, locations/switch-lit.webp.
 - Remaining native Alan and Katrin poses installed from separate extracted alpha sprites; full-length Katrin, Alan 5 additional emotions, Katrin 10 additional poses. Irel full-length alias added. Kelt and earlier alternate assets retained.
 - No original image or stable version modified. Alternate menu upscaled to 4K.
+
+# BETA 1.95 — arcane UI and magic refinement
+
+- Alternate pack only: darker engraved dialogue and thought panels, warm metallic interaction medallions, violet portal arcs and glints (existing arrow and clipping retained), layered blue-green vestibule magic, refined door crystal.
+- Original graphics, stage layout, scene state and stable game files unchanged. Reduced-motion handling retained.
+- No new character or background bitmap redraws in this patch. Facial gaze and canonical art remain outstanding. Browser visual validation still required.
