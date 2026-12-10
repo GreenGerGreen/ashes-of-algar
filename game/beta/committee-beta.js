@@ -119,7 +119,7 @@ function enterCustomRoom(id,record){if(!record||!prologueActive||busy)return fal
 function editorCheckpointKey(){if(customRoom)return customRoom;if(editorCheckpoint&&editorCheckpointSignature!==editorStateSignature())editorCheckpoint=null;return editorCheckpoint;}
 window.algarBetaEditorBridge={
  checkpoint:editorCheckpointKey,leaveScene:()=>{if(customRoom)exitCustomRoom();leave();},customScene:(id,record)=>{if(window.algarSceneCatalog?.archived(id)||!record)return false;if(!prologueActive){start();++token;stopEffects();cleanNav();busy=false;}return enterCustomRoom(id,record);},customActive:()=>!!customRoom,exitCustom:exitCustomRoom,
- refreshName:()=>{if(committeeCurrent)committeeCaption.textContent=committeeName(committeeCurrent);},characters:()=>Array.from(editorCharacters.values(),c=>({...c,poses:[...c.poses,...(window.algarAlternateAssets?.extraPoses(c.id)||[])]})),customDialogue:editorDialogueStart,dialoguePreviewActive:()=>!!editorDialogue,
+ refreshName:()=>{if(committeeCurrent)committeeCaption.textContent=committeeName(committeeCurrent);},characters:()=>Array.from(editorCharacters.values(),c=>({...c,poses:[...c.poses,...(c.id==='kelt'&&window.algarBetaBackgrounds?.activePack?.()==='alternative'?['assets/characters/kelt/welcome-full.webp']:[]),...(window.algarAlternateAssets?.extraPoses(c.id)||[])]})),customDialogue:editorDialogueStart,dialoguePreviewActive:()=>!!editorDialogue,
  sliderSound:kind=>playSliderSound(kind),
  discovery:()=>playDiscovery(),
  visual:kind=>{

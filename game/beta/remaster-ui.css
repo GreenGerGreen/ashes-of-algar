@@ -89,3 +89,7 @@
 }
 
 #stage[data-graphics-pack="alternative"] #beta-office-actors #beta-kelt-actor.alternate-dialogue-portrait{height:100%;top:4%;object-position:center bottom!important}
+
+/* Both new portraits face into the conversation. Individual editor transforms still compose with this scale. */
+#stage[data-graphics-pack="alternative"] #beta-office-actors #beta-kelt-actor,
+#stage[data-graphics-pack="alternative"] #committee-katrin-actors img:last-child{scale:-1 1}

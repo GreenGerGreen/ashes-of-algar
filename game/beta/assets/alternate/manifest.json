@@ -25,7 +25,12 @@
     "assets/characters/irel/smirk.webp": "assets/alternate/characters/irel/smirk.webp",
     "assets/characters/irel/tired.webp": "assets/alternate/characters/irel/tired.webp",
     "assets/characters/irel/pleased.webp": "assets/alternate/characters/irel/pleased.webp",
-    "assets/characters/irel/plea.webp": "assets/alternate/characters/irel/plea.webp"
+    "assets/characters/irel/plea.webp": "assets/alternate/characters/irel/plea.webp",
+    "assets/characters/kelt/beta-standing.webp": "assets/alternate/characters/kelt/beta-standing.webp",
+    "assets/characters/kelt/welcome-full.webp": "assets/alternate/characters/kelt/welcome-full.webp",
+    "assets/characters/kelt/serious.webp": "assets/alternate/characters/kelt/serious.webp",
+    "assets/characters/kelt/thoughtful.webp": "assets/alternate/characters/kelt/thoughtful.webp",
+    "assets/characters/kelt/welcome.webp": "assets/alternate/characters/kelt/welcome.webp"
   },
   "extras": {
     "assets/characters/irel/extra-surprise.webp": {
