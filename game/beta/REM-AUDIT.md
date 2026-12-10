@@ -41,3 +41,9 @@
 - Access door uses current scene art and matching destination art, including changes to the graphics pack; updates on image readiness.
 - Committee map and interaction previews use the alternate engraved theme; refined access glow. Original graphics retained.
 - Syntax checked for modified JS; full browser and artistic review remain required. No further bitmap redraws in 1.99.
+
+# BETA 2.00 — shared interaction positions and background swap
+
+- Created interaction coordinates x/y shared per scene. Legacy alternate overrides migrated on load/import; built-in alternate wins if legacy copies disagree. Other visual styling and native controls remain pack-specific.
+- Hide original scene while alternate manifest/image is loading; reveal only after decode; reject stale completions. Missing/failed replacements retain original fallback.
+- Syntax and migration regression checked; iPad Safari visual confirmation remains outstanding.
