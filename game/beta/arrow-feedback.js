@@ -6,7 +6,7 @@
  // Shared absolute-time phase, not independent CSS animations on individual arrows.
  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
  let pulseFrame=0,lastPaint=-Infinity;
- function pulseAt(now){return (1-Math.cos(now*2*Math.PI/2800))/2;}
+ function pulseAt(now){return (1-Math.cos(now*2*Math.PI/2400))/2;}
  function tick(now){
   pulseFrame=0;
   if(root.hidden||document.hidden||stage.classList.contains('still')||reduced.matches){stage.style.removeProperty('--algar-arrow-pulse');return;}

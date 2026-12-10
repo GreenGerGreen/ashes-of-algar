@@ -104,10 +104,34 @@
 #stage[data-arrow-input="keyboard"] #prologue :is(.p-way,#p-door-next):focus-visible .way-mark:not(.ae-portal-active){outline:1px dashed #ffe0ad;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){#stage #prologue :is(.p-way,#p-door-next).algar-arrow-pressed .way-mark:not(.ae-portal-active){scale:1!important}}
 
-/* 2.12 — synchronized idle breathing, independent of physical press feedback. */
-#stage #prologue :is(.p-way,#p-door-next):not(.algar-arrow-pressed) .way-mark:not(.ae-portal-active){
- filter:drop-shadow(0 0 calc(.32cqw * var(--algar-arrow-pulse,0)) rgb(255 211 135 / calc(.66 * var(--algar-arrow-pulse,0)))) brightness(calc(1 + .13 * var(--algar-arrow-pulse,0)))!important;
+
+/* 2.13 — restore the original expanding duplicate edge, not brightness of the arrow.
+   The original 2.4 s echo endpoints are retained: scale 1.03 -> 1.24,
+   opacity .9 -> .4. All contours share one phase; the filled arrow stays still. */
+#stage #prologue :is(.p-way,#p-door-next) .way-mark:not(.ae-portal-active) .way-echo{
+ animation:none!important;
+ opacity:calc(.9 - .5 * var(--algar-arrow-pulse,0))!important;
+ transform:scale(calc(1.03 + .21 * var(--algar-arrow-pulse,0)));
 }
+#stage[data-graphics-pack="alternative"] #prologue :is(.p-way,#p-door-next) .way-mark:not(.ae-portal-active) .rem204-arrow:has(>.rem208-arrow-art)>g:not(.rem208-arrow-art){
+ display:inline!important;
+ fill:none!important;
+ stroke:#f2c88a!important;
+ stroke-width:1.15!important;
+ stroke-linejoin:round;
+ stroke-linecap:round;
+ transform-box:fill-box;
+ transform-origin:center;
+ scale:calc(1.03 + .21 * var(--algar-arrow-pulse,0));
+ opacity:calc(.9 - .5 * var(--algar-arrow-pulse,0));
+ filter:drop-shadow(0 0 4px #f7c97e);
+ pointer-events:none;
+}
+#stage[data-graphics-pack="alternative"] #prologue .rem204-arrow:has(>.rem208-arrow-art)>g:not(.rem208-arrow-art)>path{fill:none!important;stroke:#f2c88a!important}
+/* Static original-size outline if motion is disabled. */
+#stage.still #prologue .way-mark:not(.ae-portal-active) .way-echo{opacity:.7!important;transform:scale(1.05)}
+#stage[data-graphics-pack="alternative"].still #prologue .rem204-arrow:has(>.rem208-arrow-art)>g:not(.rem208-arrow-art){opacity:.7;scale:1.05}
 @media(prefers-reduced-motion:reduce){
- #stage #prologue :is(.p-way,#p-door-next):not(.algar-arrow-pressed) .way-mark:not(.ae-portal-active){filter:none!important}
+ #stage #prologue .way-mark:not(.ae-portal-active) .way-echo{opacity:.7!important;transform:scale(1.05)}
+ #stage[data-graphics-pack="alternative"] #prologue .rem204-arrow:has(>.rem208-arrow-art)>g:not(.rem208-arrow-art){opacity:.7;scale:1.05}
 }

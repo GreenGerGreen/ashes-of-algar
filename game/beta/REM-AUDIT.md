@@ -109,3 +109,7 @@
 # BETA 2.12 — restore synchronized arrow breathing
 
 - Both built-in graphics packs again have a gentle 2.8-second gold glow pulse. A single absolute-time phase on the stage is inherited by every standard arrow, including newly created scene markers; no per-arrow idle animation can drift or restart after tapping. Portals retain their existing effects. Explicit physical press feedback from 2.11 remains separate; release returns to the current shared phase. Stops when motion is disabled, reduced motion requested, or scene/page hidden. Editor transforms and explicit per-button glow retained. Syntax and shared phase math checked; iPad visual confirmation outstanding.
+
+# BETA 2.13 — restore the original expanding arrow outline
+
+- Restored the original algar-arrow-echo endpoints (2.4 s, scale 1.03 to 1.24, opacity .9 to .4) using the shared phase clock. The filled arrow no longer changes brightness during idle. Original uses its actual existing SVG echo path; Comic uses the matching vector outline behind the painted arrow, not a circle. No per-arrow animation restart on touch. Press feedback, editor transforms, portal behavior and reduced-motion support are retained. The Comic outline is a vector approximation of painted art; actual iPad visual confirmation outstanding.
