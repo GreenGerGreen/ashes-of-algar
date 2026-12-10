@@ -146,5 +146,5 @@ window.addEventListener('algar:scene-catalog-change',drawCatalog);
 window.algarSceneCatalog={open:openCatalog,archived,archive:archiveScene,current:currentSceneId,rows:allScenes,canonical:sceneId,capture};
 normalizeVestibule(db);save();
 new MutationObserver(()=>{if(panel.hidden&&panel.childNodes.length)panel.replaceChildren();}).observe(panel,{attributes:true,attributeFilter:['hidden']});
-window.algarSceneNavigator={open(){capture();panel.hidden=false;panel.style.display='flex';draw()},project,validProject,applyPublished:p=>{if(!validProject(p))throw Error('Неверный проект');restore({...p,characterLibrary:p.characterLibrary??null});},redraw:()=>{if(!panel.hidden)draw();drawCatalog();}};setInterval(()=>{if(!document.hidden&&!root.hidden&&api()&&!api().current().busy)capture()},3000);
+window.algarSceneNavigator={open(){capture();panel.hidden=false;panel.style.display='flex';draw()},project,validProject,applyPublished:p=>{if(!validProject(p))throw Error('Неверный проект');restore({...p,characterLibrary:p.characterLibrary??null});},redraw:()=>{if(!panel.hidden)draw();drawCatalog();}};setInterval(()=>{if(!document.hidden&&!root.hidden&&api()&&!api().current().busy)capture()},8000);
 })();

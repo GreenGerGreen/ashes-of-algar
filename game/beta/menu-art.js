@@ -11,7 +11,7 @@
  const imagePaths={ru:'assets/menu/background-ru.webp',intl:'assets/menu/background-international.webp',comic:'assets/alternate/menu/background-ru.jpg'};
  function load(key){
   if(!sources.has(key))sources.set(key,new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('Menu source: '+key));im.src=imagePaths[key];}).catch(e=>{sources.delete(key);throw e;}));
-  return sources.get(key);
+  const pending=sources.get(key);pending.then(()=>{if(sources.get(key)===pending)sources.delete(key);},()=>{});return pending;
  }
  function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
  function rect(im,layout,r){return [Math.floor(r[0]*im.width/layout.w),Math.floor(r[1]*im.height/layout.h),Math.ceil(r[2]*im.width/layout.w),Math.ceil(r[3]*im.height/layout.h)];}
@@ -62,15 +62,13 @@
   if(!frames.has(type))frames.set(type,(async()=>{
    const layout=type==='comic'?comic:original,c=makeSource(await load(type==='comic'?'comic':'intl'));
    if(layout.labels)layout.labels.forEach(r=>removeLabel(c,layout,r));
-   const urls=await Promise.all(layout.rects.map(r=>extract(c,layout,r)));c.width=c.height=1;return urls;
+   try{const urls=[];for(const r of layout.rects)urls.push(await extract(c,layout,r));return urls;}finally{c.width=c.height=0;}
   })().catch(e=>{frames.delete(type);throw e;}));
   return frames.get(type);
  }
  async function build(key,type,backgroundKey){
   const layout=backgroundKey==='comic'?comic:original;
-  const [im,buttons]=await Promise.all([load(backgroundKey),getFrames(type)]);
-  const c=makeSource(im);layout.rects.forEach(r=>erasePlate(c,layout,r));
-  return {background:await encode(c,'image/webp'),buttons,layout};
+  const buttons=await getFrames(type),im=await load(backgroundKey),c=makeSource(im);try{layout.rects.forEach(r=>erasePlate(c,layout,r));return {background:await encode(c,'image/webp'),buttons,layout};}finally{c.width=c.height=0;}
  }
  let current='';
  function localizeStory(lang){const button=document.getElementById('storyLaunch'),label=({ru:'Структура сюжета',en:'Story structure',es:'Estructura de la trama'})[lang]||'Структура сюжета';if(button&&button.textContent!==label)button.textContent=label;}

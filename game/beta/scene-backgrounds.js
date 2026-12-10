@@ -60,13 +60,14 @@ function showImage(el,src){if(src){if(el.getAttribute('src')!==src)el.setAttribu
 let menuUrl='',menuCandidate='',menuImageState='none',menuGeneration=0;
 function menuCover(on){stage.toggleAttribute('data-menu-loading',on);}
 function refreshMenu(){
+ if(!root.hidden)return;
  if(alternative&&!localSettled){menuCover(true);return;}
  const custom=alternative?urls.get(menuKey())||'':'',lang=document.documentElement.lang||'ru',pack=activePack==='alternative'?(window.algarAlternateAssets?.menuStatus(lang)||{state:'pending'}):{state:'none'};
  if(!custom&&pack.state==='pending'){menuCover(true);return;}
  const next=custom||pack.src||'';
  if(next!==menuCandidate){
   menuCandidate=next;menuImageState=next?'pending':'none';const ticket=++menuGeneration;
-  if(next){const im=new Image();let settled=false;const finish=ok=>{if(settled)return;settled=true;clearTimeout(timer);if(ticket!==menuGeneration)return;menuImageState=ok?'ready':'failed';refreshMenu();};const timer=setTimeout(()=>finish(false),15000);im.onerror=()=>finish(false);im.onload=()=>{if(typeof im.decode==='function')im.decode().then(()=>finish(true),()=>finish(!!im.naturalWidth));else finish(true);};im.src=next;}
+  if(next){const im=new Image();let settled=false;const finish=ok=>{if(settled)return;settled=true;clearTimeout(timer);im.onload=im.onerror=null;im.removeAttribute('src');if(ticket!==menuGeneration)return;menuImageState=ok?'ready':'failed';refreshMenu();};const timer=setTimeout(()=>finish(false),15000);im.onerror=()=>finish(false);im.onload=()=>{if(typeof im.decode==='function')im.decode().then(()=>finish(true),()=>finish(!!im.naturalWidth));else finish(true);};im.src=next;}
  }
  if(menuImageState==='pending'){menuCover(true);return;}
  const display=menuImageState==='ready'?next:'';
@@ -82,9 +83,9 @@ function forget(key){const prior=urls.get(key);if(prior)URL.revokeObjectURL(prio
 function all(database){return new Promise((resolve,reject)=>{const req=database.transaction('backgrounds','readonly').objectStore('backgrounds').getAll();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 function write(database,fn){return new Promise((resolve,reject)=>{const tx=database.transaction('backgrounds','readwrite');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Transaction aborted'));try{fn(tx.objectStore('backgrounds'));}catch(e){try{tx.abort();}catch{}reject(e);}});}
 const fallbackLabel=document.createElement('div');fallbackLabel.id='art-fallback-status';fallbackLabel.hidden=true;document.getElementById('version-stack')?.prepend(fallbackLabel);
-function updateFallback(missingBackground){const missingActor=alternative&&Array.from(root.querySelectorAll('img[src],canvas[data-alt-fallback]')).some(el=>{if(el.closest('[hidden]')||!el.getClientRects().length)return false;if(el.tagName==='CANVAS')return el.dataset.altFallback==='true';const src=el.getAttribute('src')||'';return src.startsWith('assets/characters/')&&!src.startsWith('assets/alternate/')&&!window.algarAlternateAssets?.alternate(src);});fallbackLabel.hidden=root.hidden||!alternative||(!missingBackground&&!missingActor);fallbackLabel.textContent=[missingBackground?'Фон не заменён':'',missingActor?'Персонаж не заменён':''].filter(Boolean).join(' · ');}
+function updateFallback(missingBackground){const missingActor=alternative&&Array.from(root.querySelectorAll('img[src],canvas[data-alt-fallback]')).some(el=>{if(el.closest('[hidden]')||!el.getClientRects().length)return false;if(el.tagName==='CANVAS')return el.dataset.altFallback==='true';const src=el.getAttribute('src')||'';return src.startsWith('assets/characters/')&&!src.startsWith('assets/alternate/')&&!window.algarAlternateAssets?.alternate(src);});const hidden=root.hidden||!alternative||(!missingBackground&&!missingActor),message=[missingBackground?'Фон не заменён':'',missingActor?'Персонаж не заменён':''].filter(Boolean).join(' · ');if(fallbackLabel.hidden!==hidden)fallbackLabel.hidden=hidden;if(fallbackLabel.textContent!==message)fallbackLabel.textContent=message;}
 function refresh(){
- refreshMenu();const base=currentKey(),k=editKey(base),normal=backgroundUrl(base),authored=alternative?backgroundUrl(altKey(base)):'',source=bg.getAttribute('src'),status=base&&!base.startsWith('custom:')&&activePack==='alternative'?(window.algarAlternateAssets?.backgroundStatus(source)||{state:'pending',src:''}):{state:'none',src:''},pack=status.state==='ready'?status.src:'';
+ if(root.hidden)refreshMenu();const base=currentKey(),k=editKey(base),normal=backgroundUrl(base),authored=alternative?backgroundUrl(altKey(base)):'',source=bg.getAttribute('src'),status=base&&!base.startsWith('custom:')&&activePack==='alternative'?(window.algarAlternateAssets?.backgroundStatus(source)||{state:'pending',src:''}):{state:'none',src:''},pack=status.state==='ready'?status.src:'';
  const changed=k!==activeKey;if(changed){activeKey=k;displayFailed='';}
  if(!base){useOriginal();updateFallback(false);return;}
  updateFallback(alternative&&!authored&&status.state==='none');
@@ -115,8 +116,8 @@ document.addEventListener('change',e=>{if(e.target.matches('[data-algar-pack-sel
 let scheduled=false;function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;refresh();});}
 new MutationObserver(schedule).observe(bg,{attributes:true,attributeFilter:['src','hidden','style']});
 new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
-new MutationObserver(refresh).observe(root,{attributes:true,attributeFilter:['hidden']});
+new MutationObserver(schedule).observe(root,{attributes:true,attributeFilter:['hidden']});
 document.addEventListener('algar-story-ready',schedule);window.addEventListener('algar:alternate-assets-ready',()=>{refresh();syncGraphicsUI();window.algarSceneNavigator?.redraw();});
-let lastPoll=0;setInterval(()=>{if(document.hidden)return;const now=performance.now();if(root.classList.contains('algar-editor-active')&&now-lastPoll<600)return;lastPoll=now;refresh();},200);
+setInterval(()=>{if(!document.hidden&&!root.hidden)refresh();},1200);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule();});
 })();
