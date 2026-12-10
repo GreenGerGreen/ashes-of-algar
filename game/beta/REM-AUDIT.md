@@ -65,3 +65,8 @@
 
 - Ten replacement Alan and Irel sprites on a common 900x1200 alpha canvas, aligned by facial landmarks and preserving aspect ratio. Existing rem201 pose keys are retained; rem201 bitmap files are not deleted.
 - Alan and Irel use the same stage baseline and comparable portrait scale in scripted dialogue, with Irel's eye line lower. Existing editor transforms remain available. Existing Veran and seated Katrin framing adjusted, not redrawn. Multiple Irel emotion keys still share a pose. Full browser visual verification outstanding.
+
+# BETA 2.04 — open luminous scene controls
+
+- Replaced alternate inspection, dialogue, action and power plates with transparent vector outlines, gold soft bloom and clean active state. Straight scene arrows have two disconnected hollow shapes without a circular frame, preserving direction and editor rotation. Existing portal and swipe mechanics retained; hidden markers remain dotted and unfilled.
+- Suppressed native Safari tap highlight, rectangular button backgrounds and box shadows for scene controls. Editor previews use matching outlines. Original graphics untouched. Syntax verified; iPad Safari visual confirmation outstanding.
