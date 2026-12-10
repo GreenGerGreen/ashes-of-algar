@@ -40,6 +40,11 @@ function sanitize(raw){
    if(transitionTypes.some(([id])=>id===p.transitionType))q.transitionType=p.transitionType;
    if(Number.isFinite(p.transitionDuration))q.transitionDuration=clamp(p.transitionDuration,200,1800);
    if(Number.isFinite(p.transitionIntensity))q.transitionIntensity=clamp(p.transitionIntensity,0,100);
+   // Explicit null means unpinned; old arrow settings are migrated only if
+   // they were effective before a global or scene-wide override was introduced.
+   if(own(p,'transitionEffect'))q.transitionEffect=cleanEffect(p.transitionEffect);
+   else if(!cleanEffect(v.transition?.effect)&&!cleanEffect(raw[defaultTransitionKey]?.transition?.effect)&&(q.transitionType||q.transitionDuration!==undefined||q.transitionIntensity!==undefined))q.transitionEffect=cleanEffect({type:q.transitionType||'auto',duration:q.transitionDuration,intensity:q.transitionIntensity});
+   else q.transitionEffect=null;
    rec.elements[k]=q;
   }
   for(const [k,p] of Object.entries(v.extra||{}).slice(0,100)){
@@ -282,7 +287,7 @@ function refresh(rebuild=true){
  if(k!==lastScene){newButtonKey='';if(lastScene)histories.set(lastScene,{undo,redo});const h=histories.get(k);undo=h?.undo||[];redo=h?.redo||[];sliderDirections.clear();for(const e of root.querySelectorAll(selector))clear(e);for(const e of extras.values())e.remove();extras.clear();selected='';drag=pinch=null;touches.clear();lastScene=k;lastSignature='';}
  for(const [id,e] of extras)if(!r?.extra[id]){e.remove();extras.delete(id);}
  for(const [id,c] of Object.entries(r?.extra||{}))makeExtra(id,c);
- const list=elements();for(const e of detached.keys())if(!list.includes(e))removeLabel(e);
+ const list=elements();migrateSceneEffect(r,list);for(const e of detached.keys())if(!list.includes(e))removeLabel(e);
  for(const e of list){const p=item(key(e));apply(e,p);placeLabel(e,p);e.classList.toggle('algar-editor-selected',active&&key(e)===selected);e.toggleAttribute('data-ae-new-button',active&&key(e)===newButtonKey);}
  applyLight(null);
  const sig=list.map(e=>key(e)).join('|');
@@ -364,43 +369,64 @@ root.addEventListener('pointermove',ev=>{
  }else if(drag?.id===ev.pointerId){const r=root.getBoundingClientRect(),p=item(selected,true);if(r.width&&r.height){let dx=ev.clientX-drag.x,dy=ev.clientY-drag.y;if(gridEnabled&&drag.center){const g=snapCenter(drag.center.x+dx,drag.center.y+dy,r);dx=g.x-drag.center.x;dy=g.y-drag.center.y;}p.x=clamp(drag.bx+dx*100/r.width,-100,100);p.y=clamp(drag.by+dy*100/r.height,-100,100);dirty=true;refresh(false);}}
 },true);
 for(const type of ['pointerup','pointercancel','lostpointercapture'])root.addEventListener(type,ev=>{if(!touches.has(ev.pointerId))return;const wasPinch=!!pinch;touches.delete(ev.pointerId);drag=pinch=null;if(wasPinch&&type==='pointerup')snapCurrentButton();if(dirty)persist();if(active)renderFields();},true);
-function globalEffect(){return data[defaultTransitionKey]?.transition?.effect||null;}
-function sceneEffect(){return rec()?.transition?.effect||null;}
-function effectFor(p){return sceneEffect()||globalEffect()||{type:p?.transitionType||'auto',duration:p?.transitionDuration,intensity:p?.transitionIntensity};}
+function globalEffect(){return data[defaultTransitionKey]?.transition?.effect||{type:'auto'};}
+function pinnedEffect(p){return cleanEffect(p?.transitionEffect);}
+function effectFor(p){return pinnedEffect(p)||globalEffect();}
+function isTransitionArrow(e,p){
+ return e instanceof HTMLButtonElement&&(p?.kind==='arrow'||(!p?.kind||p.kind==='original')&&nativeKind(e)==='arrow');
+}
+// Convert a 2.17 scene-level pin into independent pins, without changing
+// other scenes or the global default. Wait for the actual navigation controls.
+function migrateSceneEffect(r,list){
+ const legacy=cleanEffect(r?.transition?.effect);
+ if(!legacy||root.hidden||state().busy)return;
+ const arrows=list.filter(e=>isTransitionArrow(e,item(key(e)))&&!item(key(e))?.deleted);
+ if(!arrows.length)return;
+ for(const [k,p] of Object.entries(r.elements||{}))if(p.kind==='arrow'||p.transitionType||p.route||r.extra[k]?.route){if(!pinnedEffect(p))p.transitionEffect={...legacy};}
+ for(const e of arrows){const p=item(key(e),true);if(!pinnedEffect(p))p.transitionEffect={...legacy};}
+ delete r.transition.effect;persist();
+}
 function transitionSettings(e,p,route){
  const effect=effectFor(p),type=effect.type||'auto',portal=normalizeArrowShape(p?.arrowShape)==='portal';
  const resolved=type==='auto'?(portal?'ripple':route?'cinema':'original'):type;
  return {type:resolved,duration:effect.duration??(resolved==='ripple'?800:resolved==='mist'?850:resolved==='walk'?900:500),intensity:effect.intensity??65};
 }
-function setEffect(p,patch){
- if(sceneEffect()){rec(true).transition.effect=cleanEffect({...sceneEffect(),...patch});}
- else{const r=data[defaultTransitionKey]||(data[defaultTransitionKey]={elements:dictionary(),extra:dictionary(),light:{},transition:{}});r.transition.effect=cleanEffect({...effectFor(p),...patch});}
+function setEffect(p,patch,arrowKey=''){
+ if(arrowKey&&pinnedEffect(p)){
+  item(arrowKey,true).transitionEffect=cleanEffect({...pinnedEffect(p),...patch});
+ }else{
+  const r=data[defaultTransitionKey]||(data[defaultTransitionKey]={elements:dictionary(),extra:dictionary(),light:{},transition:{}});
+  r.transition.effect=cleanEffect({...globalEffect(),...patch});
+ }
  dirty=true;persist();
 }
 let routeGroupSelection=null,routeGroupKey='';
 function renderSceneTransition(e,p){
  const section=q('#ae-transition');section.replaceChildren();
- const heading=document.createElement('strong');heading.textContent='Переход между сценами';section.append(heading);
- const arrow=e instanceof HTMLButtonElement&&(p.kind==='arrow'||(!p.kind||p.kind==='original')&&nativeKind(e)==='arrow');
- const routes=namedRoutes(),groups=[...new Set(routes.map(x=>x.group||'Другие сцены'))];
- const route=p.route|| (arrow?rec()?.extra[key(e)]?.route:'')||'';
- const groupOf=x=>x.group||'Другие сцены';
- if(routeGroupKey!==selected){routeGroupKey=selected;routeGroupSelection=routes.find(x=>x.id===route)?groupOf(routes.find(x=>x.id===route)):groups[0];}
- const group=document.createElement('select');group.setAttribute('aria-label','Группа сцен');for(const v of groups)group.add(new Option(v,v));group.value=routeGroupSelection||groups[0]||'';group.disabled=!arrow;
- group.onchange=()=>{routeGroupSelection=group.value;renderSceneTransition(e,p);};section.append(group);
- const label=document.createElement('label');label.textContent='Переход в сцену';section.append(label);
- const row=document.createElement('div');row.className='ae-route-row';
- const target=document.createElement('select');target.setAttribute('aria-label','Переход в сцену');target.add(new Option(arrow?'Без нового перехода':'Выберите стрелку на сцене',''));for(const x of routes.filter(x=>groupOf(x)===group.value))target.add(new Option(x.label+(x.state==='planned'?' (не готова)':x.state==='locked'?' (закрыта сюжетом)':''),x.id));target.value=route;target.disabled=!arrow;target.onchange=()=>{snapshot();change('route',target.value);if(target.value)change('action','');persist();renderFields();};
- const clip=document.createElement('button');clip.type='button';clip.className='ae-clip';clip.title='Закрепить анимацию за текущей сценой';clip.setAttribute('aria-label',clip.title);clip.setAttribute('aria-pressed',String(!!sceneEffect()));clip.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5 11 21a6 6 0 0 1-8.5-8.5L13 2a4 4 0 0 1 5.7 5.7L8.3 18a2 2 0 0 1-2.8-2.8l9.2-9.2"/></svg>';
- clip.onclick=()=>{snapshot();const r=rec(true);if(sceneEffect())delete r.transition.effect;else r.transition.effect=cleanEffect(effectFor(p));persist();renderFields();};
- row.append(target,clip);section.append(row);
- const hint=document.createElement('p');hint.className='ae-transition-note';hint.setAttribute('role','status');hint.textContent=sceneEffect()?'Эта анимация перехода закреплена только за этой сценой':'Общий эффект переходов. Скрепочка закрепляет эффект за текущей сценой.';section.append(hint);
- const current=effectFor(p),settings=()=>transitionSettings(e,p,route||null);
- selectControl(section,'Вид перехода',current.type,transitionTypes,v=>{setEffect(p,{type:v});renderFields();});
+ const arrow=isTransitionArrow(e,p),arrowKey=arrow?key(e):'';
+ const heading=document.createElement('strong');heading.textContent=arrow?'Вид перехода':'Общий вид перехода';section.append(heading);
+ let route='';
+ if(arrow){
+  const routes=namedRoutes(),groups=[...new Set(routes.map(x=>x.group||'Другие сцены'))];
+  route=p.route||rec()?.extra[arrowKey]?.route||'';
+  const groupOf=x=>x.group||'Другие сцены',groupIdentity=(checkpointKey()||sceneKey())+'|'+arrowKey;
+  if(routeGroupKey!==groupIdentity){routeGroupKey=groupIdentity;routeGroupSelection=routes.find(x=>x.id===route)?groupOf(routes.find(x=>x.id===route)):groups[0];}
+  const group=document.createElement('select');group.setAttribute('aria-label','Группа сцен');for(const v of groups)group.add(new Option(v,v));group.value=routeGroupSelection||groups[0]||'';
+  group.onchange=()=>{routeGroupSelection=group.value;renderSceneTransition(e,item(arrowKey)||{});};section.append(group);
+  const label=document.createElement('label');label.textContent='Переход в сцену';section.append(label);
+  const row=document.createElement('div');row.className='ae-route-row';
+  const target=document.createElement('select');target.setAttribute('aria-label','Переход в сцену');target.add(new Option(e.dataset.aeExtra?'Без нового перехода':'Исходный: '+title(e),''));for(const x of routes.filter(x=>groupOf(x)===group.value))target.add(new Option(x.label+(x.state==='planned'?' (не готова)':x.state==='locked'?' (закрыта сюжетом)':''),x.id));target.value=route;target.onchange=()=>{snapshot();change('route',target.value);if(target.value)change('action','');persist();renderFields();};
+  const clip=document.createElement('button');clip.type='button';clip.className='ae-clip';clip.title='Закрепить анимацию за этой кнопкой перехода';clip.setAttribute('aria-label',clip.title);clip.setAttribute('aria-pressed',String(!!pinnedEffect(p)));clip.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5 11 21a6 6 0 0 1-8.5-8.5L13 2a4 4 0 0 1 5.7 5.7L8.3 18a2 2 0 0 1-2.8-2.8l9.2-9.2"/></svg>';
+  clip.onclick=()=>{snapshot();const record=item(arrowKey,true);record.transitionEffect=pinnedEffect(record)?null:cleanEffect(globalEffect());persist();renderFields();};
+  row.append(target,clip);section.append(row);
+  const hint=document.createElement('p');hint.className='ae-transition-note';hint.setAttribute('role','status');hint.textContent=pinnedEffect(p)?'Эта анимация перехода закреплена только за этой кнопкой перехода':'Используется общий эффект. Скрепочка закрепляет анимацию за выбранной кнопкой.';section.append(hint);
+ }else{routeGroupKey='';routeGroupSelection=null;}
+ const current=effectFor(arrow?p:null),settings=()=>transitionSettings(arrow?e:null,arrow?(item(arrowKey)||{}):null,route||null);
+ selectControl(section,'Анимация',current.type,transitionTypes,v=>{setEffect(arrow?(item(arrowKey)||{}):null,{type:v},arrowKey);renderFields();});
  const t=settings();
  if(!['original','instant'].includes(t.type)||current.type==='auto'){
-  control(section,'Длительность, мс',t.duration,200,1800,50,v=>setEffect(p,{duration:v}));
-  control(section,'Интенсивность, %',t.intensity,0,100,1,v=>setEffect(p,{intensity:v}));
+  control(section,'Длительность, мс',t.duration,200,1800,50,v=>setEffect(arrow?(item(arrowKey)||{}):null,{duration:v},arrowKey));
+  control(section,'Интенсивность, %',t.intensity,0,100,1,v=>setEffect(arrow?(item(arrowKey)||{}):null,{intensity:v},arrowKey));
  }
  const test=document.createElement('button');test.type='button';test.textContent='Предпросмотр эффекта';test.disabled=['original','instant'].includes(t.type);test.onclick=()=>runTransition(settings(),()=>true,true);section.append(test);
 }
