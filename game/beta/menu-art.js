@@ -1,4 +1,4 @@
-/* BETA 2.14 — source-art menu plates, separate live labels. */
+/* BETA 2.15 — source-art menu plates, separate live labels. */
 (function menuArt(){
  'use strict';
  const stage=document.getElementById('stage');
@@ -90,6 +90,9 @@
    const {background,buttons,layout}=entry.result;
    stage.style.setProperty('--algar-menu-bg','url("'+background+'")');
    stage.style.setProperty('--algar-menu-extra','url("'+buttons[1]+'")');
+   const [ex0,ey0,ex1,ey1]=layout.rects[1];
+   stage.style.setProperty('--algar-menu-standard-width',((ex1-ex0)/layout.w*100)+'%');
+   stage.style.setProperty('--algar-menu-standard-height',((ey1-ey0)/layout.h*100)+'%');
    ids.forEach((id,i)=>{
     const b=document.getElementById(id),[x0,y0,x1,y1]=layout.rects[i];
     b.style.setProperty('--menu-art','url("'+buttons[i]+'")');

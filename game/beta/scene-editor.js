@@ -69,6 +69,7 @@ function migrateExtraPositions(record){
 }
 let data=dictionary();try{data=sanitize(JSON.parse(localStorage.getItem(STORAGE)||'{}'));}catch{}
 let replaySource=null;
+let newButtonKey='';
 let active=false,selected='',undo=[],redo=[],lastScene='',lastSignature='',drag=null,pinch=null,seq=0,frame=0,dirty=false;
 const histories=new Map();const touches=new Map(),base=new WeakMap(),extras=new Map();
 const style=document.createElement('style');
@@ -92,7 +93,7 @@ style.textContent+='#prologue .p-way .way-mark,#prologue #p-door-next .way-mark{
 style.textContent+='#algar-editor-panel .ae-section{display:flex;flex-direction:column;gap:4px;border:1px solid #806342;border-radius:5px;padding:6px;margin:5px 0;background:#2d241b}#algar-editor-panel .ae-section>strong{color:#f4d8a4;border-bottom:1px solid #806342;padding-bottom:4px}';
 document.head.append(style);
 const toggle=document.createElement('button');toggle.type='button';toggle.id='algar-editor-toggle';toggle.textContent='⚙ Редактор';root.append(toggle);
-const panel=document.createElement('section');panel.id='algar-editor-panel';panel.hidden=true;panel.innerHTML='<strong id="ae-handle">⠿ Редактор сцены<button id="ae-close" type="button" aria-label="Закрыть редактор">×</button></strong><div id="ae-scroll"><section class="ae-section"><strong>Сцены</strong><label for="ae-scene-name">Название сцены</label><div id="ae-scene-name-row"><input id="ae-scene-name" type="text" maxlength="100" placeholder="Введите название сцены"><button id="ae-scene-confirm" type="button" aria-label="Подтвердить название сцены">✓</button></div><label>Графический комплект<select data-algar-pack-select aria-label="Графический комплект"></select></label><button type="button" data-algar-pack-create>+ Создать комплект</button><button type="button" data-algar-pack-rename>Переименовать комплект</button><button id="ae-background">Фон сцены</button><button id="ae-art">Графика и слои</button><button id="ae-create-scene">Создать сцену</button><button id="ae-all-scenes">Все сцены</button><button id="ae-delete-scene">Удалить эту сцену</button><button id="ae-navigator">Навигатор сцен</button><button id="ae-publish">GitHub · Публикация</button><button id="ae-scene-dialogues">Диалоги сцены</button></section><section class="ae-section"><strong>Кнопки</strong><button data-act="add">Добавить тип взаимодействия</button><div id="ae-add-types" hidden></div><div id="ae-fields"></div><div id="ae-actions"><button data-act="duplicate">Дублировать</button><button data-act="remove">Скрыть / вернуть</button><button data-act="delete">В корзину</button><button data-act="reset">Сброс элемента</button></div><details id="ae-trash"><summary>Корзина удалённых элементов</summary><div id="ae-trash-list"></div></details></section><p id="ae-status" role="status"></p></div>';
+const panel=document.createElement('section');panel.id='algar-editor-panel';panel.hidden=true;panel.innerHTML='<strong id="ae-handle">⠿ Редактор сцены<button id="ae-close" type="button" aria-label="Закрыть редактор">×</button></strong><div id="ae-scroll"><section class="ae-section"><strong>Сцены</strong><label for="ae-scene-name">Название сцены</label><div id="ae-scene-name-row"><input id="ae-scene-name" type="text" maxlength="100" placeholder="Введите название сцены"><button id="ae-scene-confirm" type="button" aria-label="Подтвердить название сцены">✓</button></div><label>Графический комплект<select data-algar-pack-select aria-label="Графический комплект"></select></label><button type="button" data-algar-pack-rename>Переименовать комплект</button><button id="ae-background">Фон сцены</button><button id="ae-art">Графика и слои</button><button id="ae-create-scene">Создать сцену</button><button id="ae-all-scenes">Все сцены</button><button id="ae-delete-scene">Удалить эту сцену</button><button id="ae-navigator">Навигатор сцен</button><button id="ae-publish">GitHub · Публикация</button><button id="ae-scene-dialogues">Диалоги сцены</button></section><section class="ae-section"><strong>Кнопки</strong><button data-act="add">Добавить тип взаимодействия</button><div id="ae-add-types" hidden></div><div id="ae-fields"></div><div id="ae-actions"><button data-act="duplicate">Дублировать</button><button data-act="remove">Скрыть / вернуть</button><button data-act="delete">В корзину</button><button data-act="reset">Сброс элемента</button></div><details id="ae-trash"><summary>Корзина удалённых элементов</summary><div id="ae-trash-list"></div></details></section><p id="ae-status" role="status"></p></div>';
 root.append(panel);
 const handle=panel.querySelector('#ae-handle');let panelDrag=null;
 function positionPanel(x,y){const r=root.getBoundingClientRect(),p=panel.getBoundingClientRect();panel.style.right='auto';panel.style.left=clamp(x,0,Math.max(0,r.width-p.width))+'px';panel.style.top=clamp(y,0,Math.max(0,r.height-p.height))+'px';}
@@ -215,11 +216,11 @@ function applyLight(r){
 function refresh(rebuild=true){
  if(bridge()?.dialoguePreviewActive?.())return;
  const k=checkpointKey()||sceneKey(),r=rec();syncSceneName();renderArtLayers(k,r);
- if(k!==lastScene){if(lastScene)histories.set(lastScene,{undo,redo});const h=histories.get(k);undo=h?.undo||[];redo=h?.redo||[];sliderDirections.clear();for(const e of root.querySelectorAll(selector))clear(e);for(const e of extras.values())e.remove();extras.clear();selected='';drag=pinch=null;touches.clear();lastScene=k;lastSignature='';}
+ if(k!==lastScene){newButtonKey='';if(lastScene)histories.set(lastScene,{undo,redo});const h=histories.get(k);undo=h?.undo||[];redo=h?.redo||[];sliderDirections.clear();for(const e of root.querySelectorAll(selector))clear(e);for(const e of extras.values())e.remove();extras.clear();selected='';drag=pinch=null;touches.clear();lastScene=k;lastSignature='';}
  for(const [id,e] of extras)if(!r?.extra[id]){e.remove();extras.delete(id);}
  for(const [id,c] of Object.entries(r?.extra||{}))makeExtra(id,c);
  const list=elements();for(const e of detached.keys())if(!list.includes(e))removeLabel(e);
- for(const e of list){const p=item(key(e));apply(e,p);placeLabel(e,p);e.classList.toggle('algar-editor-selected',active&&key(e)===selected);}
+ for(const e of list){const p=item(key(e));apply(e,p);placeLabel(e,p);e.classList.toggle('algar-editor-selected',active&&key(e)===selected);e.toggleAttribute('data-ae-new-button',active&&key(e)===newButtonKey);}
  applyLight(null);
  const sig=list.map(e=>key(e)).join('|');
  if(active&&rebuild&&sig!==lastSignature){lastSignature=sig;renderList(list);renderFields();}
@@ -273,7 +274,7 @@ function renderFields(){
 }
 function select(k){selected=k;refresh(false);renderFields();}
 function mode(on){
- if(!on)dialogueWindow.hidden=true;active=on;root.classList.toggle('algar-editor-active',on);panel.hidden=!on;toggle.textContent='⚙ Редактор';toggle.style.visibility=on?'hidden':'';
+ if(!on){dialogueWindow.hidden=true;newButtonKey='';}active=on;root.classList.toggle('algar-editor-active',on);panel.hidden=!on;toggle.textContent='⚙ Редактор';toggle.style.visibility=on?'hidden':'';
  if(on){lastSignature='';refresh();if(panel.style.left)positionPanel(parseFloat(panel.style.left),parseFloat(panel.style.top));}else{selected='';drag=pinch=null;touches.clear();refresh(false);if(dirty)persist();}
 }
 const artLayer=document.createElement('div');artLayer.id='ae-art-layers';artLayer.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden';document.getElementById('p-world').append(artLayer);let artSignature='';
@@ -380,15 +381,62 @@ root.addEventListener('click',ev=>{
  
 },true);
 root.addEventListener('keydown',ev=>{if(active&&!(panel.contains(ev.target)||dialogueWindow.contains(ev.target)||ev.target.closest?.('#algar-scene-navigator'))&&!toggle.contains(ev.target)&&['Enter',' ','ArrowLeft','ArrowRight','Escape'].includes(ev.key)){ev.preventDefault();ev.stopImmediatePropagation();if(ev.key==='Escape')mode(false);}},true);
+// The indicator is transient UI state, never a saved scene property.
+const newButtonStyle=document.createElement('style');
+newButtonStyle.textContent='#prologue.algar-editor-active button[data-ae-new-button]{outline:2px solid #9dffb9!important;outline-offset:3px!important;box-shadow:0 0 9px 3px #63e99baf,0 0 18px 5px #35cb7b66!important;border-radius:12px!important}';
+document.head.append(newButtonStyle);
+function clearNewButton(){
+ if(!newButtonKey)return;
+ newButtonKey='';for(const el of root.querySelectorAll('[data-ae-new-button]'))el.removeAttribute('data-ae-new-button');
+}
+document.addEventListener('pointerdown',clearNewButton,true);
+// Find the nearest available translated rectangle. Candidate positions are
+// the preferred position and the edges of obstacles, so narrow gaps are not missed.
+function freeButtonOffset(e){
+ const bounds=root.getBoundingClientRect(),box=e.getBoundingClientRect(),gap=8;
+ if(!bounds.width||!bounds.height||!box.width||!box.height)return null;
+ const rects=[];
+ const push=el=>{if(!el||el===e||!visible(el))return;const b=el.getBoundingClientRect();if(b.width&&b.height)rects.push(b);};
+ for(const other of elements()){
+  if(other===e||!(other instanceof HTMLButtonElement)||item(key(other))?.deleted)continue;
+  push(other);push(detached.get(other)?.node);
+ }
+ push(panel);
+ for(const id of ['p-back','p-journal-button','committee-map-button','version-stack'])push(document.getElementById(id));
+ const ownLabel=detached.get(e)?.node,lr=ownLabel&&!ownLabel.hidden?ownLabel.getBoundingClientRect():null;
+ const b={left:Math.min(box.left,lr?.left??box.left),top:Math.min(box.top,lr?.top??box.top),right:Math.max(box.right,lr?.right??box.right),bottom:Math.max(box.bottom,lr?.bottom??box.bottom)};
+ const minX=bounds.left+gap-b.left,maxX=bounds.right-gap-b.right,minY=bounds.top+gap-b.top,maxY=bounds.bottom-gap-b.bottom;
+ if(minX>maxX||minY>maxY)return null;
+ const xs=new Set([clamp(0,minX,maxX),minX,maxX]),ys=new Set([clamp(0,minY,maxY),minY,maxY]);
+ for(const r of rects){xs.add(clamp(r.left-gap-b.right,minX,maxX));xs.add(clamp(r.right+gap-b.left,minX,maxX));ys.add(clamp(r.top-gap-b.bottom,minY,maxY));ys.add(clamp(r.bottom+gap-b.top,minY,maxY));}
+ let best=null,score=Infinity;
+ for(const x of xs)for(const y of ys){
+  const d=x*x+y*y;if(d>=score)continue;
+  if(rects.some(r=>b.left+x<r.right+gap-0.01&&b.right+x>r.left-gap+0.01&&b.top+y<r.bottom+gap-0.01&&b.bottom+y>r.top-gap+0.01))continue;
+  best={x:x*100/bounds.width,y:y*100/bounds.height};score=d;
+ }
+ return best;
+}
 function add(duplicate,kind='arrow'){
  const e=find(selected),r=rec(true),routes=bridge()?.routes()||[];
  if(duplicate&&!(e instanceof HTMLButtonElement))return;
  
- snapshot();let k;do{k='extra-'+Date.now().toString(36)+'-'+(++seq).toString(36);}while(own(r.extra,k));
+ const before=JSON.stringify(rec()||null),priorSelected=selected;let k;do{k='extra-'+Date.now().toString(36)+'-'+(++seq).toString(36);}while(own(r.extra,k));
  const source=duplicate?(r.extra[selected]?.source||selected):'';
  r.extra[k]={source};if(duplicate&&r.extra[selected]?.route)r.extra[k].route=r.extra[selected].route;
  r.elements[k]=duplicate?{kind:nativeKind(e),...item(selected),removed:false,deleted:false,x:(item(selected)?.x||0)+4,y:(item(selected)?.y||0)+4}:{x:0,y:0,kind,caption:false};
- selected=k;lastSignature='';refresh();select(k);persist();
+ // Measure the actual rendered button before committing it to the scene.
+ selected=k;lastSignature='';refresh(false);
+ const created=find(k),offset=created&&freeButtonOffset(created);
+ if(!offset){
+  delete r.extra[k];delete r.elements[k];extras.get(k)?.remove();extras.delete(k);
+  selected=priorSelected;lastSignature='';refresh();renderFields();
+  say('Нет свободного места для новой кнопки. Освободите участок сцены или переместите окно редактора.');return;
+ }
+ undo.push(before);if(undo.length>80)undo.shift();redo=[];
+ r.elements[k].x=(r.elements[k].x||0)+offset.x;
+ r.elements[k].y=(r.elements[k].y||0)+offset.y;
+ newButtonKey=k;lastSignature='';refresh();select(k);persist();
 }
 panel.onclick=ev=>{
  const a=ev.target.closest('button')?.dataset.act;if(!a)return;

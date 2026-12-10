@@ -1,4 +1,4 @@
-/* BETA 2.14 — only the main-menu layer and Comic settings panel. */
+/* BETA 2.15 — only the main-menu layer and Comic settings panel. */
 #stage[data-menu-frames]:not([data-menu-loading]):not(.prologue-active){background-image:var(--algar-menu-bg)!important}
 #stage[data-menu-frames]>nav>.menuBtn{
  left:var(--menu-left)!important;top:var(--menu-top)!important;width:var(--menu-width)!important;height:var(--menu-height)!important;
@@ -14,8 +14,13 @@
  border:0!important;border-radius:0!important;box-shadow:none!important;
  color:#f1d8b8!important;text-shadow:0 1px 3px #000!important;filter:none;line-height:1.15;
 }
-#stage[data-menu-frames^="comic"]>nav>:is(#storyLaunch,#stableReturn,#archiveLaunch){background-image:url('assets/alternate/ui/button.svg')!important}
-#stage[data-menu-frames]>nav>:is(#storyLaunch,#stableReturn){font-size:1.05cqw;padding:.4cqw 1.15cqw;white-space:normal}
+#stage[data-menu-frames^="comic"]>nav>#archiveLaunch{background-image:url('assets/alternate/ui/button.svg')!important}
+/* Match the regular Resume plate dimensions and its source art, not a squeezed frame. */
+#stage>nav>:is(#storyLaunch,#stableReturn){width:var(--algar-menu-standard-width,23.4%);height:var(--algar-menu-standard-height,6.7%);box-sizing:border-box;display:grid;place-items:center;font-size:1.62cqw;padding:0 1.6cqw;white-space:normal}
+#stage[data-menu-frames]>nav>:is(#storyLaunch,#stableReturn){background-size:100% 100%!important;font-family:Georgia,'Times New Roman',serif;font-weight:400;font-size:1.62cqw;line-height:1.15}
+#settingsContent .graphics-pack-actions{display:flex;flex-direction:column;gap:.45cqw;min-width:0;align-items:stretch}
+#settingsContent .graphics-pack-actions select{width:100%;min-width:0}
+#settingsContent .graphics-pack-actions button{margin:0;width:100%;min-height:2.4cqw;padding:.35cqw .65cqw;font-size:1.05cqw;white-space:normal}
 #stage[data-menu-frames]>nav>:is(#registryLaunch,#archiveLaunch){height:6.4%;font-size:1.62cqw;padding:.35cqw 1.2cqw;white-space:normal}
 @media(hover:hover) and (pointer:fine){#stage[data-menu-frames]>nav>button:not(:disabled):hover{filter:brightness(1.19) drop-shadow(0 0 .45cqw #d4a46799)}}
 #stage[data-menu-frames]>nav>button:not(:disabled):active{filter:brightness(1.2);transform:scale(.985)}
