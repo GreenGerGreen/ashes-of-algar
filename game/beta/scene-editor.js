@@ -124,14 +124,16 @@ style.textContent+=`
 #ae-transition .ae-transition-note{font-size:.92em;color:#d3d5ab;line-height:1.3}
 #ae-grid-options{border:1px solid #806342;border-radius:4px;padding:4px}
 #ae-grid-options[hidden],#ae-scene-grid[hidden]{display:none!important}
-#ae-grid-options .ae-grid-steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
-#ae-grid-options input[type=number]{color:#000!important;background:#fff!important;padding:3px}
+#ae-grid-options .ae-grid-steps{display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
+#algar-editor-panel #ae-grid-options .ae-grid-steps label{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 6px;align-items:center;margin:2px 0}
+#ae-grid-options .ae-grid-steps output{font-variant-numeric:tabular-nums;color:#f1d3a0}
+#algar-editor-panel #ae-grid-options input[type=range]{grid-column:1/-1;width:100%;margin:1px 0 3px;accent-color:#d6b479;touch-action:pan-y}
 #ae-grid-options small{color:#d8c6a9;display:block}
 #ae-scene-grid{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;overflow:hidden}
 `;
 document.head.append(style);
 const toggle=document.createElement('button');toggle.type='button';toggle.id='algar-editor-toggle';toggle.textContent='⚙ Редактор';root.append(toggle);
-const panel=document.createElement('section');panel.id='algar-editor-panel';panel.hidden=true;panel.innerHTML='<strong id="ae-handle">⠿ Редактор сцены<button id="ae-close" type="button" aria-label="Закрыть редактор">×</button></strong><div id="ae-scroll"><div id="ae-columns"><section class="ae-section" id="ae-scenes-column"><strong>Сцены</strong><label for="ae-scene-name">Название сцены</label><div id="ae-scene-name-row"><input id="ae-scene-name" type="text" maxlength="100" placeholder="Введите название сцены"><button id="ae-scene-confirm" type="button" aria-label="Подтвердить название сцены">✓</button></div><button id="ae-background">Фон сцены</button><button id="ae-art">Графика и слои</button><button id="ae-create-scene">Создать сцену</button><button id="ae-all-scenes">Все сцены</button><button id="ae-delete-scene">Удалить эту сцену</button><button id="ae-navigator">Навигатор сцен</button><button id="ae-publish">GitHub · Публикация</button><button id="ae-scene-dialogues">Диалоги сцены</button><div id="ae-transition"></div></section><section class="ae-section" id="ae-buttons-column"><strong>Кнопки</strong><button id="ae-grid-toggle" type="button" aria-pressed="false">▦ Сетка</button><div id="ae-grid-options" hidden><div class="ae-grid-steps"><label>Шаг X, px<input id="ae-grid-x" type="number" min="20" max="1920" step="1" value="120"></label><label>Шаг Y, px<input id="ae-grid-y" type="number" min="20" max="1080" step="1" value="120"></label></div><button id="ae-grid-reset" type="button">Выставить сетку по стандарту</button><small>Шаг на холсте 3840 × 2160. Центр кнопки притягивается к перекрестию при перемещении.</small></div><button data-act="add">Добавить тип взаимодействия</button><div id="ae-add-types" hidden></div><div id="ae-fields"></div><div id="ae-actions"><button data-act="duplicate">Дублировать</button><button data-act="remove">Скрыть / вернуть</button><button data-act="delete">В корзину</button><button data-act="reset">Сброс элемента</button></div><details id="ae-trash"><summary>Корзина удалённых элементов</summary><div id="ae-trash-list"></div></details></section></div><p id="ae-status" role="status"></p></div>';
+const panel=document.createElement('section');panel.id='algar-editor-panel';panel.hidden=true;panel.innerHTML='<strong id="ae-handle">⠿ Редактор сцены<button id="ae-close" type="button" aria-label="Закрыть редактор">×</button></strong><div id="ae-scroll"><div id="ae-columns"><section class="ae-section" id="ae-scenes-column"><strong>Сцены</strong><label for="ae-scene-name">Название сцены</label><div id="ae-scene-name-row"><input id="ae-scene-name" type="text" maxlength="100" placeholder="Введите название сцены"><button id="ae-scene-confirm" type="button" aria-label="Подтвердить название сцены">✓</button></div><button id="ae-background">Фон сцены</button><button id="ae-art">Графика и слои</button><button id="ae-create-scene">Создать сцену</button><button id="ae-all-scenes">Все сцены</button><button id="ae-delete-scene">Удалить эту сцену</button><button id="ae-navigator">Навигатор сцен</button><button id="ae-publish">GitHub · Публикация</button><button id="ae-scene-dialogues">Диалоги сцены</button><div id="ae-transition"></div></section><section class="ae-section" id="ae-buttons-column"><strong>Кнопки</strong><button id="ae-grid-toggle" type="button" aria-pressed="false">▦ Сетка</button><div id="ae-grid-options" hidden><div class="ae-grid-steps"><label for="ae-grid-x"><span>Шаг по горизонтали</span><output id="ae-grid-x-value" for="ae-grid-x">120 px</output><input id="ae-grid-x" type="range" min="60" max="240" step="5" value="120"></label><label for="ae-grid-y"><span>Шаг по вертикали</span><output id="ae-grid-y-value" for="ae-grid-y">120 px</output><input id="ae-grid-y" type="range" min="60" max="240" step="5" value="120"></label></div><button id="ae-grid-reset" type="button">Выставить сетку по стандарту</button><small>Шаг на холсте 3840 × 2160. Центр кнопки притягивается к перекрестию при перемещении.</small></div><button data-act="add">Добавить тип взаимодействия</button><div id="ae-add-types" hidden></div><div id="ae-fields"></div><div id="ae-actions"><button data-act="duplicate">Дублировать</button><button data-act="remove">Скрыть / вернуть</button><button data-act="delete">В корзину</button><button data-act="reset">Сброс элемента</button></div><details id="ae-trash"><summary>Корзина удалённых элементов</summary><div id="ae-trash-list"></div></details></section></div><p id="ae-status" role="status"></p></div>';
 root.append(panel);
 const handle=panel.querySelector('#ae-handle');let panelDrag=null;
 function positionPanel(x,y){const r=root.getBoundingClientRect(),p=panel.getBoundingClientRect();panel.style.right='auto';panel.style.left=clamp(x,0,Math.max(0,r.width-p.width))+'px';panel.style.top=clamp(y,0,Math.max(0,r.height-p.height))+'px';}
@@ -143,21 +145,37 @@ const light=document.createElement('div');light.id='algar-editor-light';light.se
 const q=s=>panel.querySelector(s),fields=q('#ae-fields'),status=q('#ae-status');
 const say=s=>status.textContent=s;
 // Grid dimensions are reference-scene pixels, independent of screen zoom.
-const gridStorage='algar.beta.editorGrid.v1',standardGrid={x:120,y:120};
+const gridStorage='algar.beta.editorGrid.v1',standardGrid={x:120,y:120},gridMin=60,gridMax=240,gridIncrement=5;
+const normalizedGridStep=v=>clamp(Math.round(v/gridIncrement)*gridIncrement,gridMin,gridMax);
 let gridEnabled=false,gridStep={...standardGrid};
-try{const v=JSON.parse(localStorage.getItem(gridStorage)||'null');if(Number.isFinite(v?.x)&&Number.isFinite(v?.y))gridStep={x:clamp(Math.round(v.x),20,1920),y:clamp(Math.round(v.y),20,1080)};}catch{}
+try{const v=JSON.parse(localStorage.getItem(gridStorage)||'null');if(Number.isFinite(v?.x)&&Number.isFinite(v?.y))gridStep={x:normalizedGridStep(v.x),y:normalizedGridStep(v.y)};}catch{}
 const sceneGrid=document.createElementNS('http://www.w3.org/2000/svg','svg');sceneGrid.id='ae-scene-grid';sceneGrid.setAttribute('hidden','');sceneGrid.setAttribute('aria-hidden','true');sceneGrid.setAttribute('viewBox','0 0 3840 2160');sceneGrid.setAttribute('preserveAspectRatio','none');
-const gridLines=document.createElementNS('http://www.w3.org/2000/svg','path');gridLines.setAttribute('fill','none');gridLines.setAttribute('stroke','#b5e9d4');gridLines.setAttribute('stroke-opacity','.46');gridLines.setAttribute('stroke-width','1');gridLines.setAttribute('vector-effect','non-scaling-stroke');sceneGrid.append(gridLines);root.append(sceneGrid);
+const gridLines=document.createElementNS('http://www.w3.org/2000/svg','path');gridLines.setAttribute('fill','none');gridLines.setAttribute('stroke','#b5e9d4');gridLines.setAttribute('stroke-opacity','.46');gridLines.setAttribute('stroke-width','1');gridLines.setAttribute('vector-effect','non-scaling-stroke');sceneGrid.append(gridLines);
+const centerGridLines=document.createElementNS('http://www.w3.org/2000/svg','path');centerGridLines.setAttribute('fill','none');centerGridLines.setAttribute('stroke','#ff4848');centerGridLines.setAttribute('stroke-opacity','.95');centerGridLines.setAttribute('stroke-width','1.6');centerGridLines.setAttribute('vector-effect','non-scaling-stroke');sceneGrid.append(centerGridLines);root.append(sceneGrid);
+function middleGridPositions(size,step){
+ const half=size/2,lower=Math.floor(half/step)*step,upper=Math.ceil(half/step)*step;
+ return lower===upper?[lower]:[lower,upper].filter(x=>x>=0&&x<=size);
+}
+function gridGeometry(xStep,yStep){
+ const xMid=middleGridPositions(3840,xStep),yMid=middleGridPositions(2160,yStep),lines=[],middle=[];
+ for(let x=0;x<=3840;x+=xStep)(xMid.includes(x)?middle:lines).push('M'+x+' 0V2160');
+ for(let y=0;y<=2160;y+=yStep)(yMid.includes(y)?middle:lines).push('M0 '+y+'H3840');
+ return {lines:lines.join(' '),middle:middle.join(' ')};
+}
 function syncGrid(){
  sceneGrid.toggleAttribute('hidden',!active||!gridEnabled);
- const lines=[];for(let x=0;x<=3840;x+=gridStep.x)lines.push('M'+x+' 0V2160');for(let y=0;y<=2160;y+=gridStep.y)lines.push('M0 '+y+'H3840');gridLines.setAttribute('d',lines.join(' '));
+ const geometry=gridGeometry(gridStep.x,gridStep.y);gridLines.setAttribute('d',geometry.lines);centerGridLines.setAttribute('d',geometry.middle);
  q('#ae-grid-toggle').setAttribute('aria-pressed',String(gridEnabled));
  q('#ae-grid-options').hidden=!gridEnabled;
- q('#ae-grid-x').value=gridStep.x;q('#ae-grid-y').value=gridStep.y;
+ for(const axis of ['x','y']){const input=q('#ae-grid-'+axis);if(Number(input.value)!==gridStep[axis])input.value=gridStep[axis];q('#ae-grid-'+axis+'-value').textContent=gridStep[axis]+' px';}
 }
 function saveGrid(){try{localStorage.setItem(gridStorage,JSON.stringify(gridStep));}catch{}syncGrid();}
 q('#ae-grid-toggle').onclick=()=>{gridEnabled=!gridEnabled;syncGrid();};
-for(const [axis,max] of [['x',1920],['y',1080]])q('#ae-grid-'+axis).onchange=e=>{const v=e.target.valueAsNumber;if(Number.isFinite(v))gridStep[axis]=clamp(Math.round(v),20,max);saveGrid();};
+for(const axis of ['x','y']){
+ const input=q('#ae-grid-'+axis);
+ input.oninput=()=>{const v=input.valueAsNumber;if(Number.isFinite(v))gridStep[axis]=normalizedGridStep(v);syncGrid();};
+ input.onchange=saveGrid;
+}
 q('#ae-grid-reset').onclick=()=>{gridStep={...standardGrid};saveGrid();};
 // Stable artwork anchors, independent of labels, hit areas and animated outlines.
 const artAnchors=new Map();
