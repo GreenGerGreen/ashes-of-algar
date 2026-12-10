@@ -152,15 +152,18 @@ try{const v=JSON.parse(localStorage.getItem(gridStorage)||'null');if(Number.isFi
 const sceneGrid=document.createElementNS('http://www.w3.org/2000/svg','svg');sceneGrid.id='ae-scene-grid';sceneGrid.setAttribute('hidden','');sceneGrid.setAttribute('aria-hidden','true');sceneGrid.setAttribute('viewBox','0 0 3840 2160');sceneGrid.setAttribute('preserveAspectRatio','none');
 const gridLines=document.createElementNS('http://www.w3.org/2000/svg','path');gridLines.setAttribute('fill','none');gridLines.setAttribute('stroke','#b5e9d4');gridLines.setAttribute('stroke-opacity','.46');gridLines.setAttribute('stroke-width','1');gridLines.setAttribute('vector-effect','non-scaling-stroke');sceneGrid.append(gridLines);
 const centerGridLines=document.createElementNS('http://www.w3.org/2000/svg','path');centerGridLines.setAttribute('fill','none');centerGridLines.setAttribute('stroke','#ff4848');centerGridLines.setAttribute('stroke-opacity','.95');centerGridLines.setAttribute('stroke-width','1.6');centerGridLines.setAttribute('vector-effect','non-scaling-stroke');sceneGrid.append(centerGridLines);root.append(sceneGrid);
-function middleGridPositions(size,step){
- const half=size/2,lower=Math.floor(half/step)*step,upper=Math.ceil(half/step)*step;
- return lower===upper?[lower]:[lower,upper].filter(x=>x>=0&&x<=size);
+// Grid origin is the exact center of the reference scene on both axes.
+// Rendering, snapping and new-button placement share the same index range.
+function centeredGridPositions(size,step){
+ const half=size/2,count=Math.floor(half/step),positions=[];
+ for(let k=-count;k<=count;k++)positions.push(half+k*step);
+ return positions;
 }
 function gridGeometry(xStep,yStep){
- const xMid=middleGridPositions(3840,xStep),yMid=middleGridPositions(2160,yStep),lines=[],middle=[];
- for(let x=0;x<=3840;x+=xStep)(xMid.includes(x)?middle:lines).push('M'+x+' 0V2160');
- for(let y=0;y<=2160;y+=yStep)(yMid.includes(y)?middle:lines).push('M0 '+y+'H3840');
- return {lines:lines.join(' '),middle:middle.join(' ')};
+ const lines=[];
+ for(const x of centeredGridPositions(3840,xStep))if(x!==1920)lines.push('M'+x+' 0V2160');
+ for(const y of centeredGridPositions(2160,yStep))if(y!==1080)lines.push('M0 '+y+'H3840');
+ return {lines:lines.join(' '),middle:'M1920 0V2160 M0 1080H3840'};
 }
 function syncGrid(){
  sceneGrid.toggleAttribute('hidden',!active||!gridEnabled);
@@ -263,7 +266,8 @@ function buttonCenter(e){
 function gridPitch(r){return {x:r.width*gridStep.x/3840,y:r.height*gridStep.y/2160};}
 function snapCenter(x,y,r){
  const pitch=gridPitch(r);
- return {x:r.left+Math.round(clamp((x-r.left)/pitch.x,0,Math.floor(3840/gridStep.x)))*pitch.x,y:r.top+Math.round(clamp((y-r.top)/pitch.y,0,Math.floor(2160/gridStep.y)))*pitch.y};
+ const cx=r.left+r.width/2,cy=r.top+r.height/2,nx=Math.floor(1920/gridStep.x),ny=Math.floor(1080/gridStep.y);
+ return {x:cx+clamp(Math.round((x-cx)/pitch.x),-nx,nx)*pitch.x,y:cy+clamp(Math.round((y-cy)/pitch.y),-ny,ny)*pitch.y};
 }
 function alignButtonCenter(e,p,target,r){
  for(let i=0;i<3;i++){
@@ -632,9 +636,9 @@ function freeButtonOffset(e){
  if(minX>maxX||minY>maxY)return null;
  const xs=new Set(),ys=new Set();
  if(gridEnabled){
-  const c=buttonCenter(e),pitch=gridPitch(bounds);
-  for(let i=0;i<=Math.floor(bounds.width/pitch.x+.00001);i++){const x=bounds.left+i*pitch.x-c.x;if(x>=minX&&x<=maxX)xs.add(x);}
-  for(let i=0;i<=Math.floor(bounds.height/pitch.y+.00001);i++){const y=bounds.top+i*pitch.y-c.y;if(y>=minY&&y<=maxY)ys.add(y);}
+  const c=buttonCenter(e);
+  for(const u of centeredGridPositions(3840,gridStep.x)){const x=bounds.left+u*bounds.width/3840-c.x;if(x>=minX&&x<=maxX)xs.add(x);}
+  for(const v of centeredGridPositions(2160,gridStep.y)){const y=bounds.top+v*bounds.height/2160-c.y;if(y>=minY&&y<=maxY)ys.add(y);}
  }else{
   xs.add(clamp(0,minX,maxX));xs.add(minX);xs.add(maxX);ys.add(clamp(0,minY,maxY));ys.add(minY);ys.add(maxY);
   for(const r of rects){xs.add(clamp(r.left-gap-b.right,minX,maxX));xs.add(clamp(r.right+gap-b.left,minX,maxX));ys.add(clamp(r.top-gap-b.bottom,minY,maxY));ys.add(clamp(r.bottom+gap-b.top,minY,maxY));}
