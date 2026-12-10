@@ -4,7 +4,7 @@
 const prefix='assets/alternate/',table=new Map(),extras=new Map(),menus=new Map(),ready=new Set(),pending=new Set(),failed=new Set();
 const enabled=()=>window.algarBetaBackgrounds?.activePack()==='alternative';
 const canonical=src=>{if(typeof src!=='string')return '';try{const u=new URL(src,document.baseURI),base=new URL('.',document.baseURI);return u.origin===base.origin&&u.pathname.startsWith(base.pathname)?u.pathname.slice(base.pathname.length):'';}catch{return '';}};
-const valid=src=>typeof src==='string'&&src.startsWith(prefix)&&!src.includes('..')&&/\.(?:png|webp|jpe?g)$/i.test(src);
+const valid=src=>typeof src==='string'&&src.startsWith(prefix)&&!src.includes('..')&&(/\.(?:png|webp|jpe?g)$/i.test(src)||src==='assets/alternate/characters/katrin/beta-standing-cut.svg');
 let notifyPending=false;function notify(){if(notifyPending)return;notifyPending=true;requestAnimationFrame(()=>{notifyPending=false;window.dispatchEvent(new Event('algar:alternate-assets-ready'));});}
 function available(path){if(!valid(path)||failed.has(path))return '';if(ready.has(path))return path;if(!pending.has(path)){pending.add(path);const image=new Image();image.onload=()=>{pending.delete(path);ready.add(path);notify();};image.onerror=()=>{pending.delete(path);failed.add(path);notify();};image.src=path;}return '';}
 function alternate(src){return enabled()?available(table.get(canonical(src))):'';}
