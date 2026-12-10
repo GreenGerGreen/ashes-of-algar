@@ -33,6 +33,8 @@
  let pressed=null,pointer=null,origin=null;
  function reset(){if(pressed)pressed.classList.remove('algar-arrow-pressed');pressed=null;pointer=null;origin=null;}
  function arrow(target){
+  // Editing measures the resting artwork, never the transient pressed state.
+  if(root.classList.contains('algar-editor-active'))return null;
   const b=target?.closest?.('.p-way,#p-door-next');
   return b&&root.contains(b)&&!b.disabled&&!b.closest('[hidden]')&&b.querySelector('.way-mark:not(.ae-portal-active)')?b:null;
  }

@@ -203,6 +203,23 @@ for(const file of ['arrow-0.webp','portal-0.webp','switch-0.webp'])loadArtAnchor
 function rectCenter(e){const b=e.getBoundingClientRect();return {x:(b.left+b.right)/2,y:(b.top+b.bottom)/2};}
 function hasBox(e){if(!e)return false;const b=e.getBoundingClientRect();return b.width>0&&b.height>0;}
 function svgAnchor(e,x,y){
+ // Safari's getScreenCTM can omit CSS transforms on HTML ancestors. Measure
+ // a tiny invisible SVG geometry at the actual artwork anchor in screen space.
+ let probe;
+ try{
+  const parent=e.localName==='svg'?e:e.parentElement;
+  if(parent&&parent.namespaceURI==='http://www.w3.org/2000/svg'){
+   probe=document.createElementNS(parent.namespaceURI,'rect');
+   probe.setAttribute('data-ae-anchor-probe','');probe.setAttribute('aria-hidden','true');
+   probe.setAttribute('x',String(x-.005));probe.setAttribute('y',String(y-.005));
+   probe.setAttribute('width','.01');probe.setAttribute('height','.01');
+   if(parent!==e&&e.hasAttribute('transform'))probe.setAttribute('transform',e.getAttribute('transform'));
+   probe.style.cssText='display:inline!important;opacity:0!important;pointer-events:none!important;fill:none!important;stroke:none!important';
+   parent.append(probe);
+   const b=probe.getBoundingClientRect();
+   if(b.width>0&&b.height>0&&Number.isFinite(b.left)&&Number.isFinite(b.top))return {x:b.left+b.width/2,y:b.top+b.height/2};
+  }
+ }catch{}finally{probe?.remove();}
  try{const m=e.getScreenCTM();if(m){const p={x:m.a*x+m.c*y+m.e,y:m.b*x+m.d*y+m.f};if(Number.isFinite(p.x)&&Number.isFinite(p.y))return p;}}catch{}
  return rectCenter(e);
 }
@@ -277,11 +294,16 @@ function alignButtonCenter(e,p,target,r){
   apply(e,p);dirty=true;
  }
 }
-function snapCurrentButton(target=null){
+function snapCurrentButton(target=null,keepCenter=false){
  const e=find(selected),r=root.getBoundingClientRect();
- if(!gridEnabled||!(e instanceof HTMLButtonElement)||!r.width||!r.height)return;
- const p=item(selected,true),c=buttonCenter(e),g=target||snapCenter(c.x,c.y,r);
+ if((!gridEnabled&&!keepCenter)||!(e instanceof HTMLButtonElement)||!r.width||!r.height)return;
+ const p=item(selected,true),c=buttonCenter(e),g=target||(gridEnabled?snapCenter(c.x,c.y,r):c);
  alignButtonCenter(e,p,g,r);refresh(false);
+}
+function fixedButtonCenter(e){
+ if(!(e instanceof HTMLButtonElement))return null;
+ const r=root.getBoundingClientRect();if(!r.width||!r.height)return null;
+ const c=buttonCenter(e);return gridEnabled?snapCenter(c.x,c.y,r):c;
 }
 function rec(create=false){const k=checkpointKey()||sceneKey();if(!own(data,k)&&create)data[k]={elements:dictionary(),extra:dictionary(),light:{},transition:{}};return data[k];}
 function activeGraphicsPack(){return window.algarBetaBackgrounds?.activePack?.()||'original';}
@@ -306,7 +328,7 @@ function persist(){try{localStorage.setItem(STORAGE,JSON.stringify(data));}catch
 function restoreScene(raw){const k=checkpointKey()||sceneKey(),v=JSON.parse(raw);if(v)data[k]=sanitize({[k]:v})[k];else delete data[k];}
 function snapshot(){undo.push(JSON.stringify(rec()||null));if(undo.length>80)undo.shift();redo=[];buttons();}
 function buttons(){}
-function change(k,v){if(!selected)return;item(selected,true)[k]=v;if(k==='swipeMode'||k==='swipeDirection'){sliderDirections.delete(selected);window.algarBetaNativeSliderSync?.();}dirty=true;refresh(false);if(gridEnabled&&['scale','rotation','mirror','arrowShape','caption','swipeDirection'].includes(k))snapCurrentButton();}
+function change(k,v){if(!selected)return;const geometry=['scale','rotation','mirror','arrowShape','caption','swipeDirection'].includes(k),center=geometry?fixedButtonCenter(find(selected)):null;item(selected,true)[k]=v;if(k==='swipeMode'||k==='swipeDirection'){sliderDirections.delete(selected);window.algarBetaNativeSliderSync?.();}dirty=true;refresh(false);if(center)snapCurrentButton(center,true);}
 function key(e){
  if(e.dataset.aeExtra)return e.dataset.aeExtra;if(e.dataset.aeStableKey)return e.dataset.aeStableKey;
  if(e.id==='p-dialogue')return e.id+':'+(state().dialogue||'default');
@@ -469,17 +491,17 @@ root.addEventListener('pointerdown',ev=>{
  if(!e&&!drag&&!pinch){select('');return;}ev.preventDefault();ev.stopImmediatePropagation();
  if(touches.size>=2)return;
  touches.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});try{root.setPointerCapture(ev.pointerId);}catch{}
- if(touches.size===2&&selected){const [a,b]=Array.from(touches.values());pinch={distance:Math.hypot(b.x-a.x,b.y-a.y)||1,angle:Math.atan2(b.y-a.y,b.x-a.x),scale:item(selected)?.scale??100,rotation:item(selected)?.rotation??0};drag=null;return;}
+ if(touches.size===2&&selected){const [a,b]=Array.from(touches.values());pinch={distance:Math.hypot(b.x-a.x,b.y-a.y)||1,angle:Math.atan2(b.y-a.y,b.x-a.x),scale:item(selected)?.scale??100,rotation:item(selected)?.rotation??0,center:fixedButtonCenter(find(selected))};drag=null;return;}
  if(!e)return;select(key(e));snapshot();drag={id:ev.pointerId,x:ev.clientX,y:ev.clientY,bx:item(selected)?.x||0,by:item(selected)?.y||0,center:e instanceof HTMLButtonElement?buttonCenter(e):null};
 },true);
 root.addEventListener('pointermove',ev=>{
  if(!active||!touches.has(ev.pointerId))return;ev.preventDefault();ev.stopImmediatePropagation();touches.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
  if(pinch&&touches.size===2){const [a,b]=Array.from(touches.values()),p=item(selected,true);
   p.scale=clamp(Math.round(pinch.scale*Math.hypot(b.x-a.x,b.y-a.y)/pinch.distance),10,300);
-  p.rotation=((Math.round(pinch.rotation+(Math.atan2(b.y-a.y,b.x-a.x)-pinch.angle)*180/Math.PI)+540)%360)-180;dirty=true;refresh(false);
+  p.rotation=((Math.round(pinch.rotation+(Math.atan2(b.y-a.y,b.x-a.x)-pinch.angle)*180/Math.PI)+540)%360)-180;dirty=true;refresh(false);if(pinch.center)snapCurrentButton(pinch.center,true);
  }else if(drag?.id===ev.pointerId){const r=root.getBoundingClientRect(),p=item(selected,true);if(r.width&&r.height){let dx=ev.clientX-drag.x,dy=ev.clientY-drag.y;if(gridEnabled&&drag.center){const g=snapCenter(drag.center.x+dx,drag.center.y+dy,r);drag.target=g;dx=g.x-drag.center.x;dy=g.y-drag.center.y;}p.x=clamp(drag.bx+dx*100/r.width,-100,100);p.y=clamp(drag.by+dy*100/r.height,-100,100);dirty=true;refresh(false);if(drag.target)snapCurrentButton(drag.target);}}
 },true);
-for(const type of ['pointerup','pointercancel','lostpointercapture'])root.addEventListener(type,ev=>{if(!touches.has(ev.pointerId))return;const wasPinch=!!pinch,target=drag?.target;touches.delete(ev.pointerId);drag=pinch=null;if(type==='pointerup'&&(wasPinch||target))snapCurrentButton(target);if(dirty)persist();if(active)renderFields();},true);
+for(const type of ['pointerup','pointercancel','lostpointercapture'])root.addEventListener(type,ev=>{if(!touches.has(ev.pointerId))return;const wasPinch=!!pinch,target=pinch?.center||drag?.target;touches.delete(ev.pointerId);drag=pinch=null;if(type==='pointerup'&&(wasPinch||target))snapCurrentButton(target,wasPinch&&!!target);if(dirty)persist();if(active)renderFields();},true);
 function globalEffect(){return data[defaultTransitionKey]?.transition?.effect||{type:'auto'};}
 function pinnedEffect(p){return cleanEffect(p?.transitionEffect);}
 function effectFor(p){return pinnedEffect(p)||globalEffect();}
@@ -694,7 +716,7 @@ root.addEventListener('pointercancel',()=>{customSwipe=null;},true);
 window.addEventListener('algar:dialogue-end',()=>{lastSignature='';refresh();});
 window.addEventListener('algar:scene-catalog-change',()=>{for(const el of root.querySelectorAll('[data-ae-scene-blocked]'))el.removeAttribute('data-ae-scene-blocked');lastSignature='';refresh();});
 function schedule(){if(frame)return;frame=requestAnimationFrame(()=>{frame=0;const s=state();const mapButton=document.getElementById('committee-map-button');if(mapButton&&!mapButton.hidden){const m=mapButton.getBoundingClientRect(),r=root.getBoundingClientRect();toggle.style.top=(m.bottom-r.top+5)+'px';}else toggle.style.top='9%';toggle.hidden=!!s.busy||root.hidden||!document.getElementById('committee-map')?.hidden&&!!document.getElementById('committee-map');if(root.hidden||s.busy){if(active)mode(false);}refresh();});}
-new MutationObserver(records=>{if(records.some(r=>!panel.contains(r.target)&&!dialogueWindow.contains(r.target)&&r.target!==toggle&&r.target!==light&&!(r.target instanceof Element&&r.target.closest('.ae-icon-override'))))schedule();}).observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['src','hidden','data-side','data-area']});
+new MutationObserver(records=>{if(records.some(r=>!(r.type==='childList'&&[...r.addedNodes,...r.removedNodes].length>0&&[...r.addedNodes,...r.removedNodes].every(n=>n instanceof Element&&n.hasAttribute('data-ae-anchor-probe')))&&!panel.contains(r.target)&&!dialogueWindow.contains(r.target)&&r.target!==toggle&&r.target!==light&&!(r.target instanceof Element&&r.target.closest('.ae-icon-override'))))schedule();}).observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['src','hidden','data-side','data-area']});
 window.algarBetaEditorWalkSpeed=()=>1;
 // Apply saved transforms before the first painted frame of the initial guard scene.
 window.algarBetaPrepareSceneControls=()=>{if(frame){cancelAnimationFrame(frame);frame=0;}refresh();schedule();};
