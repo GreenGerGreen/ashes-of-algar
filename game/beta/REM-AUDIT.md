@@ -74,3 +74,8 @@
 # BETA 2.05 — hall reference tracing
 
 - Reconstructed the actual reference crop: distinct notched chevron and concave dart, thin gold ring and larger magnifier, rounded dialogue bubble with three dots, power ring. Added matching action, dotted discovery, swipe and dialogue-next artwork. Translucent interiors are confined to the drawn outlines; native rectangular tap flash suppressed. Portal simplified to the reference's blue-white elliptical energy ring. Existing geometry of the original pack and editor coordinates preserved. In-game visual equality is not claimed: only the reference crop was inspected; actual iPad visual verification remains outstanding.
+
+# BETA 2.06 — main menu first-paint guard
+
+- Prevent original menu background, labels and composition-specific effects from appearing while alternative artwork or local background overrides are loading. Reveal the selected menu after image decode; discard stale image completions. Preserve original mode and intentional missing-art fallback, including languages without alternative menu artwork.
+- Original and stable artwork, saved settings and scene data are unchanged. Browser/iPad visual verification remains outstanding.

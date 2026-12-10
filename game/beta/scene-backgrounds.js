@@ -56,8 +56,22 @@ function packagedArt(src){return alternative?window.algarAlternateAssets?.altern
 function selectedRecord(key){return files.get(key)||(key?.startsWith('native:room:')?files.get(key.replace(/^native:room:[^:]+:/,'native:')):undefined);}
 const stage=document.getElementById('stage');
 function showImage(el,src){if(src){if(el.getAttribute('src')!==src)el.setAttribute('src',src);}else el.removeAttribute('src');el.hidden=!src;}
-let menuUrl='';
-function refreshMenu(){const custom=alternative?urls.get(menuKey())||'':'',lang=document.documentElement.lang||'ru',pack=alternative?window.algarAlternateAssets?.menu(lang):null,next=custom||pack?.src||'';if(next!==menuUrl){menuUrl=next;if(next)stage.style.backgroundImage='url('+JSON.stringify(next)+')';else stage.style.removeProperty('background-image');}stage.classList.toggle('algar-alt-menu-art',!!next);stage.classList.toggle('algar-alt-baked-labels',!!next&&!custom&&!!pack?.bakedLabels);}
+let menuUrl='',menuCandidate='',menuImageState='none',menuGeneration=0;
+function menuCover(on){stage.toggleAttribute('data-menu-loading',on);}
+function refreshMenu(){
+ if(alternative&&!localSettled){menuCover(true);return;}
+ const custom=alternative?urls.get(menuKey())||'':'',lang=document.documentElement.lang||'ru',pack=activePack==='alternative'?(window.algarAlternateAssets?.menuStatus(lang)||{state:'pending'}):{state:'none'};
+ if(!custom&&pack.state==='pending'){menuCover(true);return;}
+ const next=custom||pack.src||'';
+ if(next!==menuCandidate){
+  menuCandidate=next;menuImageState=next?'pending':'none';const ticket=++menuGeneration;
+  if(next){const im=new Image();let settled=false;const finish=ok=>{if(settled)return;settled=true;clearTimeout(timer);if(ticket!==menuGeneration)return;menuImageState=ok?'ready':'failed';refreshMenu();};const timer=setTimeout(()=>finish(false),15000);im.onerror=()=>finish(false);im.onload=()=>{if(typeof im.decode==='function')im.decode().then(()=>finish(true),()=>finish(!!im.naturalWidth));else finish(true);};im.src=next;}
+ }
+ if(menuImageState==='pending'){menuCover(true);return;}
+ const display=menuImageState==='ready'?next:'';
+ if(display!==menuUrl){menuUrl=display;if(display)stage.style.backgroundImage='url('+JSON.stringify(display)+')';else stage.style.removeProperty('background-image');}
+ stage.classList.toggle('algar-alt-menu-art',!!display);stage.classList.toggle('algar-alt-baked-labels',!!display&&!custom&&!!pack.bakedLabels);menuCover(false);
+}
 function syncGraphicsUI(){stage.dataset.graphicsPack=activePack;stage.classList.toggle('algar-alternative',activePack==='alternative');for(const el of document.querySelectorAll('[data-algar-pack-select]')){const sig=JSON.stringify(packs);if(el.dataset.packs!==sig){el.replaceChildren(...packs.map(p=>new Option(p.name,p.id)));el.dataset.packs=sig;}el.value=activePack;}for(const el of document.querySelectorAll('[data-algar-pack-rename]'))el.disabled=!alternative;for(const el of document.querySelectorAll('[data-algar-graphics-toggle]'))el.checked=alternative;const controls=document.getElementById('alt-menu-controls');if(controls)controls.hidden=!alternative;const status=document.getElementById('alt-menu-status'),stats=window.algarAlternateAssets?.stats();if(status)status.textContent=stats?.mapped?'Отдельные ресурсы: '+stats.mapped+' · загружено: '+stats.ready:'Новые встроенные иллюстрации ещё не добавлены. Используется обычная графика без фильтров.';}
 function setMode(on){return setPack(on?(alternative?activePack:'alternative'):'original');}
 
