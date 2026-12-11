@@ -302,13 +302,13 @@ function guardPreview(rows,layout,settings){
  if(!guardStoryAvailable()||!prologueActive||busy||editorDialogue||!rows.length)return false;
  const oldScene=scene,oldMode=mode,oldIndex=idx,oldCheckpoint=editorCheckpointKey(),oldNav=nav.hidden,oldDialog=dialog.hidden,oldName=name.textContent,oldLine=line.textContent,oldSide=dialog.dataset.side,oldSpeaker=dialog.dataset.speaker;
  // Preview the actual close-up, not the corridor's distant background.
- if(scene!==3)setScene(3);window.algarBetaBackgrounds?.refresh?.();
- const restore=()=>{if(!prologueActive)return;if(scene!==oldScene)setScene(oldScene);mode=oldMode;idx=oldIndex;nav.hidden=oldNav;dialog.hidden=oldDialog;name.textContent=oldName;line.textContent=oldLine;dialog.dataset.side=oldSide;dialog.dataset.speaker=oldSpeaker;editorCheckpoint=oldCheckpoint;editorCheckpointSignature=editorStateSignature();window.algarBetaBackgrounds?.refresh?.();if(!layout){window.algarBetaOpenGuardEditor?.();}};
+ if(scene!==3)setScene(3);editorCheckpoint='story:guard-talk';editorCheckpointSignature=editorStateSignature();window.algarBetaBackgrounds?.refresh?.();
+ const restore=()=>{if(!prologueActive)return;if(scene!==oldScene)setScene(oldScene);mode=oldMode;idx=oldIndex;nav.hidden=oldNav;dialog.hidden=oldDialog;name.textContent=oldName;line.textContent=oldLine;dialog.dataset.side=oldSide;dialog.dataset.speaker=oldSpeaker;editorCheckpoint=oldCheckpoint;editorCheckpointSignature=editorStateSignature();window.algarBetaBackgrounds?.refresh?.();if(!layout)settings.onEnd?.();};
  const started=editorDialogueStart(rows,null,layout,{...settings,onEnd:restore});if(!started)restore();return started;
 }
 function playGuardStory(phase){
  const record=window.algarBetaGuardDialogue?.(phase,lang),rows=(record?.lines||guardStoryRows(phase)).filter(r=>r.text.trim());
- if(!rows.length)return false;
+ if(!rows.length){busy=false;return false;}
  setScene(3);mode='guard-custom';idx=phase==='first'?0:guardRefusalIndex;nav.hidden=true;door.hidden=true;releaseAlan();irelGuard.hidden=true;irelGuard.removeAttribute('src');busy=false;
  const started=editorDialogueStart(rows,null,null,{...guardSettings(record),onEnd:completed=>{if(!completed||!prologueActive)return;if(phase==='first')guardDenied=true;stopEffects();setScene(2);showGuard();}});
  return started;

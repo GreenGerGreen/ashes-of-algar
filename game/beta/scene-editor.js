@@ -465,8 +465,8 @@ function openGuardStory(phase){const story=bridge()?.guardStory?.(phase);if(!sto
 function editableDialogue(id){return isDialogueId(id)||!!guardStoryPhase(id);}
 function dialogueRecord(id){const m=guardStoryPhase(id);return m?guardStoryData(m[1],m[2],true):isDialogueId(id)?namedDialogue(id):item(id,true);}
 function dialoguePreview(id,rows,origin,layout,settings){
- const m=guardStoryPhase(id),api=bridge();if(m&&!layout)window.algarBetaOpenGuardEditor=()=>{window.algarBetaOpenGuardEditor=null;mode(true);openDialogue(id);};const started=m?api?.guardPreview?.(rows,layout,settings):api?.customDialogue?.(rows,origin,layout,settings);
- if(!started){if(m)window.algarBetaOpenGuardEditor=null;mode(true);openDialogue(id);say('Не удалось открыть просмотр диалога');}return started;
+ const m=guardStoryPhase(id),api=bridge();const previewSettings=m&&!layout?{...settings,onEnd:()=>{mode(true);openDialogue(id);}}:settings;const started=m?api?.guardPreview?.(rows,layout,previewSettings):api?.customDialogue?.(rows,origin,layout,settings);
+ if(!started){mode(true);openDialogue(id);say('Не удалось открыть просмотр диалога');}return started;
 }
 
 const isDialogueId=id=>typeof id==='string'&&/^dialogue-[a-z0-9-]{1,80}$/.test(id);
