@@ -13,20 +13,19 @@
 @media(prefers-reduced-motion:reduce){#stage #prologue #p-dialogue.p-reveal{animation:none}}
 
 /* Keep the name tab above the text box, and the inactive actor behind the speaker. */
-#prologue .ae-dialogue-person{--ae-out-sign:-1;--ae-listen-shift:calc(var(--ae-out-sign)*1.8cqw);--ae-edge-shift:calc(var(--ae-out-sign)*5.5cqw);transition:translate .24s ease,opacity .32s ease;scale:1;translate:0 0;opacity:1;filter:none;}
+#prologue .ae-dialogue-person{--ae-out-sign:-1;--ae-listen-shift:calc(var(--ae-out-sign)*1.8cqw);--ae-edge-shift:calc(var(--ae-out-sign)*5.5cqw);transition:translate .24s ease,opacity .32s ease,filter .22s ease;scale:1;translate:0 0;opacity:1;filter:none;}
 #prologue .ae-dialogue-person[data-outer="right"]{--ae-out-sign:1;}
-#prologue .ae-dialogue-person.ae-listening{translate:var(--ae-listen-shift) 0;}
-#prologue .ae-dialogue-person:is(.ae-entering,.ae-exiting){translate:var(--ae-edge-shift) 0;opacity:0;transition:translate .32s ease,opacity .32s ease;}
+#prologue .ae-dialogue-person.ae-listening{translate:var(--ae-listen-shift) 0;filter:saturate(.3);}
+#prologue .ae-dialogue-person:is(.ae-entering,.ae-exiting){translate:var(--ae-edge-shift) 0;opacity:0;transition:translate .32s ease,opacity .32s ease,filter .22s ease;}
 #prologue .ae-dialogue-person.ae-entering{transition:none;}
 #prologue .ae-dialogue-person.ae-no-motion{transition:none!important;}
-#stage #prologue :is(#beta-office-actors img,#committee-katrin-actors img,#rem201-irel-guard,#p-alan){transition:translate .24s ease;transform-origin:center bottom;}
+#stage #prologue :is(#beta-office-actors img,#committee-katrin-actors img,#rem201-irel-guard,#p-alan){transition:translate .24s ease,filter .22s ease;transform-origin:center bottom;}
 #stage #prologue :is(#beta-irel-actor,#committee-katrin-actors img:first-child,#p-alan).quiet{translate:-1.8cqw 0;z-index:1;}
 #stage #prologue :is(#beta-kelt-actor,#committee-katrin-actors img:last-child,#rem201-irel-guard).quiet{translate:1.8cqw 0;z-index:1;}
-#stage #prologue #beta-office-actors :is(#beta-irel-actor,#beta-kelt-actor).quiet{filter:brightness(.85) saturate(.86) drop-shadow(.2cqw .3cqw .5cqw #0009)!important;}
-#stage #prologue #committee-katrin-actors img.quiet{filter:brightness(.88) saturate(.86) drop-shadow(.2cqw .3cqw .5cqw #0009)!important;}
-#stage[data-graphics-pack="alternative"] #prologue :is(#committee-katrin-actors img,#beta-office-actors img).alternate-dialogue-portrait.quiet{filter:brightness(.98) saturate(.93) drop-shadow(.15cqw .25cqw .65cqw #080b17aa)!important;}
-#stage #prologue #p-alan.quiet{filter:drop-shadow(.15cqw .15cqw .35cqw #0005)!important;}
-#stage #prologue #rem201-irel-guard.quiet{filter:drop-shadow(0 .3cqw .8cqw #07091a88)!important;}
+#stage #prologue :is(#beta-office-actors img,#committee-katrin-actors img,#rem201-irel-guard,#p-alan).quiet{filter:saturate(.3)!important;z-index:1;}
+#stage #prologue :is(#beta-irel-actor,#committee-katrin-actors img:first-child).quiet{mask-image:linear-gradient(to right,transparent,#000 50%);-webkit-mask-image:linear-gradient(to right,transparent,#000 50%);}
+#stage #prologue :is(#beta-kelt-actor,#committee-katrin-actors img:last-child,#rem201-irel-guard).quiet{mask-image:linear-gradient(to left,transparent,#000 50%);-webkit-mask-image:linear-gradient(to left,transparent,#000 50%);}
+#stage #prologue #p-alan.quiet{mask-image:linear-gradient(to right,transparent,#000 25%);-webkit-mask-image:linear-gradient(to right,transparent,#000 25%);}
 #stage.still #prologue :is(.ae-dialogue-person,#beta-office-actors img,#committee-katrin-actors img,#rem201-irel-guard,#p-alan){transition:none!important;}
 #stage #prologue.ae-dialogue-running #p-world :is(#p-alan,#rem201-irel-guard,#p-katrin-pose){visibility:hidden!important;}
 #stage #prologue :is(#ae-dialogue-window,#algar-editor-panel,[data-ae-layout]) :is(input:not([type=range]):not([type=color]),textarea,select,option){color:#000!important;background:#fff!important;-webkit-text-fill-color:#000!important;}

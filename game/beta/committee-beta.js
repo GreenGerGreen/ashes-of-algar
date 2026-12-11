@@ -220,6 +220,18 @@ function editorRevealActor(actor,s){
  void actor.node.offsetWidth;
  actor.node.classList.remove('ae-entering');
 }
+function editorActorMask(actor){
+ const el=actor.node,img=actor.image,quiet=el.classList.contains('ae-listening');
+ let mask='none';
+ if(quiet){
+  const w=el.clientWidth,h=el.clientHeight;
+  const fraction=w&&h&&img.naturalWidth&&img.naturalHeight?Math.min(1,h*img.naturalWidth/(w*img.naturalHeight)):1;
+  const outer=Math.max(0,(1-fraction)*50);
+  // Fade within the displayed sprite's actual contain area, not the transparent margins.
+  mask='linear-gradient(to '+(el.dataset.outer==='left'?'right':'left')+',transparent '+outer+'%,#000 50%,#000 100%)';
+ }
+ el.style.maskImage=mask;el.style.webkitMaskImage=mask;
+}
 function editorPaintActor(actor,row,session,common,active,opponentX){
  const f=editorPosition(row,session,common),first=!actor.row;actor.frame=f;actor.row=row;
  const el=actor.node;el.style.left=f.left+'%';el.style.top=f.top+'%';el.style.width=f.w+'%';el.style.height=f.size+'%';el.style.clipPath='inset(0)';actor.art.style.scale=f.flip?'-1 1':'1 1';el.style.zIndex=active?String(session.roster.length+2):String(1+Math.max(0,session.roster.findIndex(x=>x.speaker===row.speaker)));
@@ -229,8 +241,9 @@ function editorPaintActor(actor,row,session,common,active,opponentX){
  el.classList.toggle('ae-no-motion',!animate);
  el.classList.toggle('ae-listening',quiet);
  if(first&&animate)el.classList.add('ae-entering');
- actor.image.onload=()=>editorRevealActor(actor,session);
+ actor.image.onload=()=>{if(editorDialogue===session){editorActorMask(actor);editorRevealActor(actor,session);}};
  editorSetImage(actor,row,session);
+ editorActorMask(actor);
  if(!animate)el.classList.remove('ae-entering');
  else editorRevealActor(actor,session);
  return f;
