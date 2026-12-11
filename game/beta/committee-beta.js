@@ -95,10 +95,25 @@ function syncCommitteePortraits(){
  }
 }
 window.addEventListener('algar:graphics-mode-change',syncCommitteePortraits);window.addEventListener('algar:alternate-assets-ready',syncCommitteePortraits);window.addEventListener('algar:character-library-change',syncCommitteePortraits);
-betaRenderOffice=function(){const [who,kp,ip,ru,en,es]=ALGAR_KELT_DIALOGUES[betaKeltPage];betaActors.hidden=false;betaActors.dataset.kelt='standing';syncCommitteePortraits();betaIrel.classList.toggle('quiet',who!=='irel');betaKelt.classList.toggle('quiet',who!=='kelt');betaLine(who,ru,en,es);dialog.dataset.side=who==='irel'?'left':'right';committeeSetCurrent('office',false);};
+// Legacy staged portraits enter once; changing their pose never restarts the entrance.
+function committeeActorEntrance(el){
+ if(!editorMotionEnabled())return;
+ const shift=getComputedStyle(el).translate==='none'?'0px 0px':getComputedStyle(el).translate;
+ const sign=el===betaIrel||el===committeeKatrinActors.children[0]?-1:1;
+ try{el.animate([{opacity:0,translate:(sign*betaRoot.clientWidth*.055)+'px 0px'},{opacity:1,translate:shift}],{duration:editorActorDuration,easing:'ease-out'});}catch{}
+}
+function committeeKatrinExit(done){
+ if(!editorMotionEnabled()||committeeKatrinActors.hidden){done();return;}
+ const t=token;busy=true;next.disabled=true;
+ for(const [i,el] of [...committeeKatrinActors.children].entries()){
+  try{el.animate([{opacity:1,translate:getComputedStyle(el).translate},{opacity:0,translate:((i?1:-1)*betaRoot.clientWidth*.055)+'px 0px'}],{duration:editorActorDuration,easing:'ease-in',fill:'forwards'});}catch{}
+ }
+ setTimeout(()=>{for(const el of committeeKatrinActors.children)el.getAnimations().filter(a=>a.effect?.target===el&&a.playState==='finished').forEach(a=>a.cancel());if(t!==token||!prologueActive||mode!=='katrin')return;busy=false;next.disabled=false;done();},editorActorDuration+20);
+}
+betaRenderOffice=function(){const first=betaActors.hidden;const [who,kp,ip,ru,en,es]=ALGAR_KELT_DIALOGUES[betaKeltPage];betaActors.hidden=false;betaActors.dataset.kelt='standing';syncCommitteePortraits();betaIrel.classList.toggle('quiet',who!=='irel');betaKelt.classList.toggle('quiet',who!=='kelt');betaLine(who,ru,en,es);dialog.dataset.side=who==='irel'?'left':'right';committeeSetCurrent('office',false);if(first){committeeActorEntrance(betaIrel);committeeActorEntrance(betaKelt);}};
 const committeeOldEnd=betaOfficeEnd;betaOfficeEnd=function(){committeeOldEnd();window.algarCharacterManager?.showStandardIrel(betaIrel);betaKelt.src='assets/characters/kelt/beta-standing.webp';betaActors.dataset.kelt='standing';syncCommitteePortraits();committeeSetCurrent('office');};
-const committeeOldKatrinRender=renderKatrinLine;renderKatrinLine=function(){committeeOldKatrinRender();$('p-katrin-layers').hidden=true;committeeKatrinActors.hidden=false;syncCommitteePortraits();const who=katrinDialogue[katrinPage][0];dialog.dataset.side=who==='katrin'?'left':'right';committeeKatrinActors.children[0].classList.toggle('quiet',who!=='katrin');committeeKatrinActors.children[1].classList.toggle('quiet',who!=='irel');committeeSetCurrent('admin',false);};
-const committeePriorGo=go;go=function(){if(mode==='committee-unrendered'||mode==='committee-locked'){const id=committeeCurrent;dialog.hidden=true;if(id==='department')showHall();else if(id==='admin')showAdmin();else if(id==='guard')showGuard();else if(id==='directorate')betaCorridor();else committeeShow(id||'common');return;}return committeePriorGo();};
+const committeeOldKatrinRender=renderKatrinLine;renderKatrinLine=function(){const first=committeeKatrinActors.hidden;committeeOldKatrinRender();$('p-katrin-layers').hidden=true;committeeKatrinActors.hidden=false;syncCommitteePortraits();const who=katrinDialogue[katrinPage][0];dialog.dataset.side=who==='katrin'?'left':'right';committeeKatrinActors.children[0].classList.toggle('quiet',who!=='katrin');committeeKatrinActors.children[1].classList.toggle('quiet',who!=='irel');committeeSetCurrent('admin',false);if(first)for(const el of committeeKatrinActors.children)committeeActorEntrance(el);};
+const committeePriorGo=go;go=function(){if(mode==='katrin'&&katrinPage===katrinDialogue.length-1&&!busy&&prologueActive&&journalModal.hidden){committeeKatrinExit(()=>committeePriorGo());return;}if(mode==='committee-unrendered'||mode==='committee-locked'){const id=committeeCurrent;dialog.hidden=true;if(id==='department')showHall();else if(id==='admin')showAdmin();else if(id==='guard')showGuard();else if(id==='directorate')betaCorridor();else committeeShow(id||'common');return;}return committeePriorGo();};
 // Keep the plan tied to the player’s actual room. Pins select information; they do not teleport through walls.
 function committeePinState(id){if(window.algarSceneCatalog?.archived(id))return 'planned';if(id===committeeCurrent)return 'current';if(!committeeReady(id))return 'planned';if((id==='admin'&&!guardDenied)||(['directorate','keltdoor','office'].includes(id)&&!betaDirectorOpened)||id==='interrogation')return 'locked';return 'ready';}
 function committeeDescribe(id){committeeMapSelected=id;const state=committeePinState(id);const adjacent=(committeeGraph[committeeCurrent]||[]).includes(id);const aside=committeeMap.querySelector('aside');aside.querySelector('h3').textContent=committeeName(id);aside.querySelector('.committee-description').textContent=state==='current'?committeeL('Ты находишься здесь.','You are here.','Estás aquí.'):state==='planned'?committeeL('На генплане. Отдельная иллюстрация и вход ещё не готовы.','On the floor plan. Independent art and entry not ready.','En el plano. Ilustración y entrada aún no disponibles.'):state==='locked'?committeeL('Сюжетный доступ пока закрыт.','Story access is still locked.','El acceso narrativo sigue bloqueado.'):adjacent?committeeL('Соседняя локация. Можно пройти через соответствующий выход.','Adjacent location. You can walk through its exit.','Ubicación contigua. Puedes pasar por su salida.'):committeeL('Доступно по коридорам и переходам.','Reachable via corridors and connections.','Accesible por los corredores.');const btn=aside.querySelector('.map-go');btn.textContent=committeeL('Перейти','Walk there','Ir');btn.disabled=!(state==='ready'&&adjacent);}
@@ -178,25 +193,46 @@ function editorMakeActor(session,id){
  art.style.cssText='position:absolute;inset:0;transform-origin:center;pointer-events:none;';
  image.alt='';image.decoding='async';image.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;';art.append(image);node.append(art);editorActor.append(node);const a={node,art,image,src:'',row:null};session.actors.set(id,a);return a;
 }
-function editorActorMask(actor){
- const el=actor.node,img=actor.image,quiet=el.classList.contains('ae-listening');
- let mask='none';
- if(quiet){
-  const w=el.clientWidth,h=el.clientHeight;
-  const fraction=w&&h&&img.naturalWidth&&img.naturalHeight?Math.min(1,h*img.naturalWidth/(w*img.naturalHeight)):1;
-  const outer=Math.max(0,(1-fraction)*50);
-  // Fade within the displayed sprite's actual contain area, not the transparent margins.
-  mask='linear-gradient(to '+(el.dataset.outer==='left'?'right':'left')+',transparent '+outer+'%,#000 50%,#000 100%)';
- }
- el.style.maskImage=mask;el.style.webkitMaskImage=mask;
+const editorActorDuration=320;
+function editorMotionEnabled(){return motion&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;}
+function editorActorOuter(row,s,f,opponentX){
+ const center=f.left+f.w/2;
+ if(Number.isFinite(opponentX)&&Math.abs(center-opponentX)>.01)return center<opponentX?'left':'right';
+ const candidates=s.roster.filter(x=>x.speaker!==row.speaker).map(x=>{const frame=editorPosition(s.last.get(x.speaker)||x,s,false);return {x:frame.left+frame.w/2,side:x.side};}).filter(x=>Math.abs(x.x-center)>.01);
+ const opposite=candidates.filter(x=>x.side!==row.side),list=opposite.length?opposite:candidates;
+ list.sort((a,b)=>Math.abs(a.x-center)-Math.abs(b.x-center));
+ return list.length?(center<list[0].x?'left':'right'):(row.side==='right'?'right':'left');
+}
+function editorRemoveActor(s,actor){
+ clearTimeout(actor.exitTimer);actor.image.onerror=null;actor.image.onload=null;actor.image.removeAttribute('src');actor.node.remove();
+ if(s.actors.get(actor.node.dataset.speaker)===actor)s.actors.delete(actor.node.dataset.speaker);
+}
+function editorDismissActor(s,actor){
+ if(!actor||actor.exiting)return;
+ if(!editorMotionEnabled()||actor.node.hidden||actor.node.classList.contains('ae-entering')){editorRemoveActor(s,actor);return;}
+ actor.exiting=true;actor.node.classList.add('ae-exiting');
+ actor.exitTimer=setTimeout(()=>{if(editorDialogue===s&&actor.exiting)editorRemoveActor(s,actor);},editorActorDuration+20);
+}
+function editorRevealActor(actor,s){
+ if(editorDialogue!==s||actor.exiting||!actor.node.classList.contains('ae-entering'))return;
+ // A portrait must actually be loaded before fading in; the position is already calibrated.
+ if(!actor.image.complete||!actor.image.naturalWidth)return;
+ void actor.node.offsetWidth;
+ actor.node.classList.remove('ae-entering');
 }
 function editorPaintActor(actor,row,session,common,active,opponentX){
- const f=editorPosition(row,session,common),center=f.left+f.w/2;actor.frame=f;actor.row=row;
+ const f=editorPosition(row,session,common),first=!actor.row;actor.frame=f;actor.row=row;
  const el=actor.node;el.style.left=f.left+'%';el.style.top=f.top+'%';el.style.width=f.w+'%';el.style.height=f.size+'%';el.style.clipPath='inset(0)';actor.art.style.scale=f.flip?'-1 1':'1 1';el.style.zIndex=active?String(session.roster.length+2):String(1+Math.max(0,session.roster.findIndex(x=>x.speaker===row.speaker)));
+ const quiet=!common&&!session.layout&&!active,animate=!session.layout&&editorMotionEnabled();
+ if(actor.exiting){clearTimeout(actor.exitTimer);actor.exiting=false;el.classList.remove('ae-exiting');}
+ el.dataset.outer=editorActorOuter(row,session,f,active?null:opponentX);
+ el.classList.toggle('ae-no-motion',!animate);
+ el.classList.toggle('ae-listening',quiet);
+ if(first&&animate)el.classList.add('ae-entering');
+ actor.image.onload=()=>editorRevealActor(actor,session);
  editorSetImage(actor,row,session);
- const quiet=!common&&!session.layout&&!active;
- el.classList.toggle('ae-listening',quiet);el.dataset.outer=center<(opponentX??50)?'left':'right';
- editorActorMask(actor);actor.image.onload=()=>{if(editorDialogue===session)editorActorMask(actor);};
+ if(!animate)el.classList.remove('ae-entering');
+ else editorRevealActor(actor,session);
  return f;
 }
 function editorPreviousPose(session){
@@ -220,10 +256,10 @@ function editorCompleteLine(s){
  if(!row?.hideAfter)return;
  s.last.delete(row.speaker);
  const actor=s.actors.get(row.speaker);
- if(actor){actor.image.onerror=null;actor.image.onload=null;actor.image.removeAttribute('src');actor.node.remove();s.actors.delete(row.speaker);}
+ editorDismissActor(s,actor);
 }
 function editorDialogueLine(){
- const s=editorDialogue;if(!s)return;const row=s.rows[s.index],common=!!s.layout?.common;dialog.hidden=false;
+ const s=editorDialogue;if(!s||s.finishing)return;const row=s.rows[s.index],common=!!s.layout?.common;dialog.hidden=false;
  {dialog.dataset.speaker=row.speaker;dialog.dataset.side=row.side;dialog.style.transform='';editorWindow(row);dialog.classList.toggle('thought-mode',!!row.thought);dialog.classList.remove('p-final');name.textContent=s.chars.get(row.speaker)?.name||row.speaker;line.textContent=row.text;next.hidden=false;}
  const roster=editorVisibleRoster(s,row,common);
  const focusFrame=editorPosition(row,s,common),focusX=focusFrame.left+focusFrame.w/2;
@@ -242,9 +278,17 @@ function editorDialogueStart(rows,origin=null,layout=null,settings={}){
  if(layout){if(!layout.common)editorPreviousPose(s);editorLayout();}return true;
 }
 document.addEventListener('click',ev=>{if(!editorDialogue||root.classList.contains('algar-editor-active'))return;if(!dialog.contains(ev.target)){if(!ev.target.closest('[data-ae-layout]')){ev.preventDefault();ev.stopImmediatePropagation();}return;}if(editorDialogue.layout){ev.preventDefault();ev.stopImmediatePropagation();return;}ev.preventDefault();ev.stopImmediatePropagation();editorAdvanceDialogue();},true);
-function editorAdvanceDialogue(){const s=editorDialogue;if(!s||s.layout)return;editorCompleteLine(s);if(++s.index<s.rows.length)editorDialogueLine();else editorDialogueEnd(true);}
+function editorAdvanceDialogue(){
+ const s=editorDialogue;if(!s||s.layout||s.finishing)return;
+ editorCompleteLine(s);
+ if(++s.index<s.rows.length){editorDialogueLine();return;}
+ if(!editorMotionEnabled()||!s.actors.size){editorDialogueEnd(true);return;}
+ s.finishing=true;next.disabled=true;next.style.pointerEvents='none';
+ for(const actor of [...s.actors.values()])editorDismissActor(s,actor);
+ s.finishTimer=setTimeout(()=>{if(editorDialogue===s)editorDialogueEnd(true);},editorActorDuration+30);
+}
 function editorDialogueEnd(completed=false){
- const s=editorDialogue;if(!s)return;editorDialogue=null;s.observer?.disconnect();window.removeEventListener('resize',s.resize);s.cleanup?.();
+ const s=editorDialogue;if(!s)return;editorDialogue=null;clearTimeout(s.finishTimer);for(const actor of s.actors.values())clearTimeout(actor.exitTimer);s.observer?.disconnect();window.removeEventListener('resize',s.resize);s.cleanup?.();
  for(const [el,[value,priority]] of s.controls)el.style.setProperty('display',value,priority);
  root.classList.remove('ae-dialogue-running');for(const img of editorActor.querySelectorAll('img')){img.onerror=null;img.onload=null;img.removeAttribute('src');}editorActor.replaceChildren();editorActor.hidden=true;editorActor.style.display='none';
  nav.hidden=s.navHidden;dialog.hidden=s.dialogHidden;name.textContent=s.oldName;line.textContent=s.oldLine;dialog.dataset.side=s.side||'';dialog.dataset.speaker=s.speaker||'';next.hidden=s.nextHidden;next.disabled=s.nextDisabled;next.style.pointerEvents=s.nextPointer;dialog.className=s.classes;dialog.style.transform=s.oldTransform;for(const k of ['--ae-window-x','--ae-window-y','--ae-window-scale'])dialog.style.removeProperty(k);
