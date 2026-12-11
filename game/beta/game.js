@@ -204,7 +204,7 @@ async function beginGuardDialogue(){
   if((store?.prepareScene&&!prepared)||(original&&!portrait)){console.warn('Guard dialogue artwork not ready');return;}
   stopEffects();
   store?.stagePrepared?.(prepared);guardPreparedAlan=portrait;
-  repeat?showGuardRepeat():show(i);
+  if(!window.algarBetaEditorBridge?.playGuardStory?.(repeat?'repeat':'first')){repeat?showGuardRepeat():show(i);}
   // Synchronous refresh consumes the prepared background before the next paint.
   store?.refresh?.();
   alan.classList.remove('enter');
