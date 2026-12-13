@@ -295,7 +295,7 @@ function editorDialogueStart(rows,origin=null,layout=null,settings={}){
  s.resize=()=>editorDialogueLine();window.addEventListener('resize',s.resize);editorDialogueLine();
  if(layout){if(!layout.common)editorPreviousPose(s);editorLayout();}return true;
 }
-document.addEventListener('click',ev=>{if(!editorDialogue||root.classList.contains('algar-editor-active'))return;if(!dialog.contains(ev.target)){if(!ev.target.closest('[data-ae-layout]')){ev.preventDefault();ev.stopImmediatePropagation();}return;}if(editorDialogue.layout){ev.preventDefault();ev.stopImmediatePropagation();return;}ev.preventDefault();ev.stopImmediatePropagation();editorAdvanceDialogue();},true);
+document.addEventListener('click',ev=>{if(!editorDialogue||root.classList.contains('algar-editor-active'))return;if(ev.target.closest('[data-dialogue-history-scroll]')&&!ev.target.closest('.dh-card.is-current'))return;if(!dialog.contains(ev.target)){if(!ev.target.closest('[data-ae-layout]')){ev.preventDefault();ev.stopImmediatePropagation();}return;}if(editorDialogue.layout){ev.preventDefault();ev.stopImmediatePropagation();return;}ev.preventDefault();ev.stopImmediatePropagation();editorAdvanceDialogue();},true);
 function editorAdvanceDialogue(){
  const s=editorDialogue;if(!s||s.layout||s.finishing)return;
  editorCompleteLine(s);

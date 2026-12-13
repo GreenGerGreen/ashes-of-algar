@@ -1,0 +1,60 @@
+/* BETA 2.62: personal reply lanes, with a single scrollable chronology. */
+#stage #prologue #p-dialogue.dh-history:not([hidden]){
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;
+ margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;
+ transform:none!important;translate:none!important;scale:none!important;animation:none!important;transition:none!important;
+ opacity:1!important;filter:none!important;overflow:visible!important;pointer-events:none!important;display:block!important;z-index:6!important;
+}
+#stage #prologue #p-dialogue.dh-history::before,#stage #prologue #p-dialogue.dh-history::after,
+#stage #prologue #p-dialogue.dh-history>.dialogue-aura,#stage #prologue #p-dialogue.dh-history>.dialogue-trim{display:none!important}
+#stage #prologue #p-dialogue.dh-history>#p-name,#stage #prologue #p-dialogue.dh-history>#p-text{
+ position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;
+ padding:0!important;margin:0!important;border:0!important;white-space:nowrap!important;pointer-events:none!important;
+}
+#p-dialogue:not(.dh-history) :is(.dh-viewport,.dh-scroll-controls){display:none!important}
+#p-dialogue .dh-viewport{
+ position:absolute;left:21%;right:21%;top:3%;bottom:32%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+ touch-action:pan-y;pointer-events:auto!important;scrollbar-width:none;scroll-behavior:auto;overflow-anchor:none;
+ mask-image:linear-gradient(to bottom,transparent 0%,#000 16%,#000 100%);
+ -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 16%,#000 100%);
+}
+#p-dialogue .dh-viewport::-webkit-scrollbar{display:none}
+#p-dialogue.dh-edge-line .dh-viewport{bottom:26%}
+#p-dialogue .dh-list{box-sizing:border-box;min-height:100%;display:flex;flex-direction:column;justify-content:flex-end;gap:2.1cqw;padding:3.4cqw 1.1cqw 1.25cqw}
+#p-dialogue .dh-row{display:flex;flex:none;min-width:0;justify-content:flex-start}
+#p-dialogue .dh-row[data-side="right"]{justify-content:flex-end}
+#p-dialogue .dh-card{
+ --dh-voice:#d3ad79;position:relative;box-sizing:border-box;width:46%;min-width:0;padding:1.04cqw 1.22cqw .92cqw;
+ border:1px solid var(--dh-voice);border-radius:.7cqw .32cqw .7cqw .32cqw;
+ background:linear-gradient(145deg,#222932ed,#131820f2);color:#e9e3da;
+ box-shadow:0 .24cqw .7cqw #0007,inset 0 0 0 1px #ffffff12;opacity:.47;
+ font-size:clamp(11px,1.35cqw,29px);line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap;
+}
+#p-dialogue .dh-row[data-side="right"] .dh-card{border-radius:.32cqw .7cqw .32cqw .7cqw}
+#p-dialogue .dh-name{
+ position:absolute;top:0;transform:translateY(-86%);left:.75cqw;padding:.11cqw .68cqw;
+ font-size:clamp(9px,.94cqw,22px);line-height:1.2;font-weight:600;letter-spacing:.045em;white-space:nowrap;
+ max-width:90%;overflow:hidden;text-overflow:ellipsis;color:var(--dh-voice);background:#182027f5;border:1px solid var(--dh-voice);border-radius:.45cqw .45cqw 0 0;
+}
+#p-dialogue .dh-row[data-side="right"] .dh-name{left:auto;right:.75cqw}
+#p-dialogue .dh-card::after{content:'';position:absolute;top:38%;left:-.43cqw;width:.7cqw;height:.7cqw;transform:rotate(45deg);background:#1b222a;border-left:1px solid var(--dh-voice);border-bottom:1px solid var(--dh-voice)}
+#p-dialogue .dh-row[data-side="right"] .dh-card::after{left:auto;right:-.43cqw;transform:rotate(225deg)}
+#p-dialogue .dh-card.is-recent{width:55%;font-size:clamp(12px,1.62cqw,34px);opacity:.79;padding:1.25cqw 1.5cqw 1.1cqw}
+#p-dialogue .dh-card.is-current{
+ opacity:1;cursor:pointer;color:#fff4e3;background:linear-gradient(135deg,#25343aef,#172029f5);border-color:var(--dh-voice);
+ box-shadow:0 0 .7cqw var(--dh-voice),inset 0 0 0 1px #ffffff2b,0 .45cqw 1cqw #0009;
+}
+#p-dialogue .dh-card.dh-thought{border-style:dashed;font-style:italic}
+#p-dialogue .dh-scroll-controls{position:absolute;right:17%;top:20%;display:flex;flex-direction:column;gap:1cqw;pointer-events:auto!important}
+#p-dialogue .dh-scroll-controls[hidden]{display:none!important}
+#p-dialogue .dh-scroll-controls button{display:grid;place-items:center;width:2.6cqw;height:2.6cqw;min-width:22px;min-height:22px;padding:.3cqw;border:1px solid #b9a17c88;border-radius:50%;background:#172029b8;color:#e8c99c;cursor:pointer}
+#p-dialogue .dh-scroll-controls button:disabled{opacity:.26;cursor:default}
+#p-dialogue .dh-scroll-controls svg{width:75%;height:75%;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#stage #prologue #p-dialogue.dh-history>#p-next:not([hidden]){
+ position:absolute!important;left:50%!important;right:auto!important;top:77%!important;bottom:auto!important;transform:translateX(-50%)!important;
+ pointer-events:auto!important;width:4cqw!important;height:4cqw!important;min-width:28px;min-height:28px;
+ border:1px solid #c8b18a!important;border-radius:50%!important;background:#1a222ae8!important;color:#f1d3a0!important;box-shadow:0 0 .6cqw #d0ad7966!important;
+}
+#stage #prologue #p-dialogue.dh-history>#p-next svg{visibility:visible!important;transform:rotate(90deg)!important;width:62%;height:62%}
+#stage #prologue #p-dialogue.dh-history>#p-next::after,#stage #prologue #p-dialogue.dh-history>#p-next::before{display:none!important}
+@media (prefers-reduced-motion:reduce){#p-dialogue .dh-row,#p-dialogue .dh-card{animation:none!important;transition:none!important}}
