@@ -69,7 +69,9 @@
   const aura=document.createElement('span');aura.className='dh-aura';aura.setAttribute('aria-hidden','true');
   const label=document.createElement('div');label.className='dh-name';label.textContent=v.label;
   const body=document.createElement('div');body.className='dh-text';body.textContent=v.text;
-  card.append(aura,label,body);row.append(card);list.append(row);entries.push({...v,node:row,card});
+  const tail=document.createElementNS('http://www.w3.org/2000/svg','svg');tail.setAttribute('class','dh-tail');tail.setAttribute('viewBox','0 0 24 28');tail.setAttribute('preserveAspectRatio','none');tail.setAttribute('aria-hidden','true');tail.setAttribute('focusable','false');
+  tail.innerHTML='<path class="dh-tail-fill" d="M24 1 Q15 9 1 19 Q15 18 24 27 Z"/><path class="dh-tail-line" d="M24 1 Q15 9 1 19 Q15 18 24 27"/>';
+  card.append(aura,tail,label,body);row.append(card);list.append(row);entries.push({...v,node:row,card});
   const latest=latestBySpeaker(entries);entries.forEach((r,i)=>{
    r.card.classList.toggle('is-recent',latest.get(r.who)===i);
    r.card.classList.toggle('is-current',i===entries.length-1);
