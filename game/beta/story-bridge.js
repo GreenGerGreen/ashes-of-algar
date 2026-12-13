@@ -98,7 +98,7 @@ window.algarStoryJump = function(target) {
   if(prologueActive)leave();
   // Use the ordinary start routine for initialization, but cancel its opening walk
   // before the next animation frame. A selected checkpoint starts immediately.
-  const starting=start();
+  const starting=start({checkpoint:target!=='arrival'});
   if(target==='arrival')return starting;
   ++token;stopEffects();cleanNav();busy=false;
   guardDenied=!['guard','guard-talk','guard-denial','inspect-alan','note-blocked','hall-before','hall-common','hall-exit','hall-admin-blocked'].includes(target);
