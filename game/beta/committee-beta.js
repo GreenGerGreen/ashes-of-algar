@@ -15,6 +15,21 @@ const committeeGraph={vestibule:['waiting','population','civil','operative'],wai
 const committeeReady=id=>Object.hasOwn(committeeArt,id)||committeeExisting.has(id);
 const committeeName=id=>window.algarBetaSceneAlias?.(id)||committeeL(...(committeeRoomNames[id]||[id,id,id]));
 let committeeCurrent=null,committeeMapOpen=false,committeeBeforeMap=false,committeeMapSelected=null;
+// Temporary opportunity after Veran's refusal, counted by visits, not real-time timers.
+// A new playthrough or independent story checkpoint always resets this state.
+let prologueNoteOpportunity='idle';
+const prologueNoteStart=start;
+start=function(...args){if(!prologueActive)prologueNoteOpportunity='idle';return prologueNoteStart.apply(this,args);};
+function prologueOpenNoteOpportunity(){
+ if(prologueNoteOpportunity!=='idle')return;
+ prologueNoteOpportunity='waiting';setCorridorOccupied(false);
+}
+function prologueVisitGuard(){
+ if(prologueNoteOpportunity==='waiting'&&!corridorOccupied)prologueNoteOpportunity='visiting';
+}
+function prologueLeaveGuard(){
+ if(prologueNoteOpportunity==='visiting'){prologueNoteOpportunity='closed';corridorOccupied=true;}
+}
 const committeeOverlay=document.createElement('div');committeeOverlay.id='committee-effects';committeeOverlay.hidden=true;committeeOverlay.setAttribute('aria-hidden','true');betaRoot.append(committeeOverlay);
 const committeeCaption=document.createElement('div');committeeCaption.id='committee-location';committeeCaption.hidden=true;root.append(committeeCaption);
 const committeeMapBtn=document.createElement('button');committeeMapBtn.id='committee-map-button';committeeMapBtn.type='button';committeeMapBtn.hidden=true;root.append(committeeMapBtn);
@@ -29,7 +44,7 @@ function committeeTravel(id){if(!prologueActive||busy||window.algarSceneCatalog?
 const committeeRoomIndex=Object.fromEntries(Object.keys(committeeArt).map((id,i)=>[id,18+i]));for(const arr of Object.values(sceneLanguages))for(const id of Object.keys(committeeArt))arr.push('assets/locations/'+committeeArt[id]);
 // Small, separate magic ribbons. No rectangles, monitors or panels.
 function committeeMagic(id){committeeOverlay.hidden=true;if(id!=='vestibule')return;committeeOverlay.innerHTML='<svg viewBox="0 0 1672 941" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><path class="magic-flow" d="M455 188 Q353 235 487 279 T1002 231 Q1309 174 1241 117"/><path class="magic-edge" d="M464 188 Q359 242 487 282 T1002 233 Q1309 174 1241 117"/><path class="magic-flow" d="M273 512 Q317 488 361 521 T283 557 M1352 514 Q1400 486 1444 523 T1365 557"/><g class="rem-magic-detail"><path class="rem-magic-bloom" d="M455 188 Q353 235 487 279 T1002 231 Q1309 174 1241 117 M273 512 Q317 488 361 521 T283 557 M1352 514 Q1400 486 1444 523 T1365 557"/><g class="rem-magic-glint"><circle cx="455" cy="188" r="2"/><circle cx="487" cy="279" r="2.1"/><circle cx="1002" cy="231" r="2"/><circle cx="1241" cy="117" r="2.2"/><circle cx="361" cy="521" r="2"/><circle cx="1444" cy="523" r="2"/></g><g class="rem-magic-glint"><path d="M273 508l1 3 3 1-3 1-1 3-1-3-3-1 3-1zM1352 510l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/></g></g></svg>';committeeOverlay.hidden=false;}
-function committeeShow(id){if(!committeeArt[id])return;stopEffects();cleanNav();busy=false;mode='committee';setScene(committeeRoomIndex[id]);committeeSetCurrent(id);nav.hidden=false;nav.dataset.area='committee';
+function committeeShow(id){if(!committeeArt[id])return;if(mode==='guard')prologueLeaveGuard();stopEffects();cleanNav();busy=false;mode='committee';setScene(committeeRoomIndex[id]);committeeSetCurrent(id);nav.hidden=false;nav.dataset.area='committee';
  const arrow=(target,x,y,a,fn,label)=>committeeArrow(target,x,y,a,fn,label);
  if(id==='vestibule'){
   arrow('waiting',50,68,0);arrow('operative',7,88,-85);arrow('population',23,43,-35);arrow('civil',78,43,35);
@@ -42,8 +57,8 @@ function committeeShow(id){if(!committeeArt[id])return;stopEffects();cleanNav();
  }
  committeeMagic(id);if(motion){try{bg.animate([{opacity:.55},{opacity:1}],{duration:260,easing:'ease-out'});}catch(e){}}
 }
-const committeeOldHall=showHall;showHall=function(){committeeOldHall();if(mode!=='hall')return;nav.replaceChildren();nav.dataset.area='committee';nav.hidden=false;committeeSetCurrent('department');committeeArrow('guard',50,59,0,walkFromHall,navWords[lang].room);committeeArrow('investigation',19,65,-80);committeeArrow('common',82,70,80);};
-const committeeOldGuard=showGuard;showGuard=function(){committeeOldGuard();if(mode==='guard')committeeSetCurrent('guard');};
+const committeeOldHall=showHall;showHall=function(){if(mode==='guard')prologueLeaveGuard();committeeOldHall();if(mode!=='hall')return;nav.replaceChildren();nav.dataset.area='committee';nav.hidden=false;committeeSetCurrent('department');committeeArrow('guard',50,59,0,walkFromHall,navWords[lang].room);committeeArrow('investigation',19,65,-80);committeeArrow('common',82,70,80);};
+const committeeOldGuard=showGuard;showGuard=function(){prologueVisitGuard();committeeOldGuard();if(mode==='guard')committeeSetCurrent('guard');};
 const committeeOldAdmin=showAdmin;showAdmin=function(){committeeOldAdmin();if(mode!=='admin')return;const old=nav.querySelector('[data-way="hall"]');if(old)old.remove();committeeArrow('common',62,86,225);committeeSetCurrent('admin');};
 const committeeOldCorridor=betaCorridor;betaCorridor=function(){committeeOldCorridor();if(mode!=='beta-corridor')return;committeeSetCurrent('directorate');nav.dataset.area='committee';committeeArrow('director',17,58,-70);committeeArrow('deputy',85,58,70);};
 const committeeOldKeltDoor=betaKeltDoor;betaKeltDoor=function(){committeeOldKeltDoor();committeeSetCurrent('keltdoor',mode==='beta-kelt-door');};
@@ -111,7 +126,7 @@ function committeeKatrinExit(done){
  setTimeout(()=>{for(const el of committeeKatrinActors.children)el.getAnimations().filter(a=>a.effect?.target===el&&a.playState==='finished').forEach(a=>a.cancel());if(t!==token||!prologueActive||mode!=='katrin')return;busy=false;next.disabled=false;done();},editorActorDuration+20);
 }
 betaRenderOffice=function(){const first=betaActors.hidden;const [who,kp,ip,ru,en,es]=ALGAR_KELT_DIALOGUES[betaKeltPage];betaActors.hidden=false;betaActors.dataset.kelt='standing';syncCommitteePortraits();betaIrel.classList.toggle('quiet',who!=='irel');betaKelt.classList.toggle('quiet',who!=='kelt');betaLine(who,ru,en,es);dialog.dataset.side=who==='irel'?'left':'right';committeeSetCurrent('office',false);if(first){committeeActorEntrance(betaIrel);committeeActorEntrance(betaKelt);}};
-const committeeOldEnd=betaOfficeEnd;betaOfficeEnd=function(){committeeOldEnd();window.algarCharacterManager?.showStandardIrel(betaIrel);betaKelt.src='assets/characters/kelt/beta-standing.webp';betaActors.dataset.kelt='standing';syncCommitteePortraits();committeeSetCurrent('office');};
+const committeeOldEnd=betaOfficeEnd;betaOfficeEnd=function(){committeeOldEnd();prologueOpenNoteOpportunity();window.algarCharacterManager?.showStandardIrel(betaIrel);betaKelt.src='assets/characters/kelt/beta-standing.webp';betaActors.dataset.kelt='standing';syncCommitteePortraits();committeeSetCurrent('office');};
 const committeeOldKatrinRender=renderKatrinLine;renderKatrinLine=function(){const first=committeeKatrinActors.hidden;committeeOldKatrinRender();$('p-katrin-layers').hidden=true;committeeKatrinActors.hidden=false;syncCommitteePortraits();const who=katrinDialogue[katrinPage][0];dialog.dataset.side=who==='katrin'?'left':'right';committeeKatrinActors.children[0].classList.toggle('quiet',who!=='katrin');committeeKatrinActors.children[1].classList.toggle('quiet',who!=='irel');committeeSetCurrent('admin',false);if(first)for(const el of committeeKatrinActors.children)committeeActorEntrance(el);};
 const committeePriorGo=go;go=function(){if(mode==='katrin'&&katrinPage===katrinDialogue.length-1&&!busy&&prologueActive&&journalModal.hidden){committeeKatrinExit(()=>committeePriorGo());return;}if(mode==='committee-unrendered'||mode==='committee-locked'){const id=committeeCurrent;dialog.hidden=true;if(id==='department')showHall();else if(id==='admin')showAdmin();else if(id==='guard')showGuard();else if(id==='directorate')betaCorridor();else committeeShow(id||'common');return;}return committeePriorGo();};
 // Keep the plan tied to the player’s actual room. Pins select information; they do not teleport through walls.
