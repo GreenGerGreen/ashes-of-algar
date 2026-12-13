@@ -25,12 +25,35 @@ function snapFloor(v){v=clamp(v,0,100,100);return v>=98?100:v<=2?0:v;}
 function dialogueFrame(row,width,height,target=null,sharedFloor=100,dialogueScale=100){const g=heightGrid,ratio=width>0&&height>0?g.aspect*height/width:.625;let baseSize=clamp(row.actorSize,10,g.sceneSizeMax,g.sceneSize),size=baseSize*clamp(dialogueScale,25,175,100)/100,w=size*ratio,flip=row.side==='right',x=row.actorX??(flip?75:25);if(target){const leftSpace=Math.max(0,target.left-3),rightSpace=Math.max(0,100-target.right-3),onLeft=leftSpace>=rightSpace;if(row.actorX==null){flip=!onLeft;if(row.actorSize==null){size=Math.max(0,Math.min(size,(onLeft?leftSpace:rightSpace)/ratio));w=size*ratio;}x=onLeft?leftSpace-w/2:100-rightSpace+w/2;}}const offset=Number.isFinite(row.actorOffsetY)?row.actorOffsetY:Number.isFinite(row.actorFloor)?row.actorFloor-100:Number.isFinite(row.actorY)?row.actorY+baseSize/2-100:0;const floor=clamp(sharedFloor+offset,0,100,g.sceneFloor);return {size,w,flip,floor,left:x-w/2,top:floor-size};}
 const cleanCalibration=v=>({scale:clamp(v?.scale,25,200,100),x:clamp(v?.x,-50,50,0),y:clamp(v?.y,-50,50,0)});
 const empty=()=>({format:'algar-character-library-v1',characters:Object.create(null)});
+const cleanPins=v=>({position:v?.position===true,scale:v?.scale===true});
+// Use one shared delta/ratio for every pose, respecting the existing calibration limits.
+function constrainGroup(target,selectedBase,bases,pins){
+ const result=cleanCalibration(target);
+ if(pins.position)for(const axis of ['x','y']){
+  const lo=Math.max(...bases.map(v=>-50-v[axis])),hi=Math.min(...bases.map(v=>50-v[axis]));
+  result[axis]=selectedBase[axis]+clamp(result[axis]-selectedBase[axis],lo,hi,0);
+ }
+ if(pins.scale){
+  const lo=Math.max(...bases.map(v=>25/v.scale)),hi=Math.min(...bases.map(v=>200/v.scale));
+  result.scale=selectedBase.scale*clamp(result.scale/selectedBase.scale,lo,hi,1);
+ }
+ return cleanCalibration(result);
+}
+function groupCalibration(base,selectedBase,target,pins,selected=false){
+ if(selected)return cleanCalibration(target);
+ return cleanCalibration({
+  x:pins.position?base.x+target.x-selectedBase.x:base.x,
+  y:pins.position?base.y+target.y-selectedBase.y:base.y,
+  scale:pins.scale?base.scale*(target.scale/selectedBase.scale):base.scale
+ });
+}
 function clean(raw){
  const out=empty();
  if(raw?.format!==out.format||!raw.characters||typeof raw.characters!=='object')return out;
  for(const [id,c] of Object.entries(raw.characters).slice(0,500)){
   if(!validID(id)||!c||typeof c!=='object')continue;
-  const r={name:typeof c.name==='string'?c.name.trim().slice(0,100):'',poses:[],labels:Object.create(null),calibration:Object.create(null),reference:Object.create(null),irelReset:c.irelReset===true,irelSet:c.irelSet===IREL_SET?IREL_SET:0,alanSet:c.alanSet===ALAN_SET?ALAN_SET:0,rigSource:validPose(c.rigSource)&&c.rigSource!==rigId?c.rigSource:''};
+  const r={name:typeof c.name==='string'?c.name.trim().slice(0,100):'',poses:[],labels:Object.create(null),calibration:Object.create(null),reference:Object.create(null),calibrationPins:Object.create(null),irelReset:c.irelReset===true,irelSet:c.irelSet===IREL_SET?IREL_SET:0,alanSet:c.alanSet===ALAN_SET?ALAN_SET:0,rigSource:validPose(c.rigSource)&&c.rigSource!==rigId?c.rigSource:''};
+  for(const [p,v] of Object.entries(c.calibrationPins||{}))if(validID(p))r.calibrationPins[p]=cleanPins(v);
   for(const [p,src] of Object.entries(c.reference||{}))if(validID(p)&&validPose(src))r.reference[p]=src;
   if(Array.isArray(c.poses))r.poses=[...new Set(c.poses.filter(isCustom))].slice(0,1000);
   for(const [src,v] of Object.entries(c.labels||{}))if(validPose(src)&&typeof v==='string')r.labels[src]=v.trim().slice(0,100);
@@ -43,7 +66,7 @@ let data=empty();try{data=clean(JSON.parse(localStorage.getItem(KEY)||'null'));}
 // Replace the previous Irel library once, including local metadata; keep other heroes intact.
 function resetIrelLibrary(){const r=data.characters.irel;if(!r||r.irelSet===IREL_SET)return false;r.poses=[];r.labels=Object.create(null);r.calibration=Object.create(null);r.reference=Object.create(null);r.irelReset=true;r.irelSet=IREL_SET;r.rigSource='';return true;}
 function resetAlanLibrary(){const r=data.characters.alan;if(!r||r.alanSet===ALAN_SET)return false;r.poses=[];r.labels=Object.create(null);r.calibration=Object.create(null);r.reference=Object.create(null);r.alanSet=ALAN_SET;return true;}
-const record=id=>data.characters[id]||(data.characters[id]={name:'',poses:[],labels:Object.create(null),calibration:Object.create(null),reference:Object.create(null),...(id==='irel'?{irelReset:true,irelSet:IREL_SET}:id==='alan'?{alanSet:ALAN_SET}:{})});
+const record=id=>data.characters[id]||(data.characters[id]={name:'',poses:[],labels:Object.create(null),calibration:Object.create(null),reference:Object.create(null),calibrationPins:Object.create(null),...(id==='irel'?{irelReset:true,irelSet:IREL_SET}:id==='alan'?{alanSet:ALAN_SET}:{})});
 function save(){try{localStorage.setItem(KEY,JSON.stringify(data));return true;}catch(e){alert('Не удалось сохранить карточку персонажа: '+e.message);return false;}}
 if([resetIrelLibrary(),resetAlanLibrary()].some(Boolean)){try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){console.warn('Irel library migration:',e);}}
 function exportData(){return JSON.parse(JSON.stringify(data));}
@@ -105,7 +128,12 @@ const style=document.createElement('style');style.textContent=`
 #algar-character-manager .acm-line{position:absolute;left:0;right:0;border-top:1px solid #c9e6ef55;color:#d9f4f4;font:10px system-ui}
 #algar-character-manager .acm-line span{position:absolute;left:4px;top:-7px;text-shadow:0 1px 3px #000;background:#172027aa;padding:0 2px}
 #algar-character-manager .acm-axis{position:absolute;top:0;bottom:0;left:50%;border-left:1px dashed #e2c47caa}
-#algar-character-manager .acm-control{display:grid;grid-template-columns:78px minmax(0,1fr) 44px;align-items:center;gap:5px}
+#algar-character-manager .acm-control{display:grid;grid-template-columns:78px minmax(0,1fr) 44px 30px;align-items:center;gap:5px}
+#algar-character-manager .acm-position-head{display:flex;align-items:center;justify-content:space-between;gap:6px;width:min(100%,390px);align-self:center}
+#algar-character-manager .acm-pin{display:grid;place-items:center;box-sizing:border-box;width:30px;height:30px;min-width:30px;padding:3px!important;touch-action:manipulation}
+#algar-character-manager .acm-pin svg{width:20px;height:20px;display:block;transform:rotate(32deg)}
+#algar-character-manager .acm-pin[aria-pressed=true]{border-color:#a5d294!important;background:#4b5c3c!important;color:#e3ffd3!important;box-shadow:0 0 7px #9ac98155}
+#algar-character-manager .acm-group-status{min-height:1em;font-size:11px;text-align:center}
 #algar-character-manager input{color:#000!important;background:#fff!important}
 #algar-character-manager input[type=range]{accent-color:#c4a46b;background:transparent!important}
 #algar-character-manager small{color:#d7c6a9}
@@ -163,20 +191,44 @@ function draw(){
  const title=el('div','acm-title');title.append(el('strong','',current.name),button('+ Добавить позу / эмоцию',()=>addPose(prompt('Подпись позы / эмоции'))),button('Загрузить стандартную',()=>addPose('Стандартная',true)));card.append(title);
  const poses=el('div','acm-poses');for(const src of current.poses){const b=button(label(current.id,src),()=>{const scroll=poses.scrollTop;selectedPose=src;draw();host.querySelector('.acm-poses').scrollTop=scroll;});if(src===current.poses[0]){b.title='Первая поза — эталон для сравнения';b.textContent='☆ '+b.textContent;}b.setAttribute('aria-pressed',String(src===selectedPose));poses.append(b);}card.append(poses);
  if(!selectedPose){card.append(el('p','acm-empty','Загрузите изображение персонажа с прозрачным фоном.'));return;}
- const id=current.id,src=selectedPose,settings=cleanCalibration(calibration(id,src));
+ const id=current.id,src=selectedPose,activePack=pack(),settings=cleanCalibration(calibration(id,src));
+ const allPoses=[...new Set(current.poses.filter(validPose))];if(!allPoses.includes(src))allPoses.push(src);
+ const pins=cleanPins(data.characters[id]?.calibrationPins?.[activePack]);
+ let baseline=new Map(allPoses.map(p=>[p,cleanCalibration(calibration(id,p))]));
+ const selectedBase=()=>baseline.get(src);
+ const pending=p=>groupCalibration(baseline.get(p)||cleanCalibration(calibration(id,p)),selectedBase(),settings,pins,p===src);
+ const constrain=()=>Object.assign(settings,constrainGroup(settings,selectedBase(),[...baseline.values()],pins));
+ const groupStatus=el('small','acm-group-status');
+ const pinButton=(kind,label)=>{const b=button('',()=>{},'acm-pin');b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8v3l-1.6 1.6v4.1l3.6 3.5V17H6v-1.8l3.6-3.5V7.6L8 6V3Z" fill="currentColor" fill-opacity=".2"/><path d="M12 17v5"/></svg>';b.title=label;b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(pins[kind]));b.onclick=()=>{
+  const r=record(id),saved=r.calibrationPins||(r.calibrationPins=Object.create(null)),previous=saved[activePack];pins[kind]=!pins[kind];saved[activePack]={...pins};
+  if(!save()){pins[kind]=!pins[kind];if(previous)saved[activePack]=previous;else delete saved[activePack];}
+  b.setAttribute('aria-pressed',String(pins[kind]));showGroupStatus();
+ };return b;};
+ const showGroupStatus=()=>{groupStatus.textContent=pins.position||pins.scale?'Все позы ('+allPoses.length+'): '+[pins.position?'положение':'',pins.scale?'масштаб':''].filter(Boolean).join(' и ')+' · относительное изменение':'Редактируется только выбранная поза';};
+ const positionHead=el('div','acm-position-head');positionHead.append(el('strong','','Положение на ростомере'),pinButton('position','Перемещать все позы этого персонажа вместе'));
+ showGroupStatus();
  const stage=el('div','acm-preview'),img=el('img'),mask=el('div','acm-active-pose');const comparisons=comparisonControls(stage,chars,id);img.alt='';img.decoding='async';preview(img,src);mask.append(img);stage.append(mask);
  // The first listed pose is a read-only visual reference in this graphics pack.
- const referenceSrc=current.poses[0];if(referenceSrc&&referenceSrc!==src){const ghost=el('div','acm-reference-pose'),referenceImage=el('img');ghost.setAttribute('aria-hidden','true');ghost.style.clipPath=cutMask();referenceImage.alt='';referenceImage.decoding='async';preview(referenceImage,referenceSrc);referenceImage.style.transform=transform(id,referenceSrc);ghost.append(referenceImage);stage.append(ghost);}
+ const referenceSrc=current.poses[0];let referenceImage=null;if(referenceSrc&&referenceSrc!==src){const ghost=el('div','acm-reference-pose');referenceImage=el('img');ghost.setAttribute('aria-hidden','true');ghost.style.clipPath=cutMask();referenceImage.alt='';referenceImage.decoding='async';preview(referenceImage,referenceSrc);referenceImage.style.transform=transform(id,referenceSrc);ghost.append(referenceImage);stage.append(ghost);}
  const grid=el('div','acm-grid');for(const h of [0,20,40,60,80,100,120,140,160,170,180,190,200,210,220]){const line=el('div','acm-line');line.style.top=((1-h/heightGrid.referenceMax)*100)+'%';if(h===0)line.style.top='calc(100% - 1px)';if(h>=160&&h<=200){line.append(el('span','',h+' см'));line.style.borderColor='#c9e6ef99';}grid.append(line);}grid.append(el('div','acm-axis'));stage.append(grid);const cutLine=el('div','acm-cut');cutLine.append(el('span','','Общая нижняя граница'));stage.append(cutLine);
- const caption=el('div','acm-caption',label(id,src));card.append(comparisons,stage,caption);if(referenceSrc&&referenceSrc!==src){const hint=el('small','','Эталон: '+label(id,referenceSrc)+' · 10%');hint.style.textAlign='center';card.append(hint);}
+ const caption=el('div','acm-caption',label(id,src));card.append(comparisons,positionHead,stage,caption,groupStatus);if(referenceSrc&&referenceSrc!==src){const hint=el('small','','Эталон: '+label(id,referenceSrc)+' · 10%');hint.style.textAlign='center';card.append(hint);}
  const labelRow=el('div','acm-label'),labelInput=el('input');labelInput.type='text';labelInput.maxLength=100;labelInput.value=label(id,src);labelInput.setAttribute('aria-label','Подпись позы / эмоции');const saveLabel=()=>{const v=labelInput.value.trim();if(!v)return;record(id).labels[src]=v;if(save())draw();};labelRow.append(labelInput,button('✓',saveLabel));labelInput.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();saveLabel();}};card.append(labelRow);
- const paint=()=>{img.style.transform='translate('+settings.x+'%,'+settings.y+'%) scale('+(settings.scale/100)+')';mask.style.clipPath=cutMask();};
- const commit=()=>{record(id).calibration[pack()+'|'+src]={...settings};save();};
- const controls={};for(const [key,name,min,max] of [['scale','Размер',25,200],['x','Влево / вправо',-50,50],['y','Вверх / вниз',-50,50]]){const row=el('div','acm-control'),input=el('input'),out=el('output');input.type='range';input.min=min;input.max=max;input.step=1;input.value=settings[key];input.setAttribute('aria-label',name);out.textContent=settings[key]+'%';controls[key]=[input,out];input.oninput=()=>{settings[key]=Number(input.value);out.textContent=settings[key]+'%';paint();};input.onchange=commit;row.append(el('span','',name),input,out);card.append(row);}
- const sync=()=>{for(const k of Object.keys(controls)){controls[k][0].value=settings[k];controls[k][1].textContent=settings[k]+'%';}paint();};
+
+ const cssTransform=c=>'translate('+c.x+'%,'+c.y+'%) scale('+(c.scale/100)+')';
+ const paint=()=>{img.style.transform=cssTransform(settings);mask.style.clipPath=cutMask();if(referenceImage)referenceImage.style.transform=cssTransform(pending(referenceSrc));};
+ const commit=()=>{
+  constrain();
+  const next=new Map(allPoses.map(p=>[p,pending(p)])),r=record(id),changed=[];
+  for(const [p,c] of next){const prev=baseline.get(p);if(['x','y','scale'].some(k=>Math.abs(c[k]-prev[k])>1e-8)){const k=activePack+'|'+p;changed.push([k,r.calibration[k],Object.hasOwn(r.calibration,k)]);r.calibration[k]=c;}}
+  if(changed.length&&!save()){for(const [k,v,existed] of changed){if(existed)r.calibration[k]=v;else delete r.calibration[k];}Object.assign(settings,selectedBase());sync();return;}
+  baseline=next;Object.assign(settings,selectedBase());sync();
+ };
+ const valueText=v=>Number(v.toFixed(2))+'%';
+ const controls={};for(const [key,name,min,max] of [['scale','Масштаб',25,200],['x','Влево / вправо',-50,50],['y','Вверх / вниз',-50,50]]){const row=el('div','acm-control'),input=el('input'),out=el('output');input.type='range';input.min=min;input.max=max;input.step=1;input.value=settings[key];input.setAttribute('aria-label',name);out.textContent=valueText(settings[key]);controls[key]=[input,out];input.oninput=()=>{settings[key]=Number(input.value);sync();};input.onchange=commit;row.append(el('span','',name),input,out);if(key==='scale')row.append(pinButton('scale','Масштабировать все позы этого персонажа вместе'));card.append(row);}
+ const sync=()=>{constrain();for(const k of Object.keys(controls)){controls[k][0].value=settings[k];controls[k][1].textContent=valueText(settings[k]);}paint();};
 
  let drag=null;stage.onpointerdown=e=>{e.preventDefault();stage.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,bx:settings.x,by:settings.y};};stage.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;const r=stage.getBoundingClientRect();settings.x=clamp(Math.round(drag.bx+(e.clientX-drag.x)*100/r.width),-50,50,0);settings.y=clamp(Math.round(drag.by+(e.clientY-drag.y)*100/r.height),-50,50,0);sync();};stage.onpointerup=stage.onpointercancel=e=>{if(drag?.id===e.pointerId){drag=null;commit();}};
- card.append(button('Сбросить положение и размер',()=>{Object.assign(settings,cast.calibration(id,src)||defaults);sync();commit();}));card.append(el('small','','Размер и положение сохраняются отдельно для каждой позы. Первая поза накладывается поверх остальных с непрозрачностью 10% и не изменяется при редактировании. Общая сетка и нижняя граница остаются одинаковыми.'));paint();
+ card.append(button('Сбросить положение и размер',()=>{Object.assign(settings,cast.calibration(id,src)||defaults);sync();commit();}));card.append(el('small','','Булавка положения связывает перемещение всех поз, булавка масштаба — их пропорциональный размер. Без булавок редактируется одна поза. Эталон показан с непрозрачностью 10% и перемещается вместе с остальными только при включённой булавке. Общая сетка и нижняя граница не меняются.'));paint();
 }
 window.algarCharacterManager={open,merge,label,calibration,transform,source,isCustom,validPose,exportData,importData,heightGrid,dialogueFrame,cutMask,snapFloor,standardIrelSource,showStandardIrel,effectiveIrelPose,effectiveAlanPose,isRigPose:()=>false};
 store()?.ready.then(()=>window.dispatchEvent(new Event('algar:character-library-change'))).catch(()=>{});
