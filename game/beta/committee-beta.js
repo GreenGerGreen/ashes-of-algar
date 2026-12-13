@@ -47,59 +47,46 @@ const committeeOldGuard=showGuard;showGuard=function(){committeeOldGuard();if(mo
 const committeeOldAdmin=showAdmin;showAdmin=function(){committeeOldAdmin();if(mode!=='admin')return;const old=nav.querySelector('[data-way="hall"]');if(old)old.remove();committeeArrow('common',62,86,225);committeeSetCurrent('admin');};
 const committeeOldCorridor=betaCorridor;betaCorridor=function(){committeeOldCorridor();if(mode!=='beta-corridor')return;committeeSetCurrent('directorate');nav.dataset.area='committee';committeeArrow('director',17,58,-70);committeeArrow('deputy',85,58,70);};
 const committeeOldKeltDoor=betaKeltDoor;betaKeltDoor=function(){committeeOldKeltDoor();committeeSetCurrent('keltdoor',mode==='beta-kelt-door');};
-// Performance beats, using the current four-pose Irel library and seven Alan poses.
-const prologueIrelId=n=>'custom:character:irel-talk-'+n+'-v2';
-const prologueGuardBeats=[['alan-crossed-arms',1],['alan-crossed-arms',2],['alan-serious-1',2],['alan-serious-2',3],['alan-serious-2',4],['alan-talk-3',4],['alan-talk-3',3],['alan-crossed-arms',3]];
-const prologueKatrinBeats=[['extra-proud',1],['extra-proud',2],['extra-explain',2],['extra-explain',3],['extra-warning',3],['extra-warning',4],['extra-headache',4],['extra-hands-clasped',4],['extra-hands-clasped',2],['extra-explain',2],['extra-hands-clasped',2],['extra-warning',3],['extra-warning',4],['extra-gesture',1]];
-const prologueOfficeBeats=[1,4,4,2,2,3,3,4,4,1,1,2,2,3,3,4,4,1,1,2,2,3,3,1];
-function prologueIrelSource(n){const m=window.algarCharacterManager;return m?.source(prologueIrelId(n))||'assets/characters/irel/talk-'+n+'-v2.webp';}
-function prologueSetIrel(img,n){const url=prologueIrelSource(n);if(img.getAttribute('src')!==url)img.src=url;}
-function committeeDialogueSprite(img,base,portrait,full=false){
- const artwork=window.algarAlternateAssets,alternate=window.algarBetaBackgrounds?.activePack()==='alternative';
- if(base.includes('/irel/')){img.classList.remove('alternate-dialogue-portrait','rem203-calibrated','alternate-full-portrait');prologueSetIrel(img,Number.isInteger(portrait)?portrait:1);return;}
- const preferred=alternate&&base.includes('/irel/')?(portrait||'assets/characters/irel/skeptic.webp'):portrait;
- const chosen=alternate&&preferred&&artwork?.alternate(preferred)?preferred:preferred&&!preferred.includes('/extra-')?preferred:base;
- img.classList.toggle('alternate-dialogue-portrait',alternate&&chosen!==base&&!full);
- img.classList.toggle('rem203-calibrated',alternate&&!!artwork?.alternate(chosen)?.includes('/rem203/'));
- img.classList.toggle('alternate-full-portrait',alternate&&chosen!==base&&full);
- if(artwork?.setSprite)artwork.setSprite(img,chosen);else if(img.getAttribute('src')!==chosen)img.src=chosen;
-}
-function committeeKatrinPortrait(prior,lastK){
- const n=lastK?.[1],native=[1,2,3,4].includes(n)?katrinPoseSrcs[n-1]:katrinPoseSrcs[3];
- const beat=prologueKatrinBeats[katrinPage],path=beat?'assets/characters/katrin/'+beat[0]+'.webp':null;
- return path&&window.algarAlternateAssets?.alternate(path)?path:native;
+// Each pair is [left, right]. Keep the listener's reaction independent from the speaker.
+const prologueGuardBeats=[[7,1],[7,2],[20,12],[13,13],[13,17],[8,1],[7,18],[16,14]];
+const prologueKatrinBeats=[
+ [13,1],[13,2],[9,1],[7,18],[8,13],[7,4],[15,1],
+ [7,1],[12,3],[17,13],[17,1],[19,7],[19,18],[20,19]
+];
+const prologueOfficeBeats=[
+ [1,2],[17,1],[17,18],[18,18],[1,16],[16,16],[1,19],[10,19],
+ [6,1],[15,1],[14,17],[14,16],[1,4],[9,12],[7,12],[14,16],
+ [1,3],[18,3],[1,17],[16,1],[1,18],[18,18],[2,20],[3,20]
+];
+const castPose=(id,n)=>window.algarCast.path(id,n);
+function stageSprite(img,id,n,side,x){
+ const m=window.algarCharacterManager,src=castPose(id,n);
+ const frame=m.dialogueFrame({side,actorX:x},betaRoot.clientWidth,betaRoot.clientHeight);
+ const props={position:'absolute',top:frame.top+'%',left:frame.left+'%',right:'auto',bottom:'auto',
+  width:frame.w+'%',height:frame.size+'%','object-fit':'contain','object-position':'center',
+  'transform-origin':'center',scale:frame.flip?'-1 1':'1 1',transform:m.transform(id,src)};
+ for(const [key,val] of Object.entries(props))if(img.style.getPropertyValue(key)!==val)img.style.setProperty(key,val,'important');
+ if(img.getAttribute('src')!==src)img.src=src;
 }
 function syncCommitteePortraits(){
  if(!prologueActive)return;
- if(mode==='beta-office'&&!betaActors.hidden){
- const row=ALGAR_KELT_DIALOGUES[betaKeltPage];
- const irelPose=prologueOfficeBeats[betaKeltPage]||1;
- const keltPose=row&&['welcome','serious','thoughtful'].includes(row[1])?'assets/characters/kelt/'+row[1]+'.webp':'assets/characters/kelt/welcome.webp';
- committeeDialogueSprite(betaIrel,'assets/characters/irel/beta-standing.webp',irelPose);
- committeeDialogueSprite(betaKelt,'assets/characters/kelt/beta-standing.webp',keltPose);
- }else if(mode==='beta-office-end'&&!betaActors.hidden){
- committeeDialogueSprite(betaIrel,'assets/characters/irel/beta-standing.webp',null);
- committeeDialogueSprite(betaKelt,'assets/characters/kelt/beta-standing.webp','assets/characters/kelt/welcome.webp');
+ if((mode==='beta-office'||mode==='beta-office-end')&&!betaActors.hidden){
+  const [i,k]=mode==='beta-office-end'?[1,19]:prologueOfficeBeats[betaKeltPage];
+  stageSprite(betaIrel,'irel',i,'left');
+  stageSprite(betaKelt,'kelt',k,'right');
  }
  if(mode==='katrin'&&!committeeKatrinActors.hidden){
- const prior=katrinDialogue.slice(0,katrinPage+1);
- const lastK=prior.findLast?prior.findLast(r=>r[0]==='katrin'):prior.slice().reverse().find(r=>r[0]==='katrin');
- const lastI=prior.findLast?prior.findLast(r=>r[0]==='irel'):prior.slice().reverse().find(r=>r[0]==='irel');
- const portrait=committeeKatrinPortrait(prior,lastK);
- const effect=prior[prior.length-1]?.[5];
- const ip=prologueKatrinBeats[katrinPage]?.[1]||1;
- const alternate=window.algarBetaBackgrounds?.activePack()==='alternative';
- // Keep a transparent seated portrait rather than the background-bearing standing render.
- const fallback=alternate?katrinPoseSrcs[3]:'assets/characters/katrin/beta-standing.webp';
- committeeDialogueSprite(committeeKatrinActors.children[0],fallback,portrait);
- committeeKatrinActors.children[0].classList.toggle('alternate-dialogue-portrait',alternate);
- committeeDialogueSprite(committeeKatrinActors.children[1],'assets/characters/irel/beta-standing.webp',ip);
- committeeKatrinActors.dataset.action=effect||'';
- // The new handover sprite already contains the Linkor. Restore the separate prop for all fallback art and other actions.
- if(effect==='handover')betaProp.hidden=alternate&&!!window.algarAlternateAssets?.alternate('assets/characters/katrin/extra-gesture.webp');
+  const [k,i]=prologueKatrinBeats[katrinPage],effect=katrinDialogue[katrinPage][5];
+  const handover=effect==='handover';
+  stageSprite(committeeKatrinActors.children[0],'katrin',k,'left',handover?33:25);
+  stageSprite(committeeKatrinActors.children[1],'irel',i,'right',handover?67:75);
+  committeeKatrinActors.dataset.action=effect||'';
+  betaProp.hidden=true; // The crystal is already drawn in Katrin's hand.
  }
 }
-window.addEventListener('algar:graphics-mode-change',syncCommitteePortraits);window.addEventListener('algar:alternate-assets-ready',syncCommitteePortraits);window.addEventListener('algar:character-library-change',syncCommitteePortraits);
+window.addEventListener('algar:graphics-mode-change',syncCommitteePortraits);
+window.addEventListener('algar:character-library-change',syncCommitteePortraits);
+window.addEventListener('resize',syncCommitteePortraits);
 // Legacy staged portraits enter once; changing their pose never restarts the entrance.
 function committeeActorEntrance(el){
  if(!editorMotionEnabled())return;
@@ -117,7 +104,7 @@ function committeeKatrinExit(done){
 }
 betaRenderOffice=function(){const first=betaActors.hidden||!betaIrel.hasAttribute('src');const [who,kp,ip,ru,en,es]=ALGAR_KELT_DIALOGUES[betaKeltPage];betaActors.hidden=false;betaActors.dataset.kelt='standing';syncCommitteePortraits();betaIrel.classList.toggle('quiet',who!=='irel');betaKelt.classList.toggle('quiet',who!=='kelt');betaLine(who,ru,en,es);dialog.dataset.side=who==='irel'?'left':'right';committeeSetCurrent('office',false);if(first){committeeActorEntrance(betaIrel);committeeActorEntrance(betaKelt);}};
 const committeeOldEnd=betaOfficeEnd;betaOfficeEnd=function(){committeeOldEnd();window.algarCharacterManager?.showStandardIrel(betaIrel);betaKelt.src='assets/characters/kelt/beta-standing.webp';betaActors.dataset.kelt='standing';syncCommitteePortraits();committeeSetCurrent('office');};
-const committeeOldKatrinRender=renderKatrinLine;renderKatrinLine=function(){const first=committeeKatrinActors.hidden;committeeOldKatrinRender();$('p-katrin-layers').hidden=true;committeeKatrinActors.hidden=false;syncCommitteePortraits();const who=katrinDialogue[katrinPage][0];dialog.dataset.side=who==='katrin'?'left':'right';committeeKatrinActors.children[0].classList.toggle('quiet',who!=='katrin');committeeKatrinActors.children[1].classList.toggle('quiet',who!=='irel');committeeSetCurrent('admin',false);if(first)for(const el of committeeKatrinActors.children)committeeActorEntrance(el);};
+const committeeOldKatrinRender=renderKatrinLine;renderKatrinLine=function(){const first=committeeKatrinActors.hidden;committeeOldKatrinRender();$('p-katrin-layers').hidden=true;committeeKatrinActors.hidden=false;syncCommitteePortraits();const who=katrinDialogue[katrinPage][0];dialog.dataset.side=who==='irel'?'right':'left';committeeKatrinActors.children[0].classList.toggle('quiet',who!=='katrin');committeeKatrinActors.children[1].classList.toggle('quiet',who!=='irel');committeeSetCurrent('admin',false);if(first)for(const el of committeeKatrinActors.children)committeeActorEntrance(el);};
 const committeePriorGo=go;go=function(){if(mode==='katrin'&&katrinPage===katrinDialogue.length-1&&!busy&&prologueActive&&journalModal.hidden){committeeKatrinExit(()=>committeePriorGo());return;}if(mode==='committee-unrendered'||mode==='committee-locked'){const id=committeeCurrent;dialog.hidden=true;if(id==='department')showHall();else if(id==='admin')showAdmin();else if(id==='guard')showGuard();else if(id==='directorate')betaCorridor();else committeeShow(id||'common');return;}return committeePriorGo();};
 // Keep the plan tied to the player’s actual room. Pins select information; they do not teleport through walls.
 function committeePinState(id){if(window.algarSceneCatalog?.archived(id))return 'planned';if(id===committeeCurrent)return 'current';if(!committeeReady(id))return 'planned';if((id==='admin'&&!guardDenied)||(['directorate','keltdoor','office'].includes(id)&&!betaDirectorOpened)||id==='interrogation')return 'locked';return 'ready';}
@@ -357,7 +344,7 @@ function guardStoryAvailable(){return !customRoom&&(scene===2||scene===3);}
 function guardStoryRows(phase){
  const col=lang==='en'?4:lang==='es'?5:3,manager=window.algarCharacterManager;
  const rows=phase==='first'?script.slice(0,guardRefusalIndex+1):[script[guardRefusalIndex]];
- return rows.map((r,i)=>({speaker:r[1],text:phase==='repeat'?guardRepeatLines[lang]:r[col],pose:r[1]==='alan'?'assets/characters/alan/'+(prologueGuardBeats[phase==='repeat'?guardRefusalIndex:i]?.[0]||'alan-crossed-arms')+'-v1.webp':prologueIrelId(prologueGuardBeats[i]?.[1]||1),side:r[1]==='alan'?'left':'right',thought:false,hideAfter:false}));
+ return rows.map((r,i)=>({speaker:r[1],text:phase==='repeat'?guardRepeatLines[lang]:r[col],pose:castPose(r[1],prologueGuardBeats[phase==='repeat'?guardRefusalIndex:i][r[1]==='alan'?0:1]),side:r[1]==='alan'?'left':'right',thought:false,hideAfter:false}));
 }
 function guardSettings(record){return {presentation:record?.dialoguePresentation==='history'?'history':'classic',scale:record?.dialogueScale??100,x:record?.dialogueX??0,y:record?.dialogueY??0};}
 function guardPreview(rows,layout,settings){
@@ -383,6 +370,40 @@ show=function(i){originalGuardShow(i);if(prologueActive&&mode==='story'&&i>=0&&i
 const originalGuardRepeat=showGuardRepeat;
 showGuardRepeat=function(){originalGuardRepeat();if(mode==='guard-repeat')line.textContent=guardStoryText('repeat',0,guardRepeatLines[lang]);};
 
+// These checkpoints have their own scene changes, light switch and chair controls.
+const storyPair=document.createElement('div');
+storyPair.id='cast-story';storyPair.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden';
+storyPair.hidden=true;betaRoot.append(storyPair);
+const roomBeats=[[3,0],[16,0],[16,13],[9,13],[7,7],[8,1],[7,18]];
+function syncStoryPair(){
+ const visible=prologueActive&&!dialog.hidden&&!editorDialogue&&!customRoom;
+ const guard=visible&&(mode==='guard-repeat'||(mode==='story'&&scene===3));
+ const beat=guard?prologueGuardBeats[mode==='guard-repeat'?guardRefusalIndex:idx]:
+  !visible?null:mode==='story'?roomBeats[idx-guardRefusalIndex-2]:
+  mode==='light'?[0,[13,7,4,11,12][lastLightLine]]:mode==='seated'?[1,0]:null;
+ root.classList.toggle('cast-guard',!!guard);
+ if(!beat){storyPair.hidden=true;storyPair.replaceChildren();return;}
+ storyPair.hidden=false;
+ const ids=guard?['alan','irel']:['irel','el'];
+ beat.forEach((n,j)=>{
+  let node=storyPair.children[j];
+  if(!node){
+   node=document.createElement('div');node.className='ae-dialogue-person';
+   node.style.cssText='position:absolute;inset:0;pointer-events:none;';
+   node.dataset.outer=j?'right':'left';node.append(new Image());storyPair.append(node);
+  }
+  const first=node.hidden||!node.firstChild.hasAttribute('src');
+  node.hidden=!n;if(!n)return;
+  node.dataset.speaker=ids[j];
+  node.classList.toggle('ae-listening',dialog.dataset.speaker!==ids[j]);
+  const img=node.firstChild;stageSprite(img,ids[j],n,j?'right':'left');
+  img.style.maskImage=node.classList.contains('ae-listening')?'linear-gradient(to right,transparent 25%,black 50%)':'none';
+  if(first&&editorMotionEnabled())node.animate([{opacity:0,translate:(j?3:-3)+'cqw 0'},{opacity:1,translate:'0 0'}],{duration:320});
+ });
+}
+new MutationObserver(syncStoryPair).observe(dialog,{attributes:true,attributeFilter:['hidden','data-speaker'],childList:true,subtree:true,characterData:true});
+window.addEventListener('resize',syncStoryPair);
+window.addEventListener('algar:character-library-change',syncStoryPair);
 // Native thoughts use the current portrait library without replacing existing text or progression.
 const prologueThoughtPortrait=document.createElement('img');prologueThoughtPortrait.id='prologue-thought-portrait';prologueThoughtPortrait.alt='';prologueThoughtPortrait.hidden=true;prologueThoughtPortrait.setAttribute('aria-hidden','true');betaRoot.append(prologueThoughtPortrait);
 function prologueSyncThoughtPortrait(){
@@ -391,8 +412,10 @@ function prologueSyncThoughtPortrait(){
  const objectX=mode==='guard-look'?({alan:456/1536*100,crest:1279/1536*100,note:590/1536*100})[inspectionKey]:null;
  const right=Number.isFinite(objectX)?objectX<50:dialog.dataset.side==='right';
  prologueThoughtPortrait.dataset.side=right?'right':'left';
- const pose=mode==='guard-look'?({alan:[2,3],crest:[1,3,4],note:[4]})[inspectionKey]?.[inspectionPage]||1:mode==='note-reaction'?2:3;
- prologueSetIrel(prologueThoughtPortrait,pose);
+ const pose=mode==='guard-look'?({alan:[16,13],crest:[1,12,16],note:[12]})[inspectionKey]?.[inspectionPage]||1:
+  mode==='note-reaction'?11:mode==='beta-after-office'?14:mode==='admin-line'?13:12;
+ const src=castPose('irel',pose);
+ if(prologueThoughtPortrait.getAttribute('src')!==src)prologueThoughtPortrait.src=src;
  const first=prologueThoughtPortrait.hidden;prologueThoughtPortrait.hidden=false;
  if(first&&editorMotionEnabled()){try{prologueThoughtPortrait.animate([{opacity:0,translate:(right?3:-3)+'cqw 0'},{opacity:1,translate:'0 0'}],{duration:320,easing:'ease-out'});}catch{}}
 }

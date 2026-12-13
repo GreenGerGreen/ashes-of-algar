@@ -39,3 +39,5 @@
 #stage:not(.still) #prologue #p-dialogue.thought-mode .dialogue-aura{animation:algar-thought-continuous 3.1s ease-in-out infinite;animation-play-state:running;}
 @keyframes algar-thought-continuous{0%,100%{transform:translateZ(0) scale(1);opacity:.48}50%{transform:translateZ(0) scale(1.009,1.05);opacity:.95}}
 @media(prefers-reduced-motion:reduce){#stage:not(.still) #prologue #p-dialogue.thought-mode .dialogue-aura{animation:none!important;}}
+#prologue.cast-guard :is(#p-alan,#rem201-irel-guard),#cast-story[hidden],#cast-story [hidden]{display:none!important}
+#cast-story img{pointer-events:none}
