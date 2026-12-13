@@ -374,7 +374,7 @@ showGuardRepeat=function(){originalGuardRepeat();if(mode==='guard-repeat')line.t
 const storyPair=document.createElement('div');
 storyPair.id='cast-story';storyPair.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden';
 storyPair.hidden=true;betaRoot.append(storyPair);
-const roomBeats=[[3,0],[16,0],[16,13],[9,13],[7,7],[8,1],[7,18]];
+const roomBeats=[[3,0],[16,0],[16,13],[9,13],[7,7],[9,1],[7,18]];
 function syncStoryPair(){
  const visible=prologueActive&&!dialog.hidden&&!editorDialogue&&!customRoom;
  const guard=visible&&(mode==='guard-repeat'||(mode==='story'&&scene===3));
