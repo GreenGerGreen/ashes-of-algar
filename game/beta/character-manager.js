@@ -24,7 +24,8 @@ function cutMask(){return 'inset(0)';}
 function snapFloor(v){v=clamp(v,0,100,100);return v>=98?100:v<=2?0:v;}
 function dialogueFrame(row,width,height,target=null,sharedFloor=100,dialogueScale=100){const g=heightGrid,ratio=width>0&&height>0?g.aspect*height/width:.625;let baseSize=clamp(row.actorSize,10,g.sceneSizeMax,g.sceneSize),size=baseSize*clamp(dialogueScale,25,175,100)/100,w=size*ratio,flip=row.side==='right',x=row.actorX??(flip?75:25);if(target){const leftSpace=Math.max(0,target.left-3),rightSpace=Math.max(0,100-target.right-3),onLeft=leftSpace>=rightSpace;if(row.actorX==null){flip=!onLeft;if(row.actorSize==null){size=Math.max(0,Math.min(size,(onLeft?leftSpace:rightSpace)/ratio));w=size*ratio;}x=onLeft?leftSpace-w/2:100-rightSpace+w/2;}}const offset=Number.isFinite(row.actorOffsetY)?row.actorOffsetY:Number.isFinite(row.actorFloor)?row.actorFloor-100:Number.isFinite(row.actorY)?row.actorY+baseSize/2-100:0;const floor=clamp(sharedFloor+offset,0,100,g.sceneFloor);return {size,w,flip,floor,left:x-w/2,top:floor-size};}
 const cleanCalibration=v=>({scale:clamp(v?.scale,25,200,100),x:clamp(v?.x,-50,50,0),y:clamp(v?.y,-50,50,0)});
-const empty=()=>({format:'algar-character-library-v1',characters:Object.create(null)});
+const RESET_VERSION=276;
+const empty=()=>({format:'algar-character-library-v1',calibrationReset:0,characters:Object.create(null)});
 const cleanPins=v=>({position:v?.position===true,scale:v?.scale===true});
 // Use one shared delta/ratio for every pose, respecting the existing calibration limits.
 function constrainGroup(target,selectedBase,bases,pins){
@@ -48,7 +49,7 @@ function groupCalibration(base,selectedBase,target,pins,selected=false){
  });
 }
 function clean(raw){
- const out=empty();
+ const out=empty();out.calibrationReset=raw?.calibrationReset===RESET_VERSION?RESET_VERSION:0;
  if(raw?.format!==out.format||!raw.characters||typeof raw.characters!=='object')return out;
  for(const [id,c] of Object.entries(raw.characters).slice(0,500)){
   if(!validID(id)||!c||typeof c!=='object')continue;
@@ -68,9 +69,23 @@ function resetIrelLibrary(){const r=data.characters.irel;if(!r||r.irelSet===IREL
 function resetAlanLibrary(){const r=data.characters.alan;if(!r||r.alanSet===ALAN_SET)return false;r.poses=[];r.labels=Object.create(null);r.calibration=Object.create(null);r.reference=Object.create(null);r.alanSet=ALAN_SET;return true;}
 const record=id=>data.characters[id]||(data.characters[id]={name:'',poses:[],labels:Object.create(null),calibration:Object.create(null),reference:Object.create(null),calibrationPins:Object.create(null),...(id==='irel'?{irelReset:true,irelSet:IREL_SET}:id==='alan'?{alanSet:ALAN_SET}:{})});
 function save(){try{localStorage.setItem(KEY,JSON.stringify(data));return true;}catch(e){alert('Не удалось сохранить карточку персонажа: '+e.message);return false;}}
-if([resetIrelLibrary(),resetAlanLibrary()].some(Boolean)){try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){console.warn('Irel library migration:',e);}}
+// One-time neutral calibration reset. Keep all pose IDs, labels, images, references and pins.
+function resetAllCalibrations(library){
+ if(library.calibrationReset===RESET_VERSION)return false;
+ for(const r of Object.values(library.characters))r.calibration=Object.create(null);
+ library.calibrationReset=RESET_VERSION;return true;
+}
+const resetPending=data.calibrationReset!==RESET_VERSION;
+if(resetPending){
+ try{
+  const backup=Object.fromEntries(Object.entries(data.characters).filter(([,r])=>Object.keys(r.calibration).length).map(([id,r])=>[id,r.calibration]));
+  if(Object.keys(backup).length&&!localStorage.getItem(KEY+'.calibration-before-276'))localStorage.setItem(KEY+'.calibration-before-276',JSON.stringify(backup));
+ }catch(e){console.warn('Calibration backup unavailable:',e);}
+}
+const migrated=[resetIrelLibrary(),resetAlanLibrary(),resetAllCalibrations(data)].some(Boolean);
+if(migrated){try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){console.warn('Character library migration:',e);}}
 function exportData(){return JSON.parse(JSON.stringify(data));}
-function importData(raw){const old=data;data=clean(raw);resetIrelLibrary();resetAlanLibrary();if(!save()){data=old;throw Error('Не удалось сохранить библиотеку персонажей');}window.dispatchEvent(new Event('algar:character-library-change'));}
+function importData(raw){const old=data;data=clean(raw);resetIrelLibrary();resetAlanLibrary();data.calibrationReset=RESET_VERSION;if(!save()){data=old;throw Error('Не удалось сохранить библиотеку персонажей');}window.dispatchEvent(new Event('algar:character-library-change'));}
 function merge(base){
  const map=new Map(base.map(c=>[c.id,{...c,poses:[...(c.poses||[])]}]));
  for(const {id,name,poses} of cast.characters){
@@ -91,7 +106,7 @@ function merge(base){
 }
 const names={'beta-standing':'Стоит','neutral-full':'Нейтральная, в полный рост','skeptic':'Скепсис','glasses':'Поправляет очки','smirk':'Ухмылка','annoyed':'Раздражение','tired':'Усталость','pleased':'Довольна','plea':'Просьба','welcome':'Приветствие','serious':'Серьёзность','thoughtful':'Задумчивость','welcome-full':'Приветствие, в полный рост'};
 function label(id,src){if(id==='alan'&&alanIds.includes(src))return data.characters.alan?.labels[src]||alanNames[alanIds.indexOf(src)];const value=data.characters[id]?.labels[src];if(value)return value;if(cast.labels.has(src))return cast.labels.get(src);if(id==='irel'&&src===rigId)return 'говорит №5 · копия';if(id==='irel'&&irelBuiltins[src])return irelBuiltins[src].label;if(!src)return 'Без позы';const stem=src.split('/').pop().replace(/\.[^.]+$/,'');return window.algarAlternateAssets?.poseLabel(src)||names[stem]||(isCustom(src)?'Новая поза':stem);}
-function calibration(id,src){const r=data.characters[id]?.calibration;return r?.[pack()+'|'+src]||(isCustom(src)?r?.['original|'+src]:null)||cast.calibration(id,src)||(id==='irel'&&src===rigId?calibration(id,irelIds[0]):id==='alan'&&alanIds.includes(src)?{scale:180/220*1920/1900*100,x:0,y:(100-180/220*1920/1900*100)/2}:defaults);}
+function calibration(id,src){const r=data.characters[id]?.calibration;return r?.[pack()+'|'+src]||(isCustom(src)?r?.['original|'+src]:null)||defaults;}
 function transform(id,src){const c=calibration(id,src);return 'translate('+c.x+'%,'+c.y+'%) scale('+(c.scale/100)+')';}
 function irelPoses(){const r=data.characters.irel;const poses=[...new Set([...irelIds,...cast.characters.find(c=>c.id==='irel').poses,...(r?.irelSet===IREL_SET?r.poses:[]).filter(src=>src!==rigId&&!/^custom:character:irel-(?:standard|talk-[1-4])-v1$/.test(src)&&!!source(src))])];const ref=r?.reference?.[pack()]||r?.reference?.original;const ordered=ref&&poses.includes(ref)?[ref,...poses.filter(p=>p!==ref)]:poses;return ordered;}
 function alanPoses(){const r=data.characters.alan;const poses=[...new Set([...alanIds,...cast.characters.find(c=>c.id==='alan').poses,...(r?.alanSet===ALAN_SET?r.poses:[]).filter(src=>!!source(src))])];const ref=r?.reference?.[pack()];return ref&&poses.includes(ref)?[ref,...poses.filter(p=>p!==ref)]:poses;}
@@ -228,7 +243,7 @@ function draw(){
  const sync=()=>{constrain();for(const k of Object.keys(controls)){controls[k][0].value=settings[k];controls[k][1].textContent=valueText(settings[k]);}paint();};
 
  let drag=null;stage.onpointerdown=e=>{e.preventDefault();stage.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,bx:settings.x,by:settings.y};};stage.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;const r=stage.getBoundingClientRect();settings.x=clamp(Math.round(drag.bx+(e.clientX-drag.x)*100/r.width),-50,50,0);settings.y=clamp(Math.round(drag.by+(e.clientY-drag.y)*100/r.height),-50,50,0);sync();};stage.onpointerup=stage.onpointercancel=e=>{if(drag?.id===e.pointerId){drag=null;commit();}};
- card.append(button('Сбросить положение и размер',()=>{Object.assign(settings,cast.calibration(id,src)||defaults);sync();commit();}));card.append(el('small','','Булавка положения связывает перемещение всех поз, булавка масштаба — их пропорциональный размер. Без булавок редактируется одна поза. Эталон показан с непрозрачностью 10% и перемещается вместе с остальными только при включённой булавке. Общая сетка и нижняя граница не меняются.'));paint();
+ card.append(button('Сбросить положение и размер',()=>{Object.assign(settings,defaults);sync();commit();}));card.append(el('small','','Булавка положения связывает перемещение всех поз, булавка масштаба — их пропорциональный размер. Без булавок редактируется одна поза. Эталон показан с непрозрачностью 10% и перемещается вместе с остальными только при включённой булавке. Общая сетка и нижняя граница не меняются.'));paint();
 }
 window.algarCharacterManager={open,merge,label,calibration,transform,source,isCustom,validPose,exportData,importData,heightGrid,dialogueFrame,cutMask,snapFloor,standardIrelSource,showStandardIrel,effectiveIrelPose,effectiveAlanPose,isRigPose:()=>false};
 store()?.ready.then(()=>window.dispatchEvent(new Event('algar:character-library-change'))).catch(()=>{});
