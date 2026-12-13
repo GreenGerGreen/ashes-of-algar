@@ -1,4 +1,4 @@
-/* BETA 2.66: shaped speech bubbles with an integrated speaker-facing tail. */
+/* BETA 2.67: exact original 2.62 bubble geometry and styling; retain current-only pulse and gesture controls. */
 #stage #prologue #p-dialogue.dh-history:not([hidden]){
  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;
  margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;
@@ -13,7 +13,7 @@
 }
 #p-dialogue:not(.dh-history) .dh-viewport{display:none!important}
 #p-dialogue .dh-viewport{
- position:absolute;left:19.2%;right:19.2%;top:3%;bottom:32%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+ position:absolute;left:21%;right:21%;top:3%;bottom:32%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
  touch-action:pan-y;pointer-events:auto!important;scrollbar-width:none;scroll-behavior:auto;overflow-anchor:none;
  mask-image:linear-gradient(to bottom,transparent 0%,#000 16%,#000 100%);
  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 16%,#000 100%);
@@ -21,42 +21,36 @@
 #p-dialogue .dh-viewport::-webkit-scrollbar{display:none}
 #p-dialogue .dh-viewport.dh-reading-start{mask-image:none;-webkit-mask-image:none}
 #p-dialogue.dh-edge-line .dh-viewport{bottom:26%}
-#p-dialogue .dh-list{box-sizing:border-box;min-height:100%;display:flex;flex-direction:column;justify-content:flex-end;gap:2.1cqw;padding:3.4cqw 2.9cqw 1.25cqw}
+#p-dialogue .dh-list{box-sizing:border-box;min-height:100%;display:flex;flex-direction:column;justify-content:flex-end;gap:2.1cqw;padding:3.4cqw 1.1cqw 1.25cqw}
 #p-dialogue .dh-row{display:flex;flex:none;min-width:0;justify-content:flex-start}
 #p-dialogue .dh-row[data-side="right"]{justify-content:flex-end}
 #p-dialogue .dh-card{
- --dh-voice:#d3ad79;--dh-edge:#182027;position:relative;box-sizing:border-box;width:46%;min-width:0;padding:1.04cqw 1.22cqw .92cqw;
- border:1px solid var(--dh-voice);border-radius:1.05cqw .38cqw 1.05cqw .38cqw;
- background:radial-gradient(ellipse at 48% 35%,#28333b 0%,var(--dh-edge) 85%);color:#e9e3da;
+ --dh-voice:#d3ad79;position:relative;box-sizing:border-box;width:46%;min-width:0;padding:1.04cqw 1.22cqw .92cqw;
+ border:1px solid var(--dh-voice);border-radius:.7cqw .32cqw .7cqw .32cqw;
+ background:linear-gradient(145deg,#222932ed,#131820f2);color:#e9e3da;
  box-shadow:0 .24cqw .7cqw #0007,inset 0 0 0 1px #ffffff12;opacity:.47;
  font-size:clamp(11px,1.35cqw,29px);line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap;
 }
-#p-dialogue .dh-row[data-side="right"] .dh-card{border-radius:.38cqw 1.05cqw .38cqw 1.05cqw}
+#p-dialogue .dh-row[data-side="right"] .dh-card{border-radius:.32cqw .7cqw .32cqw .7cqw}
 #p-dialogue .dh-name{
  position:absolute;top:0;transform:translateY(-86%);left:.75cqw;padding:.11cqw .68cqw;
  font-size:clamp(9px,.94cqw,22px);line-height:1.2;font-weight:600;letter-spacing:.045em;white-space:nowrap;
  max-width:90%;overflow:hidden;text-overflow:ellipsis;color:var(--dh-voice);background:#182027f5;border:1px solid var(--dh-voice);border-radius:.45cqw .45cqw 0 0;
 }
 #p-dialogue .dh-row[data-side="right"] .dh-name{left:auto;right:.75cqw}
-/* A single open, curved tail shares the bubble's edge and color.
-   The SVG has no closing stroke across the joint, and is mirrored on the right. */
-#p-dialogue .dh-card::before,#p-dialogue .dh-card::after{content:none;display:none}
-#p-dialogue .dh-tail{position:absolute;top:44%;left:0;width:1.9cqw;height:2.1cqw;min-width:12px;min-height:14px;transform:translate(calc(-100% + 1px),-50%);overflow:visible;pointer-events:none;z-index:2;color:var(--dh-voice)}
-#p-dialogue .dh-row[data-side="right"] .dh-tail{left:auto;right:0;transform:translate(calc(100% - 1px),-50%) scaleX(-1)}
-#p-dialogue .dh-tail-fill{fill:var(--dh-edge)}
-#p-dialogue .dh-tail-line{fill:none;stroke:currentColor;stroke-width:1;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
-#p-dialogue .dh-thought .dh-tail-line{stroke-dasharray:3 2}
-#p-dialogue .dh-card.is-current .dh-tail{filter:drop-shadow(0 0 .24cqw rgba(var(--dh-rgb,211,173,121),.4))}
+#p-dialogue .dh-card::after{content:'';position:absolute;top:38%;left:-.43cqw;width:.7cqw;height:.7cqw;transform:rotate(45deg);background:#1b222a;border-left:1px solid var(--dh-voice);border-bottom:1px solid var(--dh-voice)}
+#p-dialogue .dh-row[data-side="right"] .dh-card::after{left:auto;right:-.43cqw;transform:rotate(225deg)}
+#p-dialogue .dh-card.is-recent{width:55%;font-size:clamp(12px,1.62cqw,34px);opacity:.79;padding:1.25cqw 1.5cqw 1.1cqw}
+#p-dialogue .dh-card.is-current{
+ opacity:1;cursor:pointer;color:#fff4e3;background:linear-gradient(135deg,#25343aef,#172029f5);border-color:var(--dh-voice);
+ box-shadow:0 0 .7cqw var(--dh-voice),inset 0 0 0 1px #ffffff2b,0 .45cqw 1cqw #0009;
+}
+#p-dialogue .dh-card.dh-thought{border-style:dashed;font-style:italic}
+/* Pulse the separate frame, never the bubble text or fill. */
 #p-dialogue .dh-aura{position:absolute;inset:-.28cqw;border:1px solid var(--dh-voice);border-radius:inherit;pointer-events:none;opacity:0;animation:none;transform-origin:center;box-shadow:0 0 .65cqw rgba(var(--dh-rgb,211,173,121),.45)}
 #p-dialogue .dh-card.is-current .dh-aura{opacity:.55}
 #stage:not(.still) #p-dialogue .dh-card.is-current .dh-aura{animation:algar-dialogue-continuous 3.1s ease-in-out infinite}
 #p-dialogue .dh-thought .dh-aura{border-style:dashed}
-#p-dialogue .dh-card.is-recent{width:55%;font-size:clamp(12px,1.62cqw,34px);opacity:.79;padding:1.25cqw 1.5cqw 1.1cqw}
-#p-dialogue .dh-card.is-current{
- --dh-edge:#202c33;opacity:1;cursor:pointer;color:#fff4e3;background:radial-gradient(ellipse at 48% 32%,#354950 0%,var(--dh-edge) 85%);border-color:var(--dh-voice);
- box-shadow:0 0 .7cqw var(--dh-voice),inset 0 0 0 1px #ffffff2b,0 .45cqw 1cqw #0009;
-}
-#p-dialogue .dh-card.dh-thought{border-style:dashed;font-style:italic}
 #stage #prologue #p-dialogue.dh-history>#p-next:not([hidden]){
  position:absolute!important;left:50%!important;right:auto!important;top:77%!important;bottom:auto!important;transform:translateX(-50%)!important;
  pointer-events:auto!important;width:4cqw!important;height:4cqw!important;min-width:28px;min-height:28px;
