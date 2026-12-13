@@ -67,10 +67,9 @@
   const row=document.createElement('div');row.className='dh-row';row.dataset.side=v.side;
   const card=document.createElement('article');card.className='dh-card';card.dataset.speaker=v.who;card.style.setProperty('--dh-voice',v.voice);card.style.setProperty('--dh-rgb',v.rgb);card.style.setProperty('--dh-dark',v.dark);card.style.setProperty('--dh-light',v.light);if(v.thought)card.classList.add('dh-thought');
   const aura=document.createElement('span');aura.className='dh-aura';aura.setAttribute('aria-hidden','true');
-  const trim=document.createElement('span');trim.className='dh-trim';trim.setAttribute('aria-hidden','true');
   const label=document.createElement('div');label.className='dh-name';label.textContent=v.label;
   const body=document.createElement('div');body.className='dh-text';body.textContent=v.text;
-  card.append(aura,trim,label,body);row.append(card);list.append(row);entries.push({...v,node:row,card});
+  card.append(aura,label,body);row.append(card);list.append(row);entries.push({...v,node:row,card});
   const latest=latestBySpeaker(entries);entries.forEach((r,i)=>{
    r.card.classList.toggle('is-recent',latest.get(r.who)===i);
    r.card.classList.toggle('is-current',i===entries.length-1);

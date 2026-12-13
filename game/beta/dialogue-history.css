@@ -1,4 +1,4 @@
-/* BETA 2.62: personal reply lanes, with a single scrollable chronology. */
+/* BETA 2.65: restore clean 2.63 bubbles; pulse only the current frame. */
 #stage #prologue #p-dialogue.dh-history:not([hidden]){
  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;
  margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;
@@ -24,59 +24,32 @@
 #p-dialogue .dh-list{box-sizing:border-box;min-height:100%;display:flex;flex-direction:column;justify-content:flex-end;gap:2.1cqw;padding:3.4cqw 1.1cqw 1.25cqw}
 #p-dialogue .dh-row{display:flex;flex:none;min-width:0;justify-content:flex-start}
 #p-dialogue .dh-row[data-side="right"]{justify-content:flex-end}
-/* Reuse the classic frame artwork, voice palette, ornaments and pulse keyframes. */
 #p-dialogue .dh-card{
- --dh-voice:#d3ad79;--dh-rgb:211,173,121;--dh-dark:#3b2920;--dh-light:#f3d9ae;
- position:relative;isolation:isolate;box-sizing:border-box;width:46%;min-width:0;padding:1.04cqw 1.22cqw .92cqw;
- border:1px solid var(--dh-voice);border-radius:.45cqw;
- background:linear-gradient(125deg,var(--dh-dark),#1a1519 37%,#100e13 100%);color:#f1e4d7;
- box-shadow:0 0 0 2px #151014,0 0 0 3px rgba(var(--dh-rgb),.44),inset 0 0 0 3px #191318,inset 0 0 0 4px rgba(var(--dh-rgb),.35),0 .7cqw 2cqw #000a,0 0 .9cqw rgba(var(--dh-rgb),.16);
- opacity:.47;font-size:clamp(11px,1.35cqw,29px);line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap;
+ --dh-voice:#d3ad79;position:relative;box-sizing:border-box;width:46%;min-width:0;padding:1.04cqw 1.22cqw .92cqw;
+ border:1px solid var(--dh-voice);border-radius:.7cqw .32cqw .7cqw .32cqw;
+ background:linear-gradient(145deg,#222932ed,#131820f2);color:#e9e3da;
+ box-shadow:0 .24cqw .7cqw #0007,inset 0 0 0 1px #ffffff12;opacity:.47;
+ font-size:clamp(11px,1.35cqw,29px);line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap;
 }
-#p-dialogue .dh-row[data-side="right"] .dh-card{background:linear-gradient(235deg,var(--dh-dark),#1a1519 37%,#100e13 100%)}
-#p-dialogue .dh-card::before,#p-dialogue .dh-card::after,#p-dialogue .dh-trim::before,#p-dialogue .dh-trim::after{
- content:'';position:absolute;width:.65cqw;height:.65cqw;background:var(--dh-dark);border:1px solid var(--dh-voice);box-shadow:0 0 .4cqw rgba(var(--dh-rgb),.36);transform:rotate(45deg);pointer-events:none;
-}
-#p-dialogue .dh-card::before,#p-dialogue .dh-card::after{top:-.32cqw;z-index:2}
-#p-dialogue .dh-card::before,#p-dialogue .dh-trim::before{left:-.32cqw}
-#p-dialogue .dh-card::after,#p-dialogue .dh-trim::after{right:-.32cqw}
-#p-dialogue .dh-trim::before,#p-dialogue .dh-trim::after{bottom:-.32cqw}
-#p-dialogue .dh-trim{
- position:absolute;inset:0;pointer-events:none;border:.9cqw solid transparent;border-image:url('assets/registry/design/panel-painted.png') 44 stretch;opacity:.65;
- background:linear-gradient(90deg,transparent 9%,rgba(var(--dh-rgb),.34) 50%,transparent 91%) center calc(100% - .49cqw)/78% 1px no-repeat;
-}
-#p-dialogue .dh-aura{
- position:absolute;inset:-.43cqw;border:1px solid rgba(var(--dh-rgb),.6);border-radius:.7cqw;box-shadow:0 0 .85cqw rgba(var(--dh-rgb),.42),inset 0 0 .55cqw rgba(var(--dh-rgb),.14);
- pointer-events:none;z-index:-1;transform-origin:center;opacity:0;animation:none;
-}
-#p-dialogue .dh-card.is-current .dh-aura{opacity:.72}
-#stage:not(.still) #p-dialogue .dh-card.is-current .dh-aura{animation:algar-dialogue-continuous 3.1s ease-in-out infinite}
+#p-dialogue .dh-row[data-side="right"] .dh-card{border-radius:.32cqw .7cqw .32cqw .7cqw}
 #p-dialogue .dh-name{
- position:absolute;top:0;transform:translateY(-86%);left:.75cqw;padding:.16cqw 1.05cqw;text-align:center;
- font-size:clamp(9px,.94cqw,22px);line-height:1.2;font-weight:600;letter-spacing:.095em;white-space:nowrap;
- max-width:90%;overflow:hidden;text-overflow:ellipsis;color:var(--dh-light);background:linear-gradient(145deg,var(--dh-dark),#181318);border:1px solid var(--dh-voice);
- box-shadow:0 0 0 2px #1c1318,inset 0 0 0 2px rgba(var(--dh-rgb),.19),0 0 .65cqw rgba(var(--dh-rgb),.26);border-radius:.7cqw .25cqw .7cqw .25cqw;z-index:3;
+ position:absolute;top:0;transform:translateY(-86%);left:.75cqw;padding:.11cqw .68cqw;
+ font-size:clamp(9px,.94cqw,22px);line-height:1.2;font-weight:600;letter-spacing:.045em;white-space:nowrap;
+ max-width:90%;overflow:hidden;text-overflow:ellipsis;color:var(--dh-voice);background:#182027f5;border:1px solid var(--dh-voice);border-radius:.45cqw .45cqw 0 0;
 }
-#p-dialogue .dh-name::before,#p-dialogue .dh-name::after{content:'◆';position:absolute;top:50%;transform:translateY(-50%);font-size:.46cqw;color:var(--dh-voice)}
-#p-dialogue .dh-name::before{left:.28cqw}
-#p-dialogue .dh-name::after{right:.28cqw}
 #p-dialogue .dh-row[data-side="right"] .dh-name{left:auto;right:.75cqw}
-#p-dialogue .dh-text{position:relative;z-index:1}
+/* No diamond or tail on either side of the bubble. */
+#p-dialogue .dh-card::before,#p-dialogue .dh-card::after{content:none;display:none}
+#p-dialogue .dh-aura{position:absolute;inset:-.28cqw;border:1px solid var(--dh-voice);border-radius:inherit;pointer-events:none;opacity:0;animation:none;transform-origin:center;box-shadow:0 0 .65cqw rgba(var(--dh-rgb,211,173,121),.45)}
+#p-dialogue .dh-card.is-current .dh-aura{opacity:.55}
+#stage:not(.still) #p-dialogue .dh-card.is-current .dh-aura{animation:algar-dialogue-continuous 3.1s ease-in-out infinite}
+#p-dialogue .dh-thought .dh-aura{border-style:dashed}
 #p-dialogue .dh-card.is-recent{width:55%;font-size:clamp(12px,1.62cqw,34px);opacity:.79;padding:1.25cqw 1.5cqw 1.1cqw}
-#p-dialogue .dh-card.is-current{opacity:1;cursor:pointer;color:#fff4e3}
-#p-dialogue .dh-card.dh-thought{border:1.5px dashed var(--dh-voice);font-style:italic;box-shadow:0 .7cqw 2cqw #000a,0 0 .8cqw rgba(var(--dh-rgb),.2)}
-#p-dialogue .dh-thought .dh-trim{border:0;border-image:none}
-#p-dialogue .dh-thought .dh-aura{border:1px dashed var(--dh-voice)}
-/* The alternative graphics pack uses exactly the same painted dialogue
-   and name plate assets as the standard alternative-format window. */
-#stage[data-graphics-pack="alternative"] #p-dialogue .dh-card:not(.dh-thought){
- background:transparent url('assets/alternate/ui/rem201/dialogue.webp') center/100% 100% no-repeat;border:0;box-shadow:none;border-radius:0;padding:1.3cqw 1.75cqw 1.2cqw;
+#p-dialogue .dh-card.is-current{
+ opacity:1;cursor:pointer;color:#fff4e3;background:linear-gradient(135deg,#25343aef,#172029f5);border-color:var(--dh-voice);
+ box-shadow:0 0 .7cqw var(--dh-voice),inset 0 0 0 1px #ffffff2b,0 .45cqw 1cqw #0009;
 }
-#stage[data-graphics-pack="alternative"] #p-dialogue .dh-card:not(.dh-thought).is-recent{padding:1.55cqw 2cqw 1.45cqw}
-#stage[data-graphics-pack="alternative"] #p-dialogue .dh-card:not(.dh-thought) .dh-trim{display:none}
-#stage[data-graphics-pack="alternative"] #p-dialogue .dh-card::before,#stage[data-graphics-pack="alternative"] #p-dialogue .dh-card::after,#stage[data-graphics-pack="alternative"] #p-dialogue .dh-trim::before,#stage[data-graphics-pack="alternative"] #p-dialogue .dh-trim::after,#stage[data-graphics-pack="alternative"] #p-dialogue .dh-name::before,#stage[data-graphics-pack="alternative"] #p-dialogue .dh-name::after{display:none}
-#stage[data-graphics-pack="alternative"] #p-dialogue .dh-name{background:url('assets/alternate/ui/rem201/name.webp') center/100% 100% no-repeat;border:0;box-shadow:none;border-radius:0;padding:.28cqw 1.3cqw;color:#fff0d2}
-#stage[data-graphics-pack="alternative"] #p-dialogue .dh-card.dh-thought{background:radial-gradient(ellipse at 50% 0%,#456b7a44,transparent 70%),linear-gradient(145deg,#1d2939f7,#212138fa);border:1px dashed var(--dh-voice)}
+#p-dialogue .dh-card.dh-thought{border-style:dashed;font-style:italic}
 #stage #prologue #p-dialogue.dh-history>#p-next:not([hidden]){
  position:absolute!important;left:50%!important;right:auto!important;top:77%!important;bottom:auto!important;transform:translateX(-50%)!important;
  pointer-events:auto!important;width:4cqw!important;height:4cqw!important;min-width:28px;min-height:28px;
