@@ -66,7 +66,7 @@ function stageSprite(img,id,n,side,x){
   width:frame.w+'%',height:frame.size+'%','object-fit':'contain','object-position':'center',
   'transform-origin':'center',scale:frame.flip?'-1 1':'1 1',transform:m.transform(id,src)};
  for(const [key,val] of Object.entries(props))if(img.style.getPropertyValue(key)!==val)img.style.setProperty(key,val,'important');
- if(img.getAttribute('src')!==src)img.src=src;
+ const url=m.source(src);if(img.getAttribute('src')!==url)img.src=url;
 }
 function syncCommitteePortraits(){
  if(!prologueActive)return;
@@ -78,8 +78,8 @@ function syncCommitteePortraits(){
  if(mode==='katrin'&&!committeeKatrinActors.hidden){
   const [k,i]=prologueKatrinBeats[katrinPage],effect=katrinDialogue[katrinPage][5];
   const handover=effect==='handover';
-  stageSprite(committeeKatrinActors.children[0],'katrin',k,'left',handover?33:25);
-  stageSprite(committeeKatrinActors.children[1],'irel',i,'right',handover?67:75);
+  stageSprite(committeeKatrinActors.children[0],'katrin',k,'left',handover?34:25);
+  stageSprite(committeeKatrinActors.children[1],'irel',i,'right',handover?66:75);
   committeeKatrinActors.dataset.action=effect||'';
   betaProp.hidden=true; // The crystal is already drawn in Katrin's hand.
  }
@@ -414,7 +414,7 @@ function prologueSyncThoughtPortrait(){
  prologueThoughtPortrait.dataset.side=right?'right':'left';
  const pose=mode==='guard-look'?({alan:[16,13],crest:[1,12,16],note:[12]})[inspectionKey]?.[inspectionPage]||1:
   mode==='note-reaction'?11:mode==='beta-after-office'?14:mode==='admin-line'?13:12;
- const src=castPose('irel',pose);
+ const src=window.algarCharacterManager.source(castPose('irel',pose));
  if(prologueThoughtPortrait.getAttribute('src')!==src)prologueThoughtPortrait.src=src;
  const first=prologueThoughtPortrait.hidden;prologueThoughtPortrait.hidden=false;
  if(first&&editorMotionEnabled()){try{prologueThoughtPortrait.animate([{opacity:0,translate:(right?3:-3)+'cqw 0'},{opacity:1,translate:'0 0'}],{duration:320,easing:'ease-out'});}catch{}}
