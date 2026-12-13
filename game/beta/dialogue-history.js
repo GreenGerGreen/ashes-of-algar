@@ -7,6 +7,31 @@
  const canAnimate=()=>motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
  dialog.append(viewport);
  let entries=[],context=null,lastStamp=null,lastSide=new Map();
+ let shapeId=0;
+ // One continuous path: identical corner radii, with the short tail
+ // drawn directly into the left or right edge (no overlapping diamond).
+ function bubblePath(w,h,side,unit){
+  const x=.5,y=.5,R=w-.5,B=h-.5,r=Math.min(Math.max(3,unit*.45),10,(R-x)/4,(B-y)/4);
+  const mid=y+(B-y)*.44,half=Math.min(Math.max(3,unit*.38),7,(B-y-2*r)/4);
+  const t=Math.min(11,Math.max(4,unit*.62)),lo=mid-half,hi=mid+half;
+  const right=side==='right'?'V'+lo+' L'+(R+t)+' '+mid+' L'+R+' '+hi:'';
+  const left=side==='left'?'V'+hi+' L'+(x-t)+' '+mid+' L'+x+' '+lo:'';
+  return 'M'+(x+r)+' '+y+' H'+(R-r)+' Q'+R+' '+y+' '+R+' '+(y+r)+' '+right+' V'+(B-r)+' Q'+R+' '+B+' '+(R-r)+' '+B+' H'+(x+r)+' Q'+x+' '+B+' '+x+' '+(B-r)+' '+left+' V'+(y+r)+' Q'+x+' '+y+' '+(x+r)+' '+y+' Z';
+ }
+ function paintShape(card){
+  const w=card.clientWidth,h=card.clientHeight;if(w<10||h<10)return;
+  const svg=card.querySelector('.dh-shape');if(!svg)return;
+  svg.setAttribute('viewBox','0 0 '+w+' '+h);
+  const path=bubblePath(w,h,card.parentElement.dataset.side,root.clientWidth/100);
+  svg.querySelectorAll('path').forEach(p=>p.setAttribute('d',path));
+ }
+ const shapeObserver=typeof ResizeObserver==='function'?new ResizeObserver(records=>records.forEach(r=>paintShape(r.target))):null;
+ function createShape(){
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),id='dh-fill-'+(++shapeId);
+  svg.setAttribute('class','dh-shape');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');svg.setAttribute('preserveAspectRatio','none');
+  svg.innerHTML='<defs><linearGradient id="'+id+'" x1="0%" y1="0%" x2="100%" y2="100%"><stop class="dh-stop-top" offset="0%"/><stop class="dh-stop-bottom" offset="100%"/></linearGradient></defs><path class="dh-aura"/><path class="dh-outline" fill="url(#'+id+')"/>';
+  return svg;
+ }
  // Native conversations keep their own stable IDs; no progression or text is changed.
  let hallKey='',adminKey='',committeeKey='';
  const originalHallLine=hallLine;hallLine=function(key,...args){hallKey=key;return originalHallLine.call(this,key,...args);};
@@ -36,7 +61,7 @@
   return all.map(([id,label])=>({id,label}));
  };
  function clear(){
-  entries=[];context=null;lastStamp=null;lastSide=new Map();gesture=null;suppressClick=false;list.replaceChildren();dialog.classList.remove('dh-history','dh-edge-line');viewport.scrollTop=0;
+  shapeObserver?.disconnect();entries=[];context=null;lastStamp=null;lastSide=new Map();gesture=null;suppressClick=false;list.replaceChildren();dialog.classList.remove('dh-history','dh-edge-line');viewport.scrollTop=0;
  }
  function stateForLine(){
   const session=editorDialogue;
@@ -66,17 +91,17 @@
   lastSide.set(v.who,v.side);
   const row=document.createElement('div');row.className='dh-row';row.dataset.side=v.side;
   const card=document.createElement('article');card.className='dh-card';card.dataset.speaker=v.who;card.style.setProperty('--dh-voice',v.voice);card.style.setProperty('--dh-rgb',v.rgb);card.style.setProperty('--dh-dark',v.dark);card.style.setProperty('--dh-light',v.light);if(v.thought)card.classList.add('dh-thought');
-  const aura=document.createElement('span');aura.className='dh-aura';aura.setAttribute('aria-hidden','true');
+  const shape=createShape();
   const label=document.createElement('div');label.className='dh-name';label.textContent=v.label;
   const body=document.createElement('div');body.className='dh-text';body.textContent=v.text;
-  card.append(aura,label,body);row.append(card);list.append(row);entries.push({...v,node:row,card});
+  card.append(shape,label,body);row.append(card);list.append(row);entries.push({...v,node:row,card});shapeObserver?.observe(card);
   const latest=latestBySpeaker(entries);entries.forEach((r,i)=>{
    r.card.classList.toggle('is-recent',latest.get(r.who)===i);
    r.card.classList.toggle('is-current',i===entries.length-1);
    if(i===entries.length-1)r.card.setAttribute('aria-current','true');else r.card.removeAttribute('aria-current');
   });
   dialog.classList.toggle('dh-edge-line',entries.length===1||v.final);
-  viewport.scrollTop=viewport.scrollHeight;
+  entries.forEach(r=>paintShape(r.card));viewport.scrollTop=viewport.scrollHeight;
   if(canAnimate()&&wasAtEnd){
    for(const r of entries){const old=before.get(r.node);if(!old)continue;const now=r.node.getBoundingClientRect(),dy=old.top-now.top;if(Math.abs(dy)>1){r.node.getAnimations().forEach(a=>a.cancel());r.node.animate([{transform:'translateY('+dy+'px)'},{transform:'translateY(0)'}],{duration:280,easing:'cubic-bezier(.2,.8,.2,1)'});}}
    card.animate([{opacity:0,translate:'0 .7cqw'},{opacity:1,translate:'0 0'}],{duration:260,easing:'ease-out'});
@@ -123,7 +148,7 @@
   go();
  },true);
  viewport.addEventListener('keydown',ev=>{if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(ev.key))ev.stopPropagation();});
- window.addEventListener('resize',()=>{if(context!==null){viewport.scrollTop=viewport.scrollHeight;syncScrollMask();}});
+ window.addEventListener('resize',()=>{if(context!==null){entries.forEach(r=>paintShape(r.card));viewport.scrollTop=viewport.scrollHeight;syncScrollMask();}});
  window.addEventListener('algar:dialogue-end',()=>{clear();queueMicrotask(sync);});
  window.addEventListener('algar:graphics-mode-change',()=>{if(context!==null)syncScrollMask();});
  sync();
