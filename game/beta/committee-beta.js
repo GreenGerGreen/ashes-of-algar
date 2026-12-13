@@ -15,21 +15,6 @@ const committeeGraph={vestibule:['waiting','population','civil','operative'],wai
 const committeeReady=id=>Object.hasOwn(committeeArt,id)||committeeExisting.has(id);
 const committeeName=id=>window.algarBetaSceneAlias?.(id)||committeeL(...(committeeRoomNames[id]||[id,id,id]));
 let committeeCurrent=null,committeeMapOpen=false,committeeBeforeMap=false,committeeMapSelected=null;
-// Temporary opportunity after Veran's refusal, counted by visits, not real-time timers.
-// A new playthrough or independent story checkpoint always resets this state.
-let prologueNoteOpportunity='idle';
-const prologueNoteStart=start;
-start=function(...args){if(!prologueActive)prologueNoteOpportunity='idle';return prologueNoteStart.apply(this,args);};
-function prologueOpenNoteOpportunity(){
- if(prologueNoteOpportunity!=='idle')return;
- prologueNoteOpportunity='waiting';setCorridorOccupied(false);
-}
-function prologueVisitGuard(){
- if(prologueNoteOpportunity==='waiting'&&!corridorOccupied)prologueNoteOpportunity='visiting';
-}
-function prologueLeaveGuard(){
- if(prologueNoteOpportunity==='visiting'){prologueNoteOpportunity='closed';corridorOccupied=true;}
-}
 const committeeOverlay=document.createElement('div');committeeOverlay.id='committee-effects';committeeOverlay.hidden=true;committeeOverlay.setAttribute('aria-hidden','true');betaRoot.append(committeeOverlay);
 const committeeCaption=document.createElement('div');committeeCaption.id='committee-location';committeeCaption.hidden=true;root.append(committeeCaption);
 const committeeMapBtn=document.createElement('button');committeeMapBtn.id='committee-map-button';committeeMapBtn.type='button';committeeMapBtn.hidden=true;root.append(committeeMapBtn);
@@ -44,7 +29,7 @@ function committeeTravel(id){if(!prologueActive||busy||window.algarSceneCatalog?
 const committeeRoomIndex=Object.fromEntries(Object.keys(committeeArt).map((id,i)=>[id,18+i]));for(const arr of Object.values(sceneLanguages))for(const id of Object.keys(committeeArt))arr.push('assets/locations/'+committeeArt[id]);
 // Small, separate magic ribbons. No rectangles, monitors or panels.
 function committeeMagic(id){committeeOverlay.hidden=true;if(id!=='vestibule')return;committeeOverlay.innerHTML='<svg viewBox="0 0 1672 941" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><path class="magic-flow" d="M455 188 Q353 235 487 279 T1002 231 Q1309 174 1241 117"/><path class="magic-edge" d="M464 188 Q359 242 487 282 T1002 233 Q1309 174 1241 117"/><path class="magic-flow" d="M273 512 Q317 488 361 521 T283 557 M1352 514 Q1400 486 1444 523 T1365 557"/><g class="rem-magic-detail"><path class="rem-magic-bloom" d="M455 188 Q353 235 487 279 T1002 231 Q1309 174 1241 117 M273 512 Q317 488 361 521 T283 557 M1352 514 Q1400 486 1444 523 T1365 557"/><g class="rem-magic-glint"><circle cx="455" cy="188" r="2"/><circle cx="487" cy="279" r="2.1"/><circle cx="1002" cy="231" r="2"/><circle cx="1241" cy="117" r="2.2"/><circle cx="361" cy="521" r="2"/><circle cx="1444" cy="523" r="2"/></g><g class="rem-magic-glint"><path d="M273 508l1 3 3 1-3 1-1 3-1-3-3-1 3-1zM1352 510l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/></g></g></svg>';committeeOverlay.hidden=false;}
-function committeeShow(id){if(!committeeArt[id])return;if(mode==='guard')prologueLeaveGuard();stopEffects();cleanNav();busy=false;mode='committee';setScene(committeeRoomIndex[id]);committeeSetCurrent(id);nav.hidden=false;nav.dataset.area='committee';
+function committeeShow(id){if(!committeeArt[id])return;stopEffects();cleanNav();busy=false;mode='committee';setScene(committeeRoomIndex[id]);committeeSetCurrent(id);nav.hidden=false;nav.dataset.area='committee';
  const arrow=(target,x,y,a,fn,label)=>committeeArrow(target,x,y,a,fn,label);
  if(id==='vestibule'){
   arrow('waiting',50,68,0);arrow('operative',7,88,-85);arrow('population',23,43,-35);arrow('civil',78,43,35);
@@ -57,33 +42,38 @@ function committeeShow(id){if(!committeeArt[id])return;if(mode==='guard')prologu
  }
  committeeMagic(id);if(motion){try{bg.animate([{opacity:.55},{opacity:1}],{duration:260,easing:'ease-out'});}catch(e){}}
 }
-const committeeOldHall=showHall;showHall=function(){if(mode==='guard')prologueLeaveGuard();committeeOldHall();if(mode!=='hall')return;nav.replaceChildren();nav.dataset.area='committee';nav.hidden=false;committeeSetCurrent('department');committeeArrow('guard',50,59,0,walkFromHall,navWords[lang].room);committeeArrow('investigation',19,65,-80);committeeArrow('common',82,70,80);};
-const committeeOldGuard=showGuard;showGuard=function(){prologueVisitGuard();committeeOldGuard();if(mode==='guard')committeeSetCurrent('guard');};
+const committeeOldHall=showHall;showHall=function(){committeeOldHall();if(mode!=='hall')return;nav.replaceChildren();nav.dataset.area='committee';nav.hidden=false;committeeSetCurrent('department');committeeArrow('guard',50,59,0,walkFromHall,navWords[lang].room);committeeArrow('investigation',19,65,-80);committeeArrow('common',82,70,80);};
+const committeeOldGuard=showGuard;showGuard=function(){committeeOldGuard();if(mode==='guard')committeeSetCurrent('guard');};
 const committeeOldAdmin=showAdmin;showAdmin=function(){committeeOldAdmin();if(mode!=='admin')return;const old=nav.querySelector('[data-way="hall"]');if(old)old.remove();committeeArrow('common',62,86,225);committeeSetCurrent('admin');};
 const committeeOldCorridor=betaCorridor;betaCorridor=function(){committeeOldCorridor();if(mode!=='beta-corridor')return;committeeSetCurrent('directorate');nav.dataset.area='committee';committeeArrow('director',17,58,-70);committeeArrow('deputy',85,58,70);};
 const committeeOldKeltDoor=betaKeltDoor;betaKeltDoor=function(){committeeOldKeltDoor();committeeSetCurrent('keltdoor',mode==='beta-kelt-door');};
+// Performance beats, using the current four-pose Irel library and seven Alan poses.
+const prologueIrelId=n=>'custom:character:irel-talk-'+n+'-v2';
+const prologueGuardBeats=[['alan-crossed-arms',1],['alan-crossed-arms',2],['alan-serious-1',2],['alan-serious-2',3],['alan-serious-2',4],['alan-talk-3',4],['alan-talk-3',3],['alan-crossed-arms',3]];
+const prologueKatrinBeats=[['extra-proud',1],['extra-proud',2],['extra-explain',2],['extra-explain',3],['extra-warning',3],['extra-warning',4],['extra-headache',4],['extra-hands-clasped',4],['extra-hands-clasped',2],['extra-explain',2],['extra-hands-clasped',2],['extra-warning',3],['extra-warning',4],['extra-gesture',1]];
+const prologueOfficeBeats=[1,4,4,2,2,3,3,4,4,1,1,2,2,3,3,4,4,1,1,2,2,3,3,1];
+function prologueIrelSource(n){const m=window.algarCharacterManager;return m?.source(prologueIrelId(n))||'assets/characters/irel/talk-'+n+'-v2.webp';}
+function prologueSetIrel(img,n){const url=prologueIrelSource(n);if(img.getAttribute('src')!==url)img.src=url;}
 function committeeDialogueSprite(img,base,portrait,full=false){
  const artwork=window.algarAlternateAssets,alternate=window.algarBetaBackgrounds?.activePack()==='alternative';
- if(base.includes('/irel/')){img.classList.remove('alternate-dialogue-portrait','rem203-calibrated','alternate-full-portrait');window.algarCharacterManager?.showStandardIrel(img);return;}
+ if(base.includes('/irel/')){img.classList.remove('alternate-dialogue-portrait','rem203-calibrated','alternate-full-portrait');prologueSetIrel(img,Number.isInteger(portrait)?portrait:1);return;}
  const preferred=alternate&&base.includes('/irel/')?(portrait||'assets/characters/irel/skeptic.webp'):portrait;
- const chosen=alternate&&preferred&&artwork?.alternate(preferred)?preferred:base;
+ const chosen=alternate&&preferred&&artwork?.alternate(preferred)?preferred:preferred&&!preferred.includes('/extra-')?preferred:base;
  img.classList.toggle('alternate-dialogue-portrait',alternate&&chosen!==base&&!full);
  img.classList.toggle('rem203-calibrated',alternate&&!!artwork?.alternate(chosen)?.includes('/rem203/'));
  img.classList.toggle('alternate-full-portrait',alternate&&chosen!==base&&full);
  if(artwork?.setSprite)artwork.setSprite(img,chosen);else if(img.getAttribute('src')!==chosen)img.src=chosen;
 }
 function committeeKatrinPortrait(prior,lastK){
- const effect=prior[prior.length-1]?.[5];
- const extra=effect==='handover'?'gesture':effect==='call'?'explain':effect==='reply'?'hands-clasped':effect==='linkor'?'warning':null;
- const path=extra?'assets/characters/katrin/extra-'+extra+'.webp':null;
  const n=lastK?.[1],native=[1,2,3,4].includes(n)?katrinPoseSrcs[n-1]:katrinPoseSrcs[3];
+ const beat=prologueKatrinBeats[katrinPage],path=beat?'assets/characters/katrin/'+beat[0]+'.webp':null;
  return path&&window.algarAlternateAssets?.alternate(path)?path:native;
 }
 function syncCommitteePortraits(){
  if(!prologueActive)return;
  if(mode==='beta-office'&&!betaActors.hidden){
  const row=ALGAR_KELT_DIALOGUES[betaKeltPage];
- const irelPose=row&&['skeptic','glasses','smirk','annoyed','tired','pleased','plea'].includes(row[2])?'assets/characters/irel/'+row[2]+'.webp':null;
+ const irelPose=prologueOfficeBeats[betaKeltPage]||1;
  const keltPose=row&&['welcome','serious','thoughtful'].includes(row[1])?'assets/characters/kelt/'+row[1]+'.webp':'assets/characters/kelt/welcome.webp';
  committeeDialogueSprite(betaIrel,'assets/characters/irel/beta-standing.webp',irelPose);
  committeeDialogueSprite(betaKelt,'assets/characters/kelt/beta-standing.webp',keltPose);
@@ -97,13 +87,13 @@ function syncCommitteePortraits(){
  const lastI=prior.findLast?prior.findLast(r=>r[0]==='irel'):prior.slice().reverse().find(r=>r[0]==='irel');
  const portrait=committeeKatrinPortrait(prior,lastK);
  const effect=prior[prior.length-1]?.[5];
- const ip=effect==='linkor'&&prior[prior.length-1]?.[0]==='katrin'?'extra-surprise':({1:'skeptic',2:'glasses',3:'smirk',4:'pleased'})[lastI?.[1]]||'skeptic';
+ const ip=prologueKatrinBeats[katrinPage]?.[1]||1;
  const alternate=window.algarBetaBackgrounds?.activePack()==='alternative';
  // Keep a transparent seated portrait rather than the background-bearing standing render.
  const fallback=alternate?katrinPoseSrcs[3]:'assets/characters/katrin/beta-standing.webp';
  committeeDialogueSprite(committeeKatrinActors.children[0],fallback,portrait);
  committeeKatrinActors.children[0].classList.toggle('alternate-dialogue-portrait',alternate);
- committeeDialogueSprite(committeeKatrinActors.children[1],'assets/characters/irel/beta-standing.webp','assets/characters/irel/'+ip+'.webp');
+ committeeDialogueSprite(committeeKatrinActors.children[1],'assets/characters/irel/beta-standing.webp',ip);
  committeeKatrinActors.dataset.action=effect||'';
  // The new handover sprite already contains the Linkor. Restore the separate prop for all fallback art and other actions.
  if(effect==='handover')betaProp.hidden=alternate&&!!window.algarAlternateAssets?.alternate('assets/characters/katrin/extra-gesture.webp');
@@ -125,8 +115,8 @@ function committeeKatrinExit(done){
  }
  setTimeout(()=>{for(const el of committeeKatrinActors.children)el.getAnimations().filter(a=>a.effect?.target===el&&a.playState==='finished').forEach(a=>a.cancel());if(t!==token||!prologueActive||mode!=='katrin')return;busy=false;next.disabled=false;done();},editorActorDuration+20);
 }
-betaRenderOffice=function(){const first=betaActors.hidden;const [who,kp,ip,ru,en,es]=ALGAR_KELT_DIALOGUES[betaKeltPage];betaActors.hidden=false;betaActors.dataset.kelt='standing';syncCommitteePortraits();betaIrel.classList.toggle('quiet',who!=='irel');betaKelt.classList.toggle('quiet',who!=='kelt');betaLine(who,ru,en,es);dialog.dataset.side=who==='irel'?'left':'right';committeeSetCurrent('office',false);if(first){committeeActorEntrance(betaIrel);committeeActorEntrance(betaKelt);}};
-const committeeOldEnd=betaOfficeEnd;betaOfficeEnd=function(){committeeOldEnd();prologueOpenNoteOpportunity();window.algarCharacterManager?.showStandardIrel(betaIrel);betaKelt.src='assets/characters/kelt/beta-standing.webp';betaActors.dataset.kelt='standing';syncCommitteePortraits();committeeSetCurrent('office');};
+betaRenderOffice=function(){const first=betaActors.hidden||!betaIrel.hasAttribute('src');const [who,kp,ip,ru,en,es]=ALGAR_KELT_DIALOGUES[betaKeltPage];betaActors.hidden=false;betaActors.dataset.kelt='standing';syncCommitteePortraits();betaIrel.classList.toggle('quiet',who!=='irel');betaKelt.classList.toggle('quiet',who!=='kelt');betaLine(who,ru,en,es);dialog.dataset.side=who==='irel'?'left':'right';committeeSetCurrent('office',false);if(first){committeeActorEntrance(betaIrel);committeeActorEntrance(betaKelt);}};
+const committeeOldEnd=betaOfficeEnd;betaOfficeEnd=function(){committeeOldEnd();window.algarCharacterManager?.showStandardIrel(betaIrel);betaKelt.src='assets/characters/kelt/beta-standing.webp';betaActors.dataset.kelt='standing';syncCommitteePortraits();committeeSetCurrent('office');};
 const committeeOldKatrinRender=renderKatrinLine;renderKatrinLine=function(){const first=committeeKatrinActors.hidden;committeeOldKatrinRender();$('p-katrin-layers').hidden=true;committeeKatrinActors.hidden=false;syncCommitteePortraits();const who=katrinDialogue[katrinPage][0];dialog.dataset.side=who==='katrin'?'left':'right';committeeKatrinActors.children[0].classList.toggle('quiet',who!=='katrin');committeeKatrinActors.children[1].classList.toggle('quiet',who!=='irel');committeeSetCurrent('admin',false);if(first)for(const el of committeeKatrinActors.children)committeeActorEntrance(el);};
 const committeePriorGo=go;go=function(){if(mode==='katrin'&&katrinPage===katrinDialogue.length-1&&!busy&&prologueActive&&journalModal.hidden){committeeKatrinExit(()=>committeePriorGo());return;}if(mode==='committee-unrendered'||mode==='committee-locked'){const id=committeeCurrent;dialog.hidden=true;if(id==='department')showHall();else if(id==='admin')showAdmin();else if(id==='guard')showGuard();else if(id==='directorate')betaCorridor();else committeeShow(id||'common');return;}return committeePriorGo();};
 // Keep the plan tied to the player’s actual room. Pins select information; they do not teleport through walls.
@@ -367,7 +357,7 @@ function guardStoryAvailable(){return !customRoom&&(scene===2||scene===3);}
 function guardStoryRows(phase){
  const col=lang==='en'?4:lang==='es'?5:3,manager=window.algarCharacterManager;
  const rows=phase==='first'?script.slice(0,guardRefusalIndex+1):[script[guardRefusalIndex]];
- return rows.map((r,i)=>({speaker:r[1],text:phase==='repeat'?guardRepeatLines[lang]:r[col],pose:r[1]==='alan'?manager?.effectiveAlanPose(poses[r[2]])||poses[r[2]]:manager?.effectiveIrelPose('assets/characters/irel/beta-standing.webp')||'assets/characters/irel/beta-standing.webp',side:r[1]==='alan'?'left':'right',thought:false,hideAfter:false}));
+ return rows.map((r,i)=>({speaker:r[1],text:phase==='repeat'?guardRepeatLines[lang]:r[col],pose:r[1]==='alan'?'assets/characters/alan/'+(prologueGuardBeats[phase==='repeat'?guardRefusalIndex:i]?.[0]||'alan-crossed-arms')+'-v1.webp':prologueIrelId(prologueGuardBeats[i]?.[1]||1),side:r[1]==='alan'?'left':'right',thought:false,hideAfter:false}));
 }
 function guardSettings(record){return {scale:record?.dialogueScale??100,x:record?.dialogueX??0,y:record?.dialogueY??0};}
 function guardPreview(rows,layout,settings){
@@ -393,6 +383,36 @@ show=function(i){originalGuardShow(i);if(prologueActive&&mode==='story'&&i>=0&&i
 const originalGuardRepeat=showGuardRepeat;
 showGuardRepeat=function(){originalGuardRepeat();if(mode==='guard-repeat')line.textContent=guardStoryText('repeat',0,guardRepeatLines[lang]);};
 
+// Native thoughts use the current portrait library without replacing existing text or progression.
+const prologueThoughtPortrait=document.createElement('img');prologueThoughtPortrait.id='prologue-thought-portrait';prologueThoughtPortrait.alt='';prologueThoughtPortrait.hidden=true;prologueThoughtPortrait.setAttribute('aria-hidden','true');betaRoot.append(prologueThoughtPortrait);
+function prologueSyncThoughtPortrait(){
+ const visible=prologueActive&&!dialog.hidden&&dialog.classList.contains('thought-mode')&&dialog.dataset.speaker==='irel'&&!editorDialogue&&!customRoom&&['guard-look','hall-line','admin-line','committee-locked','committee-unrendered','beta-after-office','note-reaction'].includes(mode);
+ if(!visible){if(!prologueThoughtPortrait.hidden){prologueThoughtPortrait.hidden=true;prologueThoughtPortrait.removeAttribute('src');}return;}
+ const objectX=mode==='guard-look'?({alan:456/1536*100,crest:1279/1536*100,note:590/1536*100})[inspectionKey]:null;
+ const right=Number.isFinite(objectX)?objectX<50:dialog.dataset.side==='right';
+ prologueThoughtPortrait.dataset.side=right?'right':'left';
+ const pose=mode==='guard-look'?({alan:[2,3],crest:[1,3,4],note:[4]})[inspectionKey]?.[inspectionPage]||1:mode==='note-reaction'?2:3;
+ prologueSetIrel(prologueThoughtPortrait,pose);
+ const first=prologueThoughtPortrait.hidden;prologueThoughtPortrait.hidden=false;
+ if(first&&editorMotionEnabled()){try{prologueThoughtPortrait.animate([{opacity:0,translate:(right?3:-3)+'cqw 0'},{opacity:1,translate:'0 0'}],{duration:320,easing:'ease-out'});}catch{}}
+}
+// Restart the first thought aura after rendering and again when the reveal finishes.
+let prologueThoughtPulseKey='',prologueThoughtPulseGeneration=0;
+function prologueSyncThoughtPulse(){
+ const key=prologueActive&&!dialog.hidden&&dialog.classList.contains('thought-mode')?line.textContent:'';
+ if(key===prologueThoughtPulseKey)return;
+ prologueThoughtPulseKey=key;const generation=++prologueThoughtPulseGeneration;if(!key||!editorMotionEnabled())return;
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  if(generation!==prologueThoughtPulseGeneration||dialog.hidden||!dialog.classList.contains('thought-mode')||!editorMotionEnabled())return;
+  const aura=dialog.querySelector('.dialogue-aura');if(!aura)return;
+  aura.style.animationName='none';void aura.offsetWidth;getComputedStyle(aura).animationName;aura.style.removeProperty('animation-name');
+  restoreDialoguePulse();
+ }));
+}
+function prologueSyncThought(){prologueSyncThoughtPortrait();prologueSyncThoughtPulse();}
+new MutationObserver(prologueSyncThought).observe(dialog,{attributes:true,attributeFilter:['hidden','class','data-speaker','data-side'],childList:true,subtree:true,characterData:true});
+dialog.addEventListener('animationend',e=>{if(e.target===dialog&&dialog.classList.contains('thought-mode')&&e.animationName==='algar-fixed-dialogue-reveal'){prologueThoughtPulseKey='';prologueSyncThoughtPulse();}});
+window.addEventListener('algar:graphics-mode-change',prologueSyncThought);
 window.algarBetaEditorBridge={
  guardStoryAvailable,guardPreview,playGuardStory,guardStory:phase=>({phase,language:lang,title:guardStoryNames[phase],rows:guardStoryRows(phase)}),
  checkpoint:editorCheckpointKey,leaveScene:()=>{if(customRoom)exitCustomRoom();leave();},customScene:(id,record)=>{if(window.algarSceneCatalog?.archived(id)||!record)return false;if(!prologueActive){start();++token;stopEffects();cleanNav();busy=false;}return enterCustomRoom(id,record);},customActive:()=>!!customRoom,exitCustom:exitCustomRoom,

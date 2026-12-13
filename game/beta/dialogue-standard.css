@@ -31,3 +31,11 @@
 #stage #prologue :is(#ae-dialogue-window,#algar-editor-panel,[data-ae-layout]) :is(input:not([type=range]):not([type=color]),textarea,select,option){color:#000!important;background:#fff!important;-webkit-text-fill-color:#000!important;}
 #stage #prologue .ae-layout-bar button{background:#fff!important;color:#000!important;-webkit-text-fill-color:#000!important;border:1px solid #bca278;border-radius:4px;padding:5px 8px;}
 @media(prefers-reduced-motion:reduce){#prologue .ae-dialogue-person,#stage #prologue :is(#beta-office-actors img,#committee-katrin-actors img,#rem201-irel-guard,#p-alan){transition:none!important;}}
+
+/* Native inspection portraits stay clear of the inspected side and use a fixed size. */
+#prologue-thought-portrait{position:absolute;z-index:3;bottom:0;height:100%;width:41%;object-fit:contain;object-position:center bottom;pointer-events:none;left:2%;right:auto;}
+#prologue-thought-portrait[data-side="right"]{left:auto;right:2%;scale:-1 1;}
+#prologue-thought-portrait[hidden]{display:none!important;}
+#stage:not(.still) #prologue #p-dialogue.thought-mode .dialogue-aura{animation:algar-thought-continuous 3.1s ease-in-out infinite;animation-play-state:running;}
+@keyframes algar-thought-continuous{0%,100%{transform:translateZ(0) scale(1);opacity:.48}50%{transform:translateZ(0) scale(1.009,1.05);opacity:.95}}
+@media(prefers-reduced-motion:reduce){#stage:not(.still) #prologue #p-dialogue.thought-mode .dialogue-aura{animation:none!important;}}
