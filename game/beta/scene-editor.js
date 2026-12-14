@@ -341,7 +341,7 @@ function key(e){
  if(e.matches('#beta-office-actors img,#committee-katrin-actors img'))return e.parentElement.id+':'+Array.from(e.parentElement.children).indexOf(e);
  return 'control:'+(e.getAttribute('aria-label')||e.dataset.look||Array.from(nav.children).indexOf(e));
 }
-const sceneArchiveStyle=document.createElement('style');sceneArchiveStyle.textContent='#prologue [data-ae-scene-blocked]{display:none!important;pointer-events:none!important}';document.head.append(sceneArchiveStyle);
+const sceneArchiveStyle=document.createElement('style');sceneArchiveStyle.textContent='#p-nav button[data-ae-deleted]+.committee-witness,#prologue:not(.algar-editor-active) #p-nav button[data-ae-removed]+.committee-witness{display:none!important}#prologue [data-ae-scene-blocked]{display:none!important;pointer-events:none!important}';document.head.append(sceneArchiveStyle);
 const selector='#rem201-irel-guard,#ae-dialogue-actor,button.ae-extra,#p-nav button,#p-door-next,#p-switch,#p-chair,#p-alan,#p-katrin-pose,#beta-office-actors img,#committee-katrin-actors img';
 const visible=e=>e.isConnected&&!e.closest('[hidden]')&&getComputedStyle(e).display!=='none';
 const elements=()=>Array.from(root.querySelectorAll(selector)).filter(visible);
@@ -416,8 +416,21 @@ function applyLight(r){
  light.style.setProperty('--ae-low',String(a*(1-(p.pulse||0)/100)));light.style.setProperty('--ae-high',String(a));
  light.classList.toggle('ae-pulse',a>0&&p.pulse>0);
 }
+// Give built-in conversations stable IDs. Never overwrite an edited or trashed entry.
+function witnessDefaults(){
+ if(nav.hidden||root.hidden||state().mode!=='committee')return;
+ for(const button of nav.querySelectorAll('button[data-witness]:not([data-ae-extra])')){
+  const person=window.algarWitnesses.find(p=>p.id===button.dataset.witness);
+  if(!person)continue;
+  const r=rec(true),k=key(button),ref='dialogue-'+k;
+  if(own(r.elements,k)||own(r.elements,ref))continue;
+  r.elements[ref]={dialogueName:person.name,lines:person.lines.map(line=>({...line})),dialogueScale:100,dialoguePresentation:'classic'};
+  r.elements[k]={kind:'chat',dialogueRef:ref,caption:false,label:person.name};
+ }
+}
 function refresh(rebuild=true){
  if(bridge()?.dialoguePreviewActive?.())return;
+ witnessDefaults();
  const k=checkpointKey()||sceneKey(),r=rec();syncSceneName();renderArtLayers(k,r);
  if(k!==lastScene){newButtonKey='';if(lastScene){histories.delete(lastScene);histories.set(lastScene,{undo,redo});}const h=histories.get(k);histories.delete(k);undo=h?.undo||[];redo=h?.redo||[];while(histories.size>3)histories.delete(histories.keys().next().value);sliderDirections.clear();for(const e of root.querySelectorAll(selector))clear(e);for(const e of extras.values())e.remove();extras.clear();selected='';drag=pinch=null;touches.clear();lastScene=k;lastSignature='';}
  for(const [id,e] of extras)if(!r?.extra[id]){e.remove();extras.delete(id);}
