@@ -108,6 +108,33 @@ const names={'beta-standing':'Стоит','neutral-full':'Нейтральная
 function label(id,src){if(id==='alan'&&alanIds.includes(src))return data.characters.alan?.labels[src]||alanNames[alanIds.indexOf(src)];const value=data.characters[id]?.labels[src];if(value)return value;if(cast.labels.has(src))return cast.labels.get(src);if(id==='irel'&&src===rigId)return 'говорит №5 · копия';if(id==='irel'&&irelBuiltins[src])return irelBuiltins[src].label;if(!src)return 'Без позы';const stem=src.split('/').pop().replace(/\.[^.]+$/,'');return window.algarAlternateAssets?.poseLabel(src)||names[stem]||(isCustom(src)?'Новая поза':stem);}
 function calibration(id,src){const r=data.characters[id]?.calibration;return r?.[pack()+'|'+src]||(isCustom(src)?r?.['original|'+src]:null)||defaults;}
 function transform(id,src){const c=calibration(id,src);return 'translate('+c.x+'%,'+c.y+'%) scale('+(c.scale/100)+')';}
+// Dialogue playback anchors the visible sprite to the common floor.
+// The manager's Y calibration remains stored; on-stage vertical offsets
+// are controlled by the dialogue/line rather than a second center-based shift.
+const spriteBottomCache=new Map();
+function bottomFraction(src,img){
+ const known=cast.bottomFraction?.(src);if(Number.isFinite(known))return known;
+ if(!img?.complete||!img.naturalWidth||!img.naturalHeight)return 0;
+ const key=img.currentSrc||img.src;if(spriteBottomCache.has(key))return spriteBottomCache.get(key);
+ let bottom=0;
+ try{
+  const c=document.createElement('canvas'),h=Math.min(384,img.naturalHeight),w=Math.max(1,Math.round(img.naturalWidth*h/img.naturalHeight));c.width=w;c.height=h;
+  const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,w,h);const pixels=ctx.getImageData(0,0,w,h).data;
+  outer:for(let y=h-1;y>=0;y--)for(let x=0;x<w;x++)if(pixels[(y*w+x)*4+3]>=32){bottom=(h-1-y)/h;break outer;}
+ }catch{}
+ spriteBottomCache.set(key,bottom);return bottom;
+}
+function floorArtGeometry(c,w,h,aspect,bottom){
+ const fraction=w>0&&h>0&&aspect>0?Math.min(1,w/(h*aspect)):1;
+ const scale=c.scale/100,dy=100*fraction*Math.max(0,Math.min(1,bottom))*scale;
+ return {scale,x:c.x,y:dy};
+}
+function dialogueTransform(id,src,w,h,img=null){
+ const c=calibration(id,src),stored=store()?.record?.(src);
+ const aspect=cast.aspect(src)??(stored?.width>0&&stored?.height>0?stored.width/stored.height:img?.naturalWidth&&img?.naturalHeight?img.naturalWidth/img.naturalHeight:0);
+ const a=floorArtGeometry(c,w,h,aspect,bottomFraction(src,img));
+ return 'translate('+a.x+'%,'+a.y+'%) scale('+a.scale+')';
+}
 function irelPoses(){const r=data.characters.irel;const poses=[...new Set([...irelIds,...cast.characters.find(c=>c.id==='irel').poses,...(r?.irelSet===IREL_SET?r.poses:[]).filter(src=>src!==rigId&&!/^custom:character:irel-(?:standard|talk-[1-4])-v1$/.test(src)&&!!source(src))])];const ref=r?.reference?.[pack()]||r?.reference?.original;const ordered=ref&&poses.includes(ref)?[ref,...poses.filter(p=>p!==ref)]:poses;return ordered;}
 function alanPoses(){const r=data.characters.alan;const poses=[...new Set([...alanIds,...cast.characters.find(c=>c.id==='alan').poses,...(r?.alanSet===ALAN_SET?r.poses:[]).filter(src=>!!source(src))])];const ref=r?.reference?.[pack()];return ref&&poses.includes(ref)?[ref,...poses.filter(p=>p!==ref)]:poses;}
 function effectiveAlanPose(src,available=alanPoses()){if(!src)return '';if(available.includes(src))return src;const old=/\/pose-([1-7])\.webp$/i.exec(src);let n=old?alanOldMap[Number(old[1])]:/think|angry|facepalm|downcast/.test(src)?3:/documents|watch/.test(src)?4:/talk|laugh/.test(src)?2:1;return alanIds[n-1]||alanIds[0];}
@@ -282,6 +309,6 @@ function draw(){
  let drag=null;stage.onpointerdown=e=>{e.preventDefault();stage.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,bx:settings.x,by:settings.y};};stage.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;const r=stage.getBoundingClientRect();settings.x=clamp(Math.round(drag.bx+(e.clientX-drag.x)*100/r.width),-50,50,0);settings.y=clamp(Math.round(drag.by+(e.clientY-drag.y)*100/r.height),-50,50,0);sync();};stage.onpointerup=stage.onpointercancel=e=>{if(drag?.id===e.pointerId){drag=null;commit();}};
  card.append(button('Сбросить положение и размер',()=>{Object.assign(settings,defaults);sync();commit();}));card.append(el('small','','Булавка положения связывает перемещение всех поз, булавка масштаба — их пропорциональный размер. Без булавок редактируется одна поза. Эталон показан с непрозрачностью 10% и перемещается вместе с остальными только при включённой булавке. Общая сетка и нижняя граница не меняются.'));paint();
 }
-window.algarCharacterManager={open,merge,label,calibration,transform,source,isCustom,validPose,exportData,importData,heightGrid,dialogueFrame,cutMask,snapFloor,standardIrelSource,showStandardIrel,effectiveIrelPose,effectiveAlanPose,isRigPose:()=>false};
+window.algarCharacterManager={open,merge,label,calibration,transform,dialogueTransform,source,isCustom,validPose,exportData,importData,heightGrid,dialogueFrame,cutMask,snapFloor,standardIrelSource,showStandardIrel,effectiveIrelPose,effectiveAlanPose,isRigPose:()=>false};
 store()?.ready.then(()=>window.dispatchEvent(new Event('algar:character-library-change'))).catch(()=>{});
 })();

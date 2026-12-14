@@ -51,5 +51,5 @@ function calibration(id,src){
  const scale=cast[id][1]/220*100*height/(height-top-bottom);
  return {scale,x:0,y:(100-scale)/2+scale*bottom/height};
 }
-window.algarCast={path,characters,labels,calibration,aspect};
+window.algarCast={path,characters,labels,calibration,aspect,bottomFraction:src=>{const frame=frames.get(src);return frame?frame[3]/frame[1]:null;}};
 })();

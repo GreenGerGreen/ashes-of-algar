@@ -63,8 +63,8 @@ function stageSprite(img,id,n,side,x){
  const m=window.algarCharacterManager,src=castPose(id,n);
  const frame=m.dialogueFrame({side,actorX:x},betaRoot.clientWidth,betaRoot.clientHeight);
  const props={position:'absolute',top:frame.top+'%',left:frame.left+'%',right:'auto',bottom:'auto',
-  width:frame.w+'%',height:frame.size+'%','object-fit':'contain','object-position':'center',
-  'transform-origin':'center',scale:frame.flip?'-1 1':'1 1',transform:m.transform(id,src)};
+  width:frame.w+'%',height:frame.size+'%','object-fit':'contain','object-position':'center bottom',
+  'transform-origin':'center bottom',scale:frame.flip?'-1 1':'1 1',transform:m.dialogueTransform(id,src,frame.w*betaRoot.clientWidth/100,frame.size*betaRoot.clientHeight/100)};
  for(const [key,val] of Object.entries(props))if(img.style.getPropertyValue(key)!==val)img.style.setProperty(key,val,'important');
  const url=m.source(src);if(img.getAttribute('src')!==url)img.src=url;
 }
@@ -172,7 +172,7 @@ function editorGroupCenters(widths,side){
  });
 }
 function editorPoseWidth(row,r,m,session){
- const f=m.dialogueFrame(row,r.width,r.height,null,100,session.scale);
+ const f=m.dialogueFrame(row,r.width,r.height,null,100,100);
  const src=editorPose(row,session)[0]?.src;
  const stored=window.algarBetaBackgrounds?.record?.(src);
  const aspect=stored?.width>0&&stored?.height>0?stored.width/stored.height:
@@ -180,7 +180,11 @@ function editorPoseWidth(row,r,m,session){
  const calibration=m.calibration?.(row.speaker,src)?.scale??100;
  return Math.max(3,Math.min(f.w,f.size*r.height/Math.max(1,r.width)*aspect*calibration/100));
 }
-function editorShiftFrame(f,x=0,y=0){return {...f,left:f.left+x,top:f.top+y,floor:f.floor+y};}
+// Apply one group transform after calculating every actor's unscaled slot.
+function editorGroupFrame(f,scale=100,x=0,y=0){
+ const k=scale/100,center=50+(f.left+f.w/2-50)*k+x,floor=100+(f.floor-100)*k+y,size=f.size*k,w=f.w*k;
+ return {...f,left:center-w/2,top:floor-size,floor,size,w};
+}
 function editorPosition(row,session,common=false){
  const r=betaRoot.getBoundingClientRect(),m=window.algarCharacterManager;
  let adjusted={...row};
@@ -197,21 +201,27 @@ function editorPosition(row,session,common=false){
    }
    adjusted.actorX=centers[i];}
  }
- const frame=m?.dialogueFrame(adjusted,r.width,r.height,row.thought?session.target:null,100,session.scale)||{size:110*session.scale/100,w:68.75*session.scale/100,left:(row.side==='left'?25:75)-34.375*session.scale/100,top:100-110*session.scale/100,floor:100,flip:row.side==='right'};return editorShiftFrame(frame,session.x,session.y);
+ const frame=m?.dialogueFrame(adjusted,r.width,r.height,row.thought?session.target:null,100,100)||{size:110,w:68.75,left:(row.side==='left'?25:75)-34.375,top:-10,floor:100,flip:row.side==='right'};
+ return editorGroupFrame(frame,session.scale,session.x,session.y);
+}
+function editorAlignArt(actor,row,loaded=false){
+ const m=window.algarCharacterManager,f=actor.frame;if(!m||!f||!actor.loadedSrc)return;
+ const r=betaRoot.getBoundingClientRect();
+ actor.art.style.transform=m.dialogueTransform(row.speaker,actor.loadedSrc,f.w*r.width/100,f.size*r.height/100,loaded?actor.image:null);
 }
 function editorSetImage(actor,row,session){
  const options=editorPose(row,session),first=options[0],img=actor.image;
  if(!first){actor.node.hidden=true;return;}
  actor.node.hidden=false;
- if(actor.src===first.src&&actor.loadedSrc&&img.getAttribute('src')===actor.loadedUrl){actor.art.style.transform=window.algarCharacterManager?.transform(row.speaker,actor.loadedSrc)||'none';return;}
+ if(actor.src===first.src&&actor.loadedSrc&&img.getAttribute('src')===actor.loadedUrl){editorAlignArt(actor,row,true);return;}
  actor.src=first.src;let index=0;
- const paint=()=>{const option=options[index];if(!option){actor.node.hidden=true;actor.loadedSrc='';img.removeAttribute('src');return;}actor.loadedSrc=option.src;actor.loadedUrl=option.url;actor.art.style.transform=window.algarCharacterManager?.transform(row.speaker,option.src)||'none';img.src=option.url;};
+ const paint=()=>{const option=options[index];if(!option){actor.node.hidden=true;actor.loadedSrc='';img.removeAttribute('src');return;}actor.loadedSrc=option.src;actor.loadedUrl=option.url;editorAlignArt(actor,row,false);img.src=option.url;};
  img.onerror=()=>{if(editorDialogue!==session)return;index++;paint();};paint();
 }
 function editorMakeActor(session,id){
  const node=document.createElement('div'),art=document.createElement('div'),image=document.createElement('img');node.className='ae-dialogue-person';node.dataset.speaker=id;node.style.cssText='position:absolute;overflow:hidden;pointer-events:none;transform-origin:center bottom;';
- art.style.cssText='position:absolute;inset:0;transform-origin:center;pointer-events:none;';
- image.alt='';image.decoding='async';image.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;';art.append(image);node.append(art);editorActor.append(node);const a={node,art,image,src:'',row:null};session.actors.set(id,a);return a;
+ art.style.cssText='position:absolute;inset:0;transform-origin:center bottom;pointer-events:none;';
+ image.alt='';image.decoding='async';image.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;pointer-events:none;';art.append(image);node.append(art);editorActor.append(node);const a={node,art,image,src:'',row:null};session.actors.set(id,a);return a;
 }
 const editorActorDuration=320;
 function editorMotionEnabled(){return motion&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;}
@@ -254,14 +264,14 @@ function editorActorMask(actor){
 }
 function editorPaintActor(actor,row,session,common,active,opponentX){
  const f=editorPosition(row,session,common),first=!actor.row;actor.frame=f;actor.row=row;
- const el=actor.node;el.style.left=f.left+'%';el.style.top=f.top+'%';el.style.width=f.w+'%';el.style.height=f.size+'%';el.style.clipPath='inset(0)';actor.art.style.scale=f.flip?'-1 1':'1 1';el.style.zIndex=active?String(session.roster.length+2):String(1+Math.max(0,session.roster.findIndex(x=>x.speaker===row.speaker)));
+ const el=actor.node;el.style.left=f.left+'%';el.style.top=f.top+'%';el.style.width=f.w+'%';el.style.height=f.size+'%';el.style.overflow='visible';el.style.clipPath='inset(-200% -200% 0 -200%)';actor.art.style.scale=f.flip?'-1 1':'1 1';el.style.zIndex=active?String(session.roster.length+2):String(1+Math.max(0,session.roster.findIndex(x=>x.speaker===row.speaker)));
  const quiet=!common&&!session.layout&&!active,animate=!session.layout&&editorMotionEnabled();
  if(actor.exiting){clearTimeout(actor.exitTimer);actor.exiting=false;el.classList.remove('ae-exiting');}
  el.dataset.outer=editorActorOuter(row,session,f,active?null:opponentX);
  el.classList.toggle('ae-no-motion',!animate);
  el.classList.toggle('ae-listening',quiet);
  if(first&&animate)el.classList.add('ae-entering');
- actor.image.onload=()=>{if(editorDialogue===session){editorActorMask(actor);editorRevealActor(actor,session);}};
+ actor.image.onload=()=>{if(editorDialogue===session){editorAlignArt(actor,actor.row,true);editorActorMask(actor);editorRevealActor(actor,session);}};
  editorSetImage(actor,row,session);
  editorActorMask(actor);
  if(!animate)el.classList.remove('ae-entering');
@@ -272,8 +282,8 @@ function editorPreviousPose(session){
  const previous=session.layout?.previous;if(!previous||previous.speaker!==session.rows[0]?.speaker)return;
  const option=editorPose(previous,session)[0];if(!option)return;
  const ghost=document.createElement('div'),art=document.createElement('div'),image=document.createElement('img');ghost.setAttribute('aria-hidden','true');ghost.style.cssText='position:absolute;overflow:hidden;pointer-events:none;z-index:1000;opacity:.25;';
- art.style.cssText='position:absolute;inset:0;transform-origin:center;pointer-events:none;';image.alt='';image.decoding='async';image.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;';image.style.transform=window.algarCharacterManager?.transform(previous.speaker,option.src)||'none';art.append(image);ghost.append(art);editorActor.append(ghost);image.src=option.url;
- const paint=()=>{const f=editorPosition(previous,session,false);ghost.style.left=f.left+'%';ghost.style.top=f.top+'%';ghost.style.width=f.w+'%';ghost.style.height=f.size+'%';art.style.scale=f.flip?'-1 1':'1 1';};session.previousGhost=ghost;session.previousResize=paint;paint();
+ art.style.cssText='position:absolute;inset:0;transform-origin:center bottom;pointer-events:none;';image.alt='';image.decoding='async';image.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;';art.append(image);ghost.append(art);editorActor.append(ghost);
+ const paint=()=>{const f=editorPosition(previous,session,false),r=betaRoot.getBoundingClientRect();ghost.style.left=f.left+'%';ghost.style.top=f.top+'%';ghost.style.width=f.w+'%';ghost.style.height=f.size+'%';art.style.scale=f.flip?'-1 1':'1 1';art.style.transform=window.algarCharacterManager?.dialogueTransform(previous.speaker,option.src,f.w*r.width/100,f.size*r.height/100,image)||'none';};image.onload=paint;image.src=option.url;session.previousGhost=ghost;session.previousResize=paint;paint();
 }
 function editorWindow(row){dialog.style.setProperty('--ae-window-x',(row.windowX||0)+'%');dialog.style.setProperty('--ae-window-y',(row.windowY||0)+'%');dialog.style.setProperty('--ae-window-scale',String(editorBound(row.windowScale,50,140,100)/100));}
 // Full roster reserves stable positions, but only characters who have spoken are rendered during playback.
@@ -297,7 +307,7 @@ function editorDialogueLine(){
  const roster=editorVisibleRoster(s,row,common);
  const focusFrame=editorPosition(row,s,common),focusX=focusFrame.left+focusFrame.w/2;
  for(const entry of roster){const a=s.actors.get(entry.speaker)||editorMakeActor(s,entry.speaker),f=editorPaintActor(a,entry,s,common,entry.speaker===row.speaker,focusX);if(entry.speaker===row.speaker){s.frame=f;dialog.dataset.side=f.left+f.w/2<50?'left':'right';}}
- s.previousResize?.();
+ s.previousResize?.();s.updateFloorGuide?.();
  next.style.pointerEvents=s.layout?'none':'auto';next.disabled=!!s.layout;dialog.classList.remove('p-reveal');if(motion&&!s.layout){void dialog.offsetWidth;dialog.classList.add('p-reveal');restoreDialoguePulse();}
 }
 function editorDialogueStart(rows,origin=null,layout=null,settings={}){
@@ -339,6 +349,10 @@ function editorLayout(){
   label.append(input,out);bar.append(label);
   btn('100%',()=>{s.scale=100;input.value=100;out.textContent='100%';editorDialogueLine();});
   const hint=document.createElement('span');hint.textContent='Перетащи героев вместе';bar.append(hint);
+  const guide=document.createElement('div');guide.dataset.aeLayout='';guide.style.cssText='position:absolute;left:0;right:0;height:0;border-top:2px solid #ff655d;pointer-events:none;z-index:10000';
+  const guideLabel=document.createElement('span');guideLabel.style.cssText='position:absolute;right:2%;bottom:4px;background:#8b342f;color:#fff;padding:3px 7px;border-radius:4px;font:12px system-ui';guide.append(guideLabel);root.append(guide);
+  s.updateFloorGuide=()=>{const floor=100+s.y;guide.style.top=Math.max(0,Math.min(99.8,floor))+'%';guideLabel.textContent='Общая нижняя линия · '+Math.round(floor)+'%'+(floor<0||floor>100?' (за сценой)':'');};s.updateFloorGuide();listeners.push(()=>{guide.remove();s.updateFloorGuide=null;});
+  btn('Выровнять всех по линии',()=>{for(const r of s.rows){r.actorY=null;r.actorFloor=null;r.actorOffsetY=0;}s.alignFloor=true;editorDialogueLine();});
   drag(editorActor,(d,e)=>{const r=betaRoot.getBoundingClientRect();if(!r.width||!r.height)return;s.x=editorBound(d.gx+(e.clientX-d.x)*100/r.width,-100,100,0);s.y=editorBound(d.gy+(e.clientY-d.y)*100/r.height,-100,100,0);editorDialogueLine();},()=>({gx:s.x,gy:s.y}));
   btn('Сбросить положение',()=>{s.x=0;s.y=0;editorDialogueLine();});
   const pick=document.createElement('select');pick.setAttribute('aria-label','Реплика для просмотра');pick.style.cssText='max-width:180px;background:#fff;color:#000;-webkit-text-fill-color:#000';
@@ -351,10 +365,10 @@ function editorLayout(){
   btn('По ростомеру',()=>{row.actorX=null;row.actorY=null;row.actorFloor=null;row.actorOffsetY=0;row.actorSize=null;size.input.value=standard;size.out.textContent=standard+'%';editorDialogueLine();});
   btn('Сбросить окно',()=>{row.windowX=0;row.windowY=0;row.windowScale=100;win.input.value=100;win.out.textContent='100%';editorDialogueLine();});
   const actor=s.actors.get(row.speaker);
-  if(actor)drag(actor.node,(d,e)=>{const r=betaRoot.getBoundingClientRect();if(!r.width||!r.height)return;row.actorX=editorBound(d.cx+(e.clientX-d.x)*100/r.width,0,100,50);row.actorY=null;row.actorFloor=null;row.actorOffsetY=editorBound(d.offset+(e.clientY-d.y)*100/r.height,-100,100,0);editorDialogueLine();},()=>({cx:actor.frame.left+actor.frame.w/2-s.x,offset:actor.frame.floor-100-s.y}));
+  if(actor)drag(actor.node,(d,e)=>{const r=betaRoot.getBoundingClientRect();if(!r.width||!r.height)return;const k=s.scale/100;row.actorX=editorBound(d.cx+(e.clientX-d.x)*100/r.width/k,0,100,50);row.actorY=null;row.actorFloor=null;row.actorOffsetY=editorBound(d.offset+(e.clientY-d.y)*100/r.height/k,-100,100,0);editorDialogueLine();},()=>({cx:50+(actor.frame.left+actor.frame.w/2-s.x-50)/(s.scale/100),offset:(actor.frame.floor-100-s.y)/(s.scale/100)}));
   drag(dialog,(d,e)=>{row.windowX=editorBound(d.wx+(e.clientX-d.x)*100/Math.max(1,d.w),-50,50,0);row.windowY=editorBound(d.wy+(e.clientY-d.y)*100/Math.max(1,d.h),-50,50,0);editorDialogueLine();},()=>({wx:row.windowX||0,wy:row.windowY||0,w:betaRoot.clientWidth*.77,h:betaRoot.clientHeight*.22}));
  }
- btn('Сохранить',()=>{try{s.layout.onSave(common?{scale:s.scale,x:s.x,y:s.y}:row);}finally{editorDialogueEnd();}});btn('Отмена',()=>editorDialogueEnd());root.append(bar);
+ btn('Сохранить',()=>{try{s.layout.onSave(common?{scale:s.scale,x:s.x,y:s.y,alignFloor:!!s.alignFloor}:row);}finally{editorDialogueEnd();}});btn('Отмена',()=>editorDialogueEnd());root.append(bar);
  s.cleanup=()=>{for(const fn of listeners)fn();bar.remove();};
 }
 
