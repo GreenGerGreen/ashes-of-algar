@@ -97,7 +97,7 @@
 #stage[data-graphics-pack="alternative"] #prologue :is(.p-way,#p-door-next) .way-mark:not(.ae-portal-active) .rem208-arrow-art{animation:none!important;filter:drop-shadow(0 0 2.2px #ffd596cc) drop-shadow(0 0 5px #f4a44b88)!important}
 #stage[data-graphics-pack="alternative"] #prologue :is(.p-way,#p-door-next) .way-mark:not(.ae-portal-active) .rem208-arrow-art .rem208-state-0{opacity:1!important;transition:none!important}
 #stage[data-graphics-pack="alternative"] #prologue :is(.p-way,#p-door-next) .way-mark:not(.ae-portal-active) .rem208-arrow-art :is(.rem208-state-1,.rem208-state-2){opacity:0!important;transition:none!important}
-#stage #prologue :is(.p-way,#p-door-next).algar-arrow-pressed .way-mark:not(.ae-portal-active){scale:.95!important;filter:brightness(1.18) drop-shadow(0 0 .35cqw #ffde9a99)!important}
+#stage #prologue :is(.p-way,#p-door-next).algar-arrow-pressed .way-mark:not(.ae-portal-active){scale:.95!important;filter:none!important}
 #stage[data-graphics-pack="alternative"] #prologue :is(.p-way,#p-door-next).algar-arrow-pressed .way-mark:not(.ae-portal-active) .rem208-state-0{opacity:0!important}
 #stage[data-graphics-pack="alternative"] #prologue :is(.p-way,#p-door-next).algar-arrow-pressed .way-mark:not(.ae-portal-active) .rem208-state-2{opacity:1!important}
 #stage #prologue :is(.p-way,#p-door-next):not(:has(.ae-portal-active)):focus-visible{outline:none!important}
@@ -146,3 +146,28 @@
 #stage.prologue-active{background-image:none!important}
 #stage.prologue-active #atmosphere,#stage.prologue-active #foliageLayer,#stage.prologue-active #skyCloudOverlay{display:none!important}
 #stage.prologue-active #p-world,#stage.prologue-active #p-bg,#stage.prologue-active #p-arrival{will-change:auto}
+
+/* 2.85: transparent navigation controls in both graphics packs.
+   Do not composite a filtered rectangular button during touch feedback.
+   The real press shrink and the independent contour pulse remain. */
+#stage #prologue :is(.p-way,#p-door-next){
+ -webkit-appearance:none!important;appearance:none!important;
+ -webkit-tap-highlight-color:transparent!important;
+ background:transparent!important;border:0!important;box-shadow:none!important;
+}
+#stage #prologue:not(.algar-editor-active) :is(.p-way,#p-door-next):is(:active,:focus,.algar-arrow-pressed){
+ background:transparent!important;box-shadow:none!important;outline:none!important;
+ -webkit-tap-highlight-color:transparent!important;
+}
+#stage #prologue :is(.p-way,#p-door-next):is(:active,.algar-arrow-pressed),
+#stage #prologue :is(.p-way,#p-door-next):is(:active,.algar-arrow-pressed) .way-mark{
+ filter:none!important;
+}
+#stage[data-graphics-pack="alternative"] #prologue :is(.p-way,#p-door-next):is(:active,.algar-arrow-pressed) .way-mark :is(.rem208-arrow-art,.rem208-portal-art){
+ filter:none!important;
+}
+/* Keep the already loaded transparent resting sprite while pressed.
+   Scaling the mark gives feedback without swapping its composited bitmap. */
+#stage[data-graphics-pack="alternative"] #prologue :is(.p-way,#p-door-next):is(:active,.algar-arrow-pressed) .way-mark :is(.rem208-arrow-art,.rem208-portal-art) .rem208-state-0{opacity:1!important;transition:none!important}
+#stage[data-graphics-pack="alternative"] #prologue :is(.p-way,#p-door-next):is(:active,.algar-arrow-pressed) .way-mark :is(.rem208-arrow-art,.rem208-portal-art) :is(.rem208-state-1,.rem208-state-2){opacity:0!important;transition:none!important}
+#stage[data-arrow-input="keyboard"] #prologue:not(.algar-editor-active) :is(.p-way,#p-door-next):focus-visible .way-mark{outline:1px dashed #ffe0ad;outline-offset:3px}
