@@ -15,7 +15,7 @@ const types=[["arrow","Переход сцен"],["hidden","Обнаружени
 const specs=[['x','Смещение X, %',-100,100,0,.1],['y','Смещение Y, %',-100,100,0,.1],['scale','Размер, %',10,300,100,1],['rotation','Поворот, °',-180,180,0,1],['opacity','Прозрачность, %',0,100,100,1],['brightness','Яркость, %',0,200,100,1],['mirror','Отражение',0,1,0,1],['width','Ширина, % (0 — исходная)',0,100,0,.5],['height','Высота, % (0 — исходная)',0,100,0,.5],['glow','Свечение, %',0,100,0,1]];
 function validImage(s){return typeof s==='string'&&(s.startsWith('assets/locations/')||s.startsWith('assets/alternate/locations/')||s.startsWith('assets/characters/')||(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(s)&&s.length<=12000000));}
 function normalizeArrowShape(shape){if(shape==='twist-right')return 'depth-right';if(shape==='twist-left')return 'depth-left';return ['straight','depth','depth-right','depth-left','portal'].includes(shape)?shape:null;}
-const transitionTypes=[['auto','Автоматически'],['original','Исходный / сюжетный'],['cinema','Кинематографический'],['ripple','Магическая рябь'],['walk','Мягкое приближение'],['mist','Дымка'],['instant','Без дополнительного эффекта']];
+const transitionTypes=[['auto','Автоматически'],['original','Исходный / сюжетный'],['cinema','Кинематографический'],['ripple','Магическая рябь'],['walk','Мягкое приближение'],['zoom-in-dissolve','Приближение · растворение'],['zoom-out-dissolve','Отдаление · растворение'],['mist','Дымка'],['instant','Без дополнительного эффекта']];
 function cleanEffect(v){
  if(!v||typeof v!=='object'||!transitionTypes.some(([id])=>id===v.type))return null;
  const result={type:v.type};
@@ -683,7 +683,7 @@ function migrateSceneEffect(r,list){
 function transitionSettings(e,p,route){
  const effect=effectFor(p),type=effect.type||'auto',portal=normalizeArrowShape(p?.arrowShape)==='portal';
  const resolved=type==='auto'?(portal?'ripple':route?'cinema':'original'):type;
- return {type:resolved,duration:effect.duration??(resolved==='ripple'?800:resolved==='mist'?850:resolved==='walk'?900:500),intensity:effect.intensity??65};
+ return {type:resolved,duration:effect.duration??(resolved==='ripple'?800:resolved==='mist'?850:['walk','zoom-in-dissolve','zoom-out-dissolve'].includes(resolved)?900:500),intensity:effect.intensity??65};
 }
 function setEffect(p,patch,arrowKey=''){
  if(arrowKey&&pinnedEffect(p)){
@@ -732,6 +732,31 @@ let transitionRunning=false;
 const transitionStage=document.getElementById('stage');
 const sleepFrame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
 const reduced=()=>transitionStage.classList.contains('still')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Capture only the scenery, excluding interaction buttons and editor UI.
+// Preserve the current camera, including a settled initial guard approach.
+function captureTransitionView(){
+ const frame=transitionStage.getBoundingClientRect(),world=document.getElementById('p-world');
+ if(!frame.width||!frame.height||!world)return null;
+ const ratio=Math.min(window.devicePixelRatio||1,1920/frame.width);
+ const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(frame.width*ratio));canvas.height=Math.max(1,Math.round(frame.height*ratio));
+ const ctx=canvas.getContext('2d');if(!ctx)return null;
+ ctx.scale(canvas.width/frame.width,canvas.height/frame.height);
+ function visible(el){for(let p=el;p&&p!==root.parentElement;p=p.parentElement){const s=getComputedStyle(p);if(p.hidden||s.display==='none'||s.visibility==='hidden'||Number(s.opacity)===0)return false;}return true;}
+ function draw(el){
+  if(!el||!visible(el))return false;
+  const iw=el instanceof HTMLCanvasElement?el.width:el.naturalWidth,ih=el instanceof HTMLCanvasElement?el.height:el.naturalHeight;
+  if(!iw||!ih)return false;
+  const r=el.getBoundingClientRect();if(!r.width||!r.height)return false;
+  const s=getComputedStyle(el);let w=r.width,h=r.height,x=r.left-frame.left,y=r.top-frame.top;
+  if(s.objectFit==='contain'||s.objectFit==='cover'){const k=s.objectFit==='cover'?Math.max(w/iw,h/ih):Math.min(w/iw,h/ih),nw=iw*k,nh=ih*k;x+=(w-nw)/2;y+=(h-nh)/2;w=nw;h=nh;}
+  ctx.save();ctx.globalAlpha=Number(s.opacity);ctx.drawImage(el,x,y,w,h);ctx.restore();return true;
+ }
+ const base=root.hasAttribute('data-ae-background-cover')?document.getElementById('ae-replacement-background'):bg;
+ if(!draw(base))return null;
+ for(const el of world.querySelectorAll('#algar-guard-scene-art canvas,#algar-guard-scene-art img,#ae-art-layers img'))draw(el);
+ canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transform-origin:center center';
+ return canvas;
+}
 async function runTransition(t,action,preview=false){
  if(transitionRunning)return false;
  if(!preview&&(['original','instant'].includes(t.type)||reduced()))return action();
@@ -745,6 +770,7 @@ async function runTransition(t,action,preview=false){
  const intensity=Math.max(0,Math.min(1,t.intensity/100)),ms=Math.max(200,Math.min(1800,t.duration));
  const strength=intensity;
  let image=null,animations=[];
+ const dissolve=['zoom-in-dissolve','zoom-out-dissolve'].includes(t.type);
  // Keep the live, settled guard view under the fade. A fresh copy of the
  // source would jump back to the wide opening shot before fading out.
  const fromGuard=state().mode==='guard'&&state().id.split(':')[0]==='2';
@@ -761,6 +787,24 @@ async function runTransition(t,action,preview=false){
  function animatePart(el,frames,duration){const a=el.animate(frames,{duration,easing:'ease-in-out',fill:'forwards'});animations.push(a);return a.finished.catch(()=>{});}
  let ok=false;
  try{
+  if(dissolve){
+   const outgoing=captureTransitionView();
+   if(outgoing){
+    layer.append(outgoing);await sleepFrame();
+    if(root.hidden&&!preview)return false;
+    ok=await action();
+    if(!preview&&ok!==false){await sleepFrame();await window.algarBetaBackgrounds?.waitForScene?.();if(!root.hasAttribute('data-ae-background-cover')){try{await Promise.race([bg.decode(),new Promise(r=>setTimeout(r,800))]);}catch{}}}
+    if(ok===false)return false;
+    const incoming=captureTransitionView();
+    if(!incoming){await animatePart(outgoing,[{opacity:1},{opacity:0}],ms);return ok;}
+    layer.insertBefore(incoming,outgoing);
+    const approach=t.type==='zoom-in-dissolve',z=.22*intensity;
+    // Both frames occupy the viewport. Outward motion comes from the
+    // incoming view settling from a close crop; no black margins appear.
+    await Promise.all([animatePart(outgoing,[{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale('+(approach?1+z:1)+')'}],ms),animatePart(incoming,[{transform:'scale('+(approach?1:1+z)+')'},{transform:'scale(1)'}],ms)]);
+    return ok;
+   }
+  }
   if(image){try{await Promise.race([image.decode(),new Promise(r=>setTimeout(r,350))]);}catch{}if(!image.naturalWidth){image.remove();image=null;}}
   const enter=ms*.48,exit=ms*.52;
   const enterFx=t.type==='ripple'?[{opacity:0,transform:'scale(.25)'},{opacity:strength,transform:'scale(1.05)'}]:t.type==='mist'?[{opacity:0,transform:'translateX(-12%) scale(1.18)'},{opacity:strength,transform:'translateX(0) scale(1.18)'}]:[{opacity:0},{opacity:0}];

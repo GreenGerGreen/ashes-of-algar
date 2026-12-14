@@ -235,7 +235,7 @@ const guardSceneArt=(()=>{
  // Original guard: visible head y~275, feet y~742 of 864. The approved
  // 180 cm pose keeps that height and the original floor contact, no stretching.
  actor.style.cssText='position:absolute;left:25.35%;bottom:13.9%;height:55.5%;width:auto;max-width:none;max-height:none;object-fit:contain;filter:brightness(.83) saturate(.90);pointer-events:none;image-rendering:auto';
- layer.append(patch,shadow,actor,note);
+ layer.append(note);
  const files={original:'assets/locations/guard-empty.webp',alternative:'assets/alternate/locations/guard-empty.webp'};
  let loaded='',request=0,loading=null,actorReady=null;
  function loadImage(src){return new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=src;});}
@@ -258,7 +258,7 @@ const guardSceneArt=(()=>{
  }
  function prepare(pack){
   const key=pack==='alternative'?'alternative':'original';
-  if(!actorReady){actorReady=loadImage('assets/characters/alan/alan-crossed-arms-v1.webp?v=254').then(im=>{actor.src=im.src;return true;}).catch(()=>{actorReady=null;return false;});}
+  if(!actorReady)actorReady=Promise.resolve(true);
   if(loaded===key)return actorReady;
   if(loading?.key===key)return loading.promise;
   const t=++request;
@@ -277,7 +277,6 @@ const guardSceneArt=(()=>{
   if(root.hidden||scene!==2||!corridorOccupied||state?.id?.startsWith('custom:')||!match){hide();return;}
   const pack=match[1]?'alternative':'original';
   if(loaded!==pack){hide();prepare(pack).then(ok=>{if(ok)sync();});return;}
-  if(!actor.complete||!actor.naturalWidth){hide();return;}
   layer.style.transform=view.style.transform;layer.style.transformOrigin=view.style.transformOrigin||'0 0';
   note.hidden=noteRead;note.style.display=noteRead?'none':'block';
   layer.hidden=false;layer.style.display='block';
