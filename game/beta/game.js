@@ -237,8 +237,8 @@ const guardSceneArt=(()=>{
  actor.style.cssText='position:absolute;left:25.35%;bottom:13.9%;height:55.5%;width:auto;max-width:none;max-height:none;object-fit:contain;filter:brightness(.83) saturate(.90);pointer-events:none;image-rendering:auto';
  const sign=document.createElement('div');sign.id='algar-guard-plaque';
  // Same three-line inscription as the close-up interrogation-room plaque.
- // Restrained recessed lettering with subtle optical defocus at corridor distance.
- sign.style.cssText='position:absolute;left:46.8%;top:39.2%;width:7.85%;height:4.1%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:.055cqw;line-height:1.04;font-family:Georgia,serif;font-weight:400;color:#3f2614;text-shadow:0 -.024cqw .009cqw #1a0f09b0,0 .032cqw .014cqw #efc07d99;opacity:.9;filter:blur(.006cqw);pointer-events:none;';
+ // Recessed lettering: hard shadow on the upper cut, reflected brass on the lower cut.
+ sign.style.cssText='position:absolute;left:46.8%;top:39.2%;width:7.85%;height:4.1%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:.055cqw;line-height:1.04;font-family:Georgia,serif;font-weight:400;color:#4b301c;text-shadow:0 -.055cqw 0 #211309eb,0 .065cqw .012cqw #f7d99ed9,0 -.085cqw .034cqw #29190e80;opacity:.94;filter:none;pointer-events:none;';
  const sig1=document.createElement('span'),sig2=document.createElement('span'),sig3=document.createElement('span');
  sig1.style.cssText='font-size:.52cqw;white-space:nowrap;';
  sig2.style.cssText='font-size:.33cqw;white-space:nowrap;';
