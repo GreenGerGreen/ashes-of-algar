@@ -30,6 +30,25 @@ const committeeRoomIndex=Object.fromEntries(Object.keys(committeeArt).map((id,i)
 // Small, separate magic ribbons. No rectangles, monitors or panels.
 function committeeMagic(id){committeeOverlay.hidden=true;if(id!=='vestibule')return;committeeOverlay.innerHTML='<svg viewBox="0 0 1672 941" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><path class="magic-flow" d="M455 188 Q353 235 487 279 T1002 231 Q1309 174 1241 117"/><path class="magic-edge" d="M464 188 Q359 242 487 282 T1002 233 Q1309 174 1241 117"/><path class="magic-flow" d="M273 512 Q317 488 361 521 T283 557 M1352 514 Q1400 486 1444 523 T1365 557"/><g class="rem-magic-detail"><path class="rem-magic-bloom" d="M455 188 Q353 235 487 279 T1002 231 Q1309 174 1241 117 M273 512 Q317 488 361 521 T283 557 M1352 514 Q1400 486 1444 523 T1365 557"/><g class="rem-magic-glint"><circle cx="455" cy="188" r="2"/><circle cx="487" cy="279" r="2.1"/><circle cx="1002" cy="231" r="2"/><circle cx="1241" cy="117" r="2.2"/><circle cx="361" cy="521" r="2"/><circle cx="1444" cy="523" r="2"/></g><g class="rem-magic-glint"><path d="M273 508l1 3 3 1-3 1-1 3-1-3-3-1 3-1zM1352 510l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/></g></g></svg>';committeeOverlay.hidden=false;}
 // Lobby staff are part of the background. Elsewhere show the speaker in the room.
+// Retain the old layout for the original pack and separately authored backgrounds.
+const paintedMarkers={mira:[44,37],evelin:[62,34],silas:[59,35],ofelia:[81,34],agata:[25,50],felix:[75,42],loran:[37,49],severin:[73,50]};
+function alignCommitteeMarkers(){
+ const painted=window.algarBetaBackgrounds?.visibleSource()?.endsWith('-cast.webp');
+ for(const b of nav.querySelectorAll('button[data-witness]')){
+  const id=b.dataset.witness, point=paintedMarkers[id];
+  if(!point)continue;
+  const person=window.algarWitnesses.find(p=>p.id===id);
+  const x=painted?point[0]:person.x,y=painted?point[1]:person.y-person.size-6;
+  const img=b.nextElementSibling;
+  if(img?.classList.contains('committee-witness'))img.hidden=!!painted;
+  // Respect positions explicitly adjusted in the scene editor.
+  if(b.style.left===b.dataset.markerX && b.style.top===b.dataset.markerY){
+   b.dataset.markerX=b.style.left=x+'%';
+   b.dataset.markerY=b.style.top=y+'%';
+  }
+ }
+}
+window.addEventListener('algar:background-rendered',alignCommitteeMarkers);
 function committeeMeet(room){
  for(const person of window.algarWitnesses){
   if(person.room!==room)continue;
@@ -43,6 +62,7 @@ function committeeMeet(room){
   b.setAttribute('aria-label',name);
   b.title=name;
   if(size){
+   b.dataset.markerX=b.style.left;b.dataset.markerY=b.style.top;
    const img=document.createElement('img');
    img.alt='';
    img.src=window.algarCharacterManager.source(window.algarCast.path(id,1));
@@ -57,13 +77,13 @@ function committeeShow(id){if(!committeeArt[id])return;stopEffects();cleanNav();
  if(id==='vestibule'){
   arrow('waiting',50,68,0);arrow('operative',7,88,-85);arrow('population',23,43,-35);arrow('civil',78,43,35);
  }else if(id==='waiting'){
-  arrow('common',50,49,0);arrow('vestibule',50,91,180);arrow('receptionLeft',22,61,-55);arrow('receptionRight',78,61,55);arrow('cafeteria',8,79,-90);arrow('medic',91,79,90);
+  arrow('common',50,49,0);arrow('vestibule',50,91,180);arrow('receptionLeft',16,35,-55);arrow('receptionRight',85,32,55);arrow('cafeteria',8,79,-90);arrow('medic',91,79,90);
  }else if(id==='common'){
-  arrow('department',21,61,-75);arrow('admin',79,61,75);arrow('archive',50,50,0);arrow('waiting',50,90,180);
+  arrow('department',15,56,-75);arrow('admin',86,56,75);arrow('archive',50,50,0);arrow('waiting',50,90,180);
  }else if(id==='receptionLeft'||id==='receptionRight'){
-  arrow('waiting',50,89,180);if(id==='receptionLeft')arrow('receptionNW',15,58,-65);else arrow('receptionNE',78,55,50);
+  arrow('waiting',50,89,180);if(id==='receptionLeft')arrow('receptionNW',15,58,-65);else arrow('receptionNE',87,73,50);
  }
- committeeMeet(id);committeeMagic(id);if(motion){try{bg.animate([{opacity:.55},{opacity:1}],{duration:260,easing:'ease-out'});}catch(e){}}
+ committeeMeet(id);alignCommitteeMarkers();committeeMagic(id);if(motion){try{bg.animate([{opacity:.55},{opacity:1}],{duration:260,easing:'ease-out'});}catch(e){}}
 }
 const committeeOldHall=showHall;showHall=function(){committeeOldHall();if(mode!=='hall')return;nav.replaceChildren();nav.dataset.area='committee';nav.hidden=false;committeeSetCurrent('department');committeeArrow('guard',50,59,0,walkFromHall,navWords[lang].room);committeeArrow('investigation',19,65,-80);committeeArrow('common',82,70,80);};
 const committeeOldGuard=showGuard;showGuard=function(){committeeOldGuard();if(mode==='guard')committeeSetCurrent('guard');};
