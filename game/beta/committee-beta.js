@@ -62,9 +62,10 @@ const castPose=(id,n)=>window.algarCast.path(id,n);
 function stageSprite(img,id,n,side,x){
  const m=window.algarCharacterManager,src=castPose(id,n);
  const frame=m.dialogueFrame({side,actorX:x},betaRoot.clientWidth,betaRoot.clientHeight);
- const props={position:'absolute',top:frame.top+'%',left:frame.left+'%',right:'auto',bottom:'auto',
-  width:frame.w+'%',height:frame.size+'%','object-fit':'contain','object-position':'center bottom',
-  'transform-origin':'center bottom',scale:frame.flip?'-1 1':'1 1',transform:m.dialogueTransform(id,src,frame.w*betaRoot.clientWidth/100,frame.size*betaRoot.clientHeight/100)};
+ const box=m.dialogueArtLayout(id,src,frame.w*betaRoot.clientWidth/100,frame.size*betaRoot.clientHeight/100,img.getAttribute('src')===m.source(src)?img:null,frame.flip);
+ const props={position:'absolute',top:(frame.top+frame.size*box.top/100)+'%',left:(frame.left+frame.w*box.left/100)+'%',right:'auto',bottom:'auto',
+  width:(frame.w*box.width/100)+'%',height:(frame.size*box.height/100)+'%','max-width':'none','max-height':'none','object-fit':'contain','object-position':'center bottom','image-rendering':'auto',
+  'transform-origin':'center bottom',scale:frame.flip?'-1 1':'1 1',transform:'none'};
  for(const [key,val] of Object.entries(props))if(img.style.getPropertyValue(key)!==val)img.style.setProperty(key,val,'important');
  const url=m.source(src);if(img.getAttribute('src')!==url)img.src=url;
 }
@@ -207,7 +208,7 @@ function editorPosition(row,session,common=false){
 function editorAlignArt(actor,row,loaded=false){
  const m=window.algarCharacterManager,f=actor.frame;if(!m||!f||!actor.loadedSrc)return;
  const r=betaRoot.getBoundingClientRect();
- actor.art.style.transform=m.dialogueTransform(row.speaker,actor.loadedSrc,f.w*r.width/100,f.size*r.height/100,loaded?actor.image:null);
+ m.paintPortraitLayout(actor.art,m.dialogueArtLayout(row.speaker,actor.loadedSrc,f.w*r.width/100,f.size*r.height/100,loaded?actor.image:null,f.flip));
 }
 function editorSetImage(actor,row,session){
  const options=editorPose(row,session),first=options[0],img=actor.image;
@@ -221,7 +222,7 @@ function editorSetImage(actor,row,session){
 function editorMakeActor(session,id){
  const node=document.createElement('div'),art=document.createElement('div'),image=document.createElement('img');node.className='ae-dialogue-person';node.dataset.speaker=id;node.style.cssText='position:absolute;overflow:hidden;pointer-events:none;transform-origin:center bottom;';
  art.style.cssText='position:absolute;inset:0;transform-origin:center bottom;pointer-events:none;';
- image.alt='';image.decoding='async';image.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;pointer-events:none;';art.append(image);node.append(art);editorActor.append(node);const a={node,art,image,src:'',row:null};session.actors.set(id,a);return a;
+ image.alt='';image.decoding='async';image.style.cssText='position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;object-position:center bottom;image-rendering:auto;pointer-events:none;';art.append(image);node.append(art);editorActor.append(node);const a={node,art,image,src:'',row:null};session.actors.set(id,a);return a;
 }
 const editorActorDuration=320;
 function editorMotionEnabled(){return motion&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;}
@@ -282,8 +283,8 @@ function editorPreviousPose(session){
  const previous=session.layout?.previous;if(!previous||previous.speaker!==session.rows[0]?.speaker)return;
  const option=editorPose(previous,session)[0];if(!option)return;
  const ghost=document.createElement('div'),art=document.createElement('div'),image=document.createElement('img');ghost.setAttribute('aria-hidden','true');ghost.style.cssText='position:absolute;overflow:hidden;pointer-events:none;z-index:1000;opacity:.25;';
- art.style.cssText='position:absolute;inset:0;transform-origin:center bottom;pointer-events:none;';image.alt='';image.decoding='async';image.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;';art.append(image);ghost.append(art);editorActor.append(ghost);
- const paint=()=>{const f=editorPosition(previous,session,false),r=betaRoot.getBoundingClientRect();ghost.style.left=f.left+'%';ghost.style.top=f.top+'%';ghost.style.width=f.w+'%';ghost.style.height=f.size+'%';art.style.scale=f.flip?'-1 1':'1 1';art.style.transform=window.algarCharacterManager?.dialogueTransform(previous.speaker,option.src,f.w*r.width/100,f.size*r.height/100,image)||'none';};image.onload=paint;image.src=option.url;session.previousGhost=ghost;session.previousResize=paint;paint();
+ art.style.cssText='position:absolute;inset:0;transform-origin:center bottom;pointer-events:none;';image.alt='';image.decoding='async';image.style.cssText='position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;object-position:center bottom;image-rendering:auto;';art.append(image);ghost.append(art);editorActor.append(ghost);
+ const paint=()=>{const f=editorPosition(previous,session,false),r=betaRoot.getBoundingClientRect();ghost.style.left=f.left+'%';ghost.style.top=f.top+'%';ghost.style.width=f.w+'%';ghost.style.height=f.size+'%';art.style.scale=f.flip?'-1 1':'1 1';const m=window.algarCharacterManager;if(m)m.paintPortraitLayout(art,m.dialogueArtLayout(previous.speaker,option.src,f.w*r.width/100,f.size*r.height/100,image,f.flip));};image.onload=paint;image.src=option.url;session.previousGhost=ghost;session.previousResize=paint;paint();
 }
 function editorWindow(row){dialog.style.setProperty('--ae-window-x',(row.windowX||0)+'%');dialog.style.setProperty('--ae-window-y',(row.windowY||0)+'%');dialog.style.setProperty('--ae-window-scale',String(editorBound(row.windowScale,50,140,100)/100));}
 // Full roster reserves stable positions, but only characters who have spoken are rendered during playback.

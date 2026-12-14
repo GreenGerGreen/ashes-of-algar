@@ -129,11 +129,31 @@ function floorArtGeometry(c,w,h,aspect,bottom){
  const scale=c.scale/100,dy=100*fraction*Math.max(0,Math.min(1,bottom))*scale;
  return {scale,x:c.x,y:dy};
 }
-function dialogueTransform(id,src,w,h,img=null){
+function dialogueArtGeometry(id,src,w,h,img=null){
  const c=calibration(id,src),stored=store()?.record?.(src);
  const aspect=cast.aspect(src)??(stored?.width>0&&stored?.height>0?stored.width/stored.height:img?.naturalWidth&&img?.naturalHeight?img.naturalWidth/img.naturalHeight:0);
- const a=floorArtGeometry(c,w,h,aspect,bottomFraction(src,img));
+ return floorArtGeometry(c,w,h,aspect,bottomFraction(src,img));
+}
+function dialogueTransform(id,src,w,h,img=null){
+ const a=dialogueArtGeometry(id,src,w,h,img);
  return 'translate('+a.x+'%,'+a.y+'%) scale('+a.scale+')';
+}
+// Size the image at its final layout dimensions instead of magnifying a
+// previously rasterized compositing layer. Coordinates are exactly equivalent
+// to the old centered (manager) or bottom-anchored (dialogue) transform.
+function portraitLayout(a,anchor='center',flip=false){
+ const size=a.scale*100;
+ return {left:(100-size)/2+(flip?-a.x:a.x),top:(100-size)*(anchor==='bottom'?1:.5)+a.y,width:size,height:size};
+}
+function paintPortraitLayout(node,box){
+ for(const [key,value] of Object.entries(box)){const v=value+'%';if(node.style[key]!==v)node.style[key]=v;}
+ node.style.right='auto';node.style.bottom='auto';node.style.transform='none';
+}
+function paintManagerPortrait(img,c){
+ paintPortraitLayout(img,portraitLayout({scale:c.scale/100,x:c.x,y:c.y}));
+}
+function dialogueArtLayout(id,src,w,h,img=null,flip=false){
+ return portraitLayout(dialogueArtGeometry(id,src,w,h,img),'bottom',flip);
 }
 function irelPoses(){const r=data.characters.irel;const poses=[...new Set([...irelIds,...cast.characters.find(c=>c.id==='irel').poses,...(r?.irelSet===IREL_SET?r.poses:[]).filter(src=>src!==rigId&&!/^custom:character:irel-(?:standard|talk-[1-4])-v1$/.test(src)&&!!source(src))])];const ref=r?.reference?.[pack()]||r?.reference?.original;const ordered=ref&&poses.includes(ref)?[ref,...poses.filter(p=>p!==ref)]:poses;return ordered;}
 function alanPoses(){const r=data.characters.alan;const poses=[...new Set([...alanIds,...cast.characters.find(c=>c.id==='alan').poses,...(r?.alanSet===ALAN_SET?r.poses:[]).filter(src=>!!source(src))])];const ref=r?.reference?.[pack()];return ref&&poses.includes(ref)?[ref,...poses.filter(p=>p!==ref)]:poses;}
@@ -155,7 +175,7 @@ const style=document.createElement('style');style.textContent=`
 #algar-character-manager .acm-poses{display:flex;gap:5px;flex-wrap:wrap;max-height:110px;overflow:auto;align-content:start}
 #algar-character-manager .acm-poses button{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #algar-character-manager .acm-preview{width:min(100%,390px);align-self:center;position:relative;aspect-ratio:10/9;overflow:hidden;background:#15191f;border:1px solid #ad8c57;box-sizing:border-box;touch-action:none}
-#algar-character-manager .acm-preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform-origin:center;pointer-events:none}
+#algar-character-manager .acm-preview img{position:absolute;top:0;left:0;right:auto;bottom:auto;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;image-rendering:auto;pointer-events:none}
 #algar-character-manager .acm-comparison{position:absolute;inset:0;pointer-events:none;opacity:.34}
 #algar-character-manager .acm-comparison-left{transform:translateX(-50%)}
 #algar-character-manager .acm-comparison-right{transform:translateX(50%)}
@@ -211,7 +231,7 @@ function comparisonControls(stage,chars,id){
    const select=selects[i];select.replaceChildren(new Option('Не показывать',''),...available.filter(c=>c.id!==choices[1-i]).map(c=>new Option(c.name,c.id)));select.value=choices[i];
    const character=available.find(c=>c.id===choices[i]),src=comparisonPose(character),layer=layers[i];layer.replaceChildren();
    if(!src)continue;
-   const img=el('img');img.alt='';img.decoding='async';preview(img,src);img.style.transform=transform(character.id,src);layer.style.clipPath=cutMask();layer.append(img);
+   const img=el('img');img.alt='';img.decoding='async';preview(img,src);paintManagerPortrait(img,calibration(character.id,src));layer.style.clipPath=cutMask();layer.append(img);
   }
  }
  paint();return controls;
@@ -288,13 +308,12 @@ function draw(){
  showGroupStatus();
  const stage=el('div','acm-preview'),img=el('img'),mask=el('div','acm-active-pose');const comparisons=comparisonControls(stage,chars,id);img.alt='';img.decoding='async';preview(img,src);mask.append(img);stage.append(mask);
  // The first listed pose is a read-only visual reference in this graphics pack.
- const referenceSrc=current.poses[0];let referenceImage=null;if(referenceSrc&&referenceSrc!==src){const ghost=el('div','acm-reference-pose');referenceImage=el('img');ghost.setAttribute('aria-hidden','true');ghost.style.clipPath=cutMask();referenceImage.alt='';referenceImage.decoding='async';preview(referenceImage,referenceSrc);referenceImage.style.transform=transform(id,referenceSrc);ghost.append(referenceImage);stage.append(ghost);}
+ const referenceSrc=current.poses[0];let referenceImage=null;if(referenceSrc&&referenceSrc!==src){const ghost=el('div','acm-reference-pose');referenceImage=el('img');ghost.setAttribute('aria-hidden','true');ghost.style.clipPath=cutMask();referenceImage.alt='';referenceImage.decoding='async';preview(referenceImage,referenceSrc);paintManagerPortrait(referenceImage,calibration(id,referenceSrc));ghost.append(referenceImage);stage.append(ghost);}
  const grid=el('div','acm-grid');for(const h of [0,20,40,60,80,100,120,140,160,170,180,190,200,210,220]){const line=el('div','acm-line');line.style.top=((1-h/heightGrid.referenceMax)*100)+'%';if(h===0)line.style.top='calc(100% - 1px)';if(h>=160&&h<=200){line.append(el('span','',h+' см'));line.style.borderColor='#c9e6ef99';}grid.append(line);}grid.append(el('div','acm-axis'));stage.append(grid);const cutLine=el('div','acm-cut');cutLine.append(el('span','','Общая нижняя граница'));stage.append(cutLine);
  const caption=el('div','acm-caption',label(id,src));card.append(comparisons,positionHead,stage,caption,groupStatus);if(referenceSrc&&referenceSrc!==src){const hint=el('small','','Эталон: '+label(id,referenceSrc)+' · 10%');hint.style.textAlign='center';card.append(hint);}
  const labelRow=el('div','acm-label'),labelInput=el('input');labelInput.type='text';labelInput.maxLength=100;labelInput.value=label(id,src);labelInput.setAttribute('aria-label','Подпись позы / эмоции');const saveLabel=()=>{const v=labelInput.value.trim();if(!v)return;record(id).labels[src]=v;if(save())draw();};labelRow.append(labelInput,button('✓',saveLabel));labelInput.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();saveLabel();}};card.append(labelRow);
 
- const cssTransform=c=>'translate('+c.x+'%,'+c.y+'%) scale('+(c.scale/100)+')';
- const paint=()=>{img.style.transform=cssTransform(settings);mask.style.clipPath=cutMask();if(referenceImage)referenceImage.style.transform=cssTransform(pending(referenceSrc));};
+ const paint=()=>{paintManagerPortrait(img,settings);mask.style.clipPath=cutMask();if(referenceImage)paintManagerPortrait(referenceImage,pending(referenceSrc));};
  const commit=()=>{
   constrain();
   const next=new Map(allPoses.map(p=>[p,pending(p)])),r=record(id),changed=[];
@@ -309,6 +328,6 @@ function draw(){
  let drag=null;stage.onpointerdown=e=>{e.preventDefault();stage.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,bx:settings.x,by:settings.y};};stage.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;const r=stage.getBoundingClientRect();settings.x=clamp(Math.round(drag.bx+(e.clientX-drag.x)*100/r.width),-50,50,0);settings.y=clamp(Math.round(drag.by+(e.clientY-drag.y)*100/r.height),-50,50,0);sync();};stage.onpointerup=stage.onpointercancel=e=>{if(drag?.id===e.pointerId){drag=null;commit();}};
  card.append(button('Сбросить положение и размер',()=>{Object.assign(settings,defaults);sync();commit();}));card.append(el('small','','Булавка положения связывает перемещение всех поз, булавка масштаба — их пропорциональный размер. Без булавок редактируется одна поза. Эталон показан с непрозрачностью 10% и перемещается вместе с остальными только при включённой булавке. Общая сетка и нижняя граница не меняются.'));paint();
 }
-window.algarCharacterManager={open,merge,label,calibration,transform,dialogueTransform,source,isCustom,validPose,exportData,importData,heightGrid,dialogueFrame,cutMask,snapFloor,standardIrelSource,showStandardIrel,effectiveIrelPose,effectiveAlanPose,isRigPose:()=>false};
+window.algarCharacterManager={open,merge,label,calibration,transform,dialogueTransform,dialogueArtLayout,paintPortraitLayout,source,isCustom,validPose,exportData,importData,heightGrid,dialogueFrame,cutMask,snapFloor,standardIrelSource,showStandardIrel,effectiveIrelPose,effectiveAlanPose,isRigPose:()=>false};
 store()?.ready.then(()=>window.dispatchEvent(new Event('algar:character-library-change'))).catch(()=>{});
 })();
