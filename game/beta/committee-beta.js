@@ -348,6 +348,54 @@ function editorCompleteLine(s){
  const actor=s.actors.get(row.speaker);
  editorDismissActor(s,actor);
 }
+// BETA 3.17 — one choice at the end of the first guard conversation.
+const guardChoiceOptions={
+ ru:[
+ ['А если мы сделаем вид, что меня нет в списке?','Каор, даже не начинай. Ты прекрасно знаешь, чем это для меня закончится.'],
+ ['Кто именно запретил мне допрос?','Распоряжение руководства. Если хочешь оспорить его, обращайся к мистеру Кельту.'],
+ ['Ладно. Не хочу создавать тебе проблем.','Спасибо, Ирэль. Я бы помог, если бы мог.']
+ ],
+ en:[
+ ['What if we pretend I’m not on the list?','Kaor, don’t even start. You know perfectly well how that would end for me.'],
+ ['Who exactly barred me from questioning him?','Management’s orders. If you want to contest them, speak to Mr Kelt.'],
+ ['All right. I don’t want to get you in trouble.','Thanks, Irel. I’d help if I could.']
+ ],
+ es:[
+ ['¿Y si hacemos como si no estuviera en la lista?','Kaor, ni se te ocurra. Sabes perfectamente cómo acabaría eso para mí.'],
+ ['¿Quién me ha prohibido interrogarlo exactamente?','Órdenes de la dirección. Si quieres impugnarlas, habla con el señor Kelt.'],
+ ['De acuerdo. No quiero meterte en problemas.','Gracias, Irel. Te ayudaría si pudiera.']
+ ]};
+const guardChoicePanel=document.createElement('section');
+guardChoicePanel.id='guard-reply-choice';guardChoicePanel.dataset.aeLayout='guard-choice';guardChoicePanel.hidden=true;guardChoicePanel.setAttribute('role','group');root.append(guardChoicePanel);
+const guardChoiceStyle=document.createElement('style');guardChoiceStyle.textContent=`
+#stage #prologue #guard-reply-choice[hidden]{display:none!important}
+#stage #prologue #guard-reply-choice:not([hidden]){position:absolute;z-index:10008;left:25%;right:25%;bottom:28.5%;display:flex;flex-direction:column;gap:.48cqw;padding:.85cqw;background:linear-gradient(145deg,#22272ef5,#15191ff5);border:1px solid #bdab85;border-radius:.65cqw;box-shadow:0 .5cqw 2cqw #0009;pointer-events:auto;color:#f5e9d8;box-sizing:border-box}
+#stage #prologue:has(#p-dialogue.dh-history) #guard-reply-choice:not([hidden]){bottom:3%}
+#stage #prologue #guard-reply-choice h3{margin:0 0 .25cqw;text-align:center;font:600 clamp(11px,1.1cqw,20px) system-ui;color:#dbc6a0}
+#stage #prologue #guard-reply-choice button{display:block;position:relative;width:100%;margin:0;padding:.65cqw 1cqw;min-height:32px;box-sizing:border-box;color:#fff4e3;background:#252d35;border:1px solid #a48f6d;border-radius:.35cqw;text-align:left;font:400 clamp(12px,1.42cqw,28px)/1.3 system-ui;cursor:pointer;white-space:normal;touch-action:manipulation;pointer-events:auto}
+#stage #prologue #guard-reply-choice button:hover,#stage #prologue #guard-reply-choice button:focus-visible{background:#37464b;border-color:#94d6ce;outline:1px solid #94d6ce}
+@media(max-width:600px){#stage #prologue #guard-reply-choice:not([hidden]){left:15%;right:15%;gap:3px;padding:5px}#stage #prologue #guard-reply-choice button{padding:4px 6px;min-height:24px;font-size:clamp(10px,2.1cqw,14px)}}
+`;document.head.append(guardChoiceStyle);
+function closeGuardReplyChoice(){guardChoicePanel.hidden=true;guardChoicePanel.replaceChildren();}
+function openGuardReplyChoice(s){
+ if(s!==editorDialogue||s.guardChoiceResolved||!s.guardChoice)return;
+ s.guardChoiceWaiting=true;next.hidden=true;next.disabled=true;
+ const title=document.createElement('h3');title.textContent=({ru:'Что ответить?',en:'What do you say?',es:'¿Qué respondes?'})[lang];guardChoicePanel.setAttribute('aria-label',title.textContent);guardChoicePanel.replaceChildren(title);
+ const options=guardChoiceOptions[lang]||guardChoiceOptions.ru;
+ for(const [question,answer] of options){
+  const button=document.createElement('button');button.type='button';button.textContent=question;
+  button.addEventListener('click',ev=>{
+   ev.stopPropagation();if(editorDialogue!==s||!s.guardChoiceWaiting)return;
+   s.guardChoiceWaiting=false;s.guardChoiceResolved=true;closeGuardReplyChoice();
+   const make=(speaker,text,beat)=>{const prior=[...s.rows].reverse().find(r=>r.speaker===speaker)||{};return {...prior,speaker,text,pose:castPose(speaker,beat),side:speaker==='alan'?'left':'right',thought:false,hideAfter:false};};
+   s.rows.push(make('irel',question,question===options[0][0]?13:1),make('alan',answer,7));
+   s.roster=editorRoster(s.rows);s.groups=editorGroupRows(s.rows);
+   editorAdvanceDialogue();
+  });guardChoicePanel.append(button);
+ }
+ guardChoicePanel.hidden=false;guardChoicePanel.querySelector('button')?.focus({preventScroll:true});
+}
+
 function editorDialogueLine(){
  const s=editorDialogue;if(!s||s.finishing)return;const row=s.rows[s.index],common=!!s.layout?.common;dialog.hidden=false;
  {dialog.dataset.speaker=row.speaker;dialog.dataset.side=row.side;dialog.style.transform='';editorWindow(row);dialog.classList.toggle('thought-mode',!!row.thought);dialog.classList.remove('p-final');name.textContent=s.chars.get(row.speaker)?.name||row.speaker;line.textContent=row.text;next.hidden=false;}
@@ -355,7 +403,7 @@ function editorDialogueLine(){
  const focusFrame=editorPosition(row,s,common),focusX=focusFrame.left+focusFrame.w/2;
  for(const entry of roster){const a=s.actors.get(entry.speaker)||editorMakeActor(s,entry.speaker),f=editorPaintActor(a,entry,s,common,entry.speaker===row.speaker,focusX);if(entry.speaker===row.speaker){s.frame=f;dialog.dataset.side=f.left+f.w/2<50?'left':'right';}}
  s.previousResize?.();s.updateFloorGuide?.();
- next.style.pointerEvents=s.layout?'none':'auto';next.disabled=!!s.layout;dialog.classList.remove('p-reveal');if(motion&&!s.layout){void dialog.offsetWidth;dialog.classList.add('p-reveal');restoreDialoguePulse();}
+ next.style.pointerEvents=s.layout?'none':'auto';next.disabled=!!s.layout||!!s.guardChoiceWaiting;if(s.guardChoiceWaiting)next.hidden=true;dialog.classList.remove('p-reveal');if(motion&&!s.layout){void dialog.offsetWidth;dialog.classList.add('p-reveal');restoreDialoguePulse();}
 }
 function editorDialogueStart(rows,origin=null,layout=null,settings={}){
  if(!prologueActive||busy||editorDialogue||!Array.isArray(rows)||!rows.length)return false;
@@ -369,7 +417,8 @@ function editorDialogueStart(rows,origin=null,layout=null,settings={}){
 }
 document.addEventListener('click',ev=>{if(!editorDialogue||root.classList.contains('algar-editor-active')||dialog.classList.contains('dh-history'))return;if(!dialog.contains(ev.target)){if(!ev.target.closest('[data-ae-layout]')){ev.preventDefault();ev.stopImmediatePropagation();}return;}if(editorDialogue.layout){ev.preventDefault();ev.stopImmediatePropagation();return;}ev.preventDefault();ev.stopImmediatePropagation();editorAdvanceDialogue();},true);
 function editorAdvanceDialogue(){
- const s=editorDialogue;if(!s||s.layout||s.finishing)return;
+ const s=editorDialogue;if(!s||s.layout||s.finishing||s.guardChoiceWaiting)return;
+ if(s.guardChoice&&!s.guardChoiceResolved&&s.index===s.rows.length-1){openGuardReplyChoice(s);return;}
  editorCompleteLine(s);
  if(++s.index<s.rows.length){editorDialogueLine();return;}
  if(!editorMotionEnabled()||!s.actors.size){editorDialogueEnd(true);return;}
@@ -378,7 +427,7 @@ function editorAdvanceDialogue(){
  s.finishTimer=setTimeout(()=>{if(editorDialogue===s)editorDialogueEnd(true);},editorActorDuration+30);
 }
 function editorDialogueEnd(completed=false){
- const s=editorDialogue;if(!s)return;editorDialogue=null;clearTimeout(s.finishTimer);for(const actor of s.actors.values())clearTimeout(actor.exitTimer);s.observer?.disconnect();window.removeEventListener('resize',s.resize);s.cleanup?.();
+ const s=editorDialogue;if(!s)return;closeGuardReplyChoice();editorDialogue=null;clearTimeout(s.finishTimer);for(const actor of s.actors.values())clearTimeout(actor.exitTimer);s.observer?.disconnect();window.removeEventListener('resize',s.resize);s.cleanup?.();
  for(const [el,[value,priority]] of s.controls)el.style.setProperty('display',value,priority);
  root.classList.remove('ae-dialogue-running');for(const img of editorActor.querySelectorAll('img')){img.onerror=null;img.onload=null;img.removeAttribute('src');}editorActor.replaceChildren();editorActor.hidden=true;editorActor.style.display='none';
  nav.hidden=s.navHidden;dialog.hidden=s.dialogHidden;name.textContent=s.oldName;line.textContent=s.oldLine;dialog.dataset.side=s.side||'';dialog.dataset.speaker=s.speaker||'';next.hidden=s.nextHidden;next.disabled=s.nextDisabled;next.style.pointerEvents=s.nextPointer;dialog.className=s.classes;dialog.style.transform=s.oldTransform;for(const k of ['--ae-window-x','--ae-window-y','--ae-window-scale'])dialog.style.removeProperty(k);
@@ -451,6 +500,7 @@ function playGuardStory(phase,lastOnly=false){
  if(!rows.length){busy=false;if(phase==='first')guardDenied=true;stopEffects();setScene(2);showGuard();window.algarBetaDialogueCompleted?.('native:guard-'+phase,chainScope);return true;}
  setScene(3);mode='guard-custom';idx=phase==='first'?0:guardRefusalIndex;nav.hidden=true;door.hidden=true;releaseAlan();irelGuard.hidden=true;irelGuard.removeAttribute('src');busy=false;
  const started=editorDialogueStart(rows,null,null,{...guardSettings(record),onEnd:completed=>{if(!completed||!prologueActive)return;if(phase==='first')guardDenied=true;stopEffects();setScene(2);showGuard();window.algarBetaDialogueCompleted?.('native:guard-'+phase,chainScope);}});
+ if(started&&phase==='first'){editorDialogue.guardChoice=true;}
  return started;
 }
 const guardDialoguePriorGo=go;go=function(){if(editorDialogue){editorAdvanceDialogue();return;}return guardDialoguePriorGo();};
