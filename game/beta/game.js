@@ -238,7 +238,7 @@ const guardSceneArt=(()=>{
  const sign=document.createElement('div');sign.id='algar-guard-plaque';
  // Same three-line inscription as the close-up interrogation-room plaque.
  // Compact centered lettering with softened recessed edges at corridor distance.
- sign.style.cssText='position:absolute;left:47.05%;top:39.45%;width:7.1%;height:3.7%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:.043cqw;line-height:1.02;font-family:Georgia,serif;font-weight:400;color:#432b19;text-shadow:0 -.035cqw .007cqw #1e120ab9,0 .043cqw .015cqw #f3cd8fa0,0 -.042cqw .025cqw #29190e40;opacity:.91;filter:blur(.007cqw);pointer-events:none;';
+ sign.style.cssText='position:absolute;left:47.05%;top:39.45%;width:7.1%;height:3.7%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:.043cqw;line-height:1.02;font-family:Georgia,serif;font-weight:400;color:#412919;text-shadow:0 -.022cqw .012cqw #1d120a96,0 .026cqw .015cqw #efc07d73,0 -.038cqw .022cqw #26170d40;opacity:.9;filter:none;pointer-events:none;';
  const sig1=document.createElement('span'),sig2=document.createElement('span'),sig3=document.createElement('span');
  sig1.style.cssText='font-size:.46cqw;white-space:nowrap;';
  sig2.style.cssText='font-size:.29cqw;white-space:nowrap;';
