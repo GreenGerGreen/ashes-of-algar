@@ -237,12 +237,12 @@ const guardSceneArt=(()=>{
  actor.style.cssText='position:absolute;left:25.35%;bottom:13.9%;height:55.5%;width:auto;max-width:none;max-height:none;object-fit:contain;filter:brightness(.83) saturate(.90);pointer-events:none;image-rendering:auto';
  const sign=document.createElement('div');sign.id='algar-guard-plaque';
  // Same three-line inscription as the close-up interrogation-room plaque.
- // Recessed lettering: hard shadow on the upper cut, reflected brass on the lower cut.
- sign.style.cssText='position:absolute;left:46.8%;top:39.2%;width:7.85%;height:4.1%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:.055cqw;line-height:1.04;font-family:Georgia,serif;font-weight:400;color:#4b301c;text-shadow:0 -.055cqw 0 #211309eb,0 .065cqw .012cqw #f7d99ed9,0 -.085cqw .034cqw #29190e80;opacity:.94;filter:none;pointer-events:none;';
+ // Compact centered lettering with softened recessed edges at corridor distance.
+ sign.style.cssText='position:absolute;left:47.05%;top:39.45%;width:7.1%;height:3.7%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:.043cqw;line-height:1.02;font-family:Georgia,serif;font-weight:400;color:#3b2616;text-shadow:0 -.016cqw .014cqw #1a100a88,0 .022cqw .018cqw #efc07d66;opacity:.88;filter:blur(.014cqw);pointer-events:none;';
  const sig1=document.createElement('span'),sig2=document.createElement('span'),sig3=document.createElement('span');
- sig1.style.cssText='font-size:.52cqw;white-space:nowrap;';
- sig2.style.cssText='font-size:.33cqw;white-space:nowrap;';
- sig3.style.cssText='font-size:.69cqw;white-space:nowrap;';
+ sig1.style.cssText='font-size:.46cqw;white-space:nowrap;';
+ sig2.style.cssText='font-size:.29cqw;white-space:nowrap;';
+ sig3.style.cssText='font-size:.61cqw;white-space:nowrap;';
  sign.append(sig1,sig2,sig3);layer.append(note,sign);
  const words={ru:['ККМН-2','Королевский комитет магического надзора','КОМНАТА ДОПРОСА'],en:['RCMO-2','Royal Committee of Magical Oversight','INTERROGATION ROOM'],es:['CRVM-2','Comité Real de Vigilancia Mágica','SALA DE INTERROGATORIOS']};
  const files={original:'assets/locations/guard-empty.webp',alternative:'assets/alternate/locations/guard-empty.webp'};
