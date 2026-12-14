@@ -128,9 +128,22 @@ new MutationObserver(()=>{if(!dialog.hidden)editorRegister(dialog.dataset.speake
 let editorDialogue=null;
 const editorActor=document.createElement('div');editorActor.id='ae-dialogue-actor';editorActor.hidden=true;editorActor.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden';betaRoot.append(editorActor);
 const editorBound=(v,min,max,def)=>Number.isFinite(v)?Math.max(min,Math.min(max,v)):def;
+// Resolve the gesture on Remi's own line. Saved explicit pose IDs always win.
+function remiGesture(row,session){
+ if(row.speaker!=='remi'||row.pose)return row.pose;
+ const i=session.rows.indexOf(row),previous=i>0?session.rows[i-1]:session.layout?.previous;
+ const text=String(row.text||'').toLowerCase().replaceAll('ё','е');
+ const before=String(previous?.text||'').toLowerCase().replaceAll('ё','е');
+ if(/стесняюсь|застенчиво|смущ[ае]|краснею|засмущ|мне (так |очень )?неловко|стыдно мне|мне стыдно/.test(text)&&!/не (стесняюсь|смущаюсь|стыдно)/.test(text))return castPose('remi',22);
+ const request=previous&&previous.speaker!=='remi'&&!previous.thought&&
+  /рассмотри|рассмотреть|разгляд[ие]|изучи|изучить|осмотри|осмотреть|приглядись|под лупой|через лупу|посмотри.{0,24}(внимательн|поближе|кристалл|механизм|деталь|что это|на это|на эту|на этот)/.test(before)&&
+  !/не (надо |нужно |стоит )?(посмотр|смотр|рассм|осмотр|изуч)|не (просил|просила)/.test(before);
+ if((request||/под лупой|через лупу|дай-?ка (посмотрю|взгляну)|сейчас (осмотрю|рассмотрю|изучу)/.test(text))&&!/не (буду|могу|стану|хочу)|отказываюсь/.test(text))return castPose('remi',21);
+ return '';
+}
 function editorPose(row,session){
  const c=session.chars.get(row.speaker),m=window.algarCharacterManager;
- const wanted=row.speaker==='irel'?m?.effectiveIrelPose(row.pose,c?.poses):row.speaker==='alan'?m?.effectiveAlanPose(row.pose,c?.poses):row.pose;
+ const wanted=row.speaker==='irel'?m?.effectiveIrelPose(row.pose,c?.poses):row.speaker==='alan'?m?.effectiveAlanPose(row.pose,c?.poses):remiGesture(row,session);
  const poses=[...new Set([wanted,...(c?.poses||[])].filter(x=>typeof x==='string'&&(x.startsWith('assets/characters/')||m?.isCustom(x))))];
  return poses.map(src=>({src,url:m?.source(src)||(!m?.isCustom(src)?src:'')})).filter(x=>x.url);
 }
@@ -145,11 +158,18 @@ function editorGroupRows(rows){
  return {left:[...groups.left.values()],right:[...groups.right.values()]};
 }
 function editorGroupCenters(widths,side){
- const n=widths.length;if(!n)return [];
- // Half-width spacing: average of the two neighboring half-widths.
- const distances=[0];for(let i=1;i<n;i++)distances.push(distances[i-1]+(widths[i-1]+widths[i])*.25);
- const span=distances[n-1],factor=span>46?46/span:1,mid=side==='right'?75:25,sign=side==='right'?-1:1;
- return distances.map(x=>mid+sign*(x-span/2)*factor);
+ const n=widths.length;
+ if(n<2)return n?[side==='right'?75:25]:[];
+ // Fit silhouettes in a half-screen, reserving space for the listener animation.
+ const gap=1.2,available=46;
+ const span=widths.reduce((sum,w)=>sum+w,0)+gap*(n-1);
+ const factor=Math.min(1,available/span);
+ let edge=25-span*factor/2;
+ return widths.map(width=>{
+  const center=edge+width*factor/2;
+  edge+=(width+gap)*factor;
+  return side==='right'?100-center:center;
+ });
 }
 function editorPoseWidth(row,r,m,session){
  const f=m.dialogueFrame(row,r.width,r.height,null,100,session.scale);
@@ -166,7 +186,16 @@ function editorPosition(row,session,common=false){
  let adjusted={...row};
  if(m&&row.actorX==null){
   const side=row.side==='left'?'left':'right',group=session.groups[side],i=group.findIndex(x=>x.speaker===row.speaker);
-  if(group.length>1&&i>=0){const widths=group.map(x=>editorPoseWidth(x,r,m,session));adjusted.actorX=editorGroupCenters(widths,side)[i];}
+  if(group.length>1&&i>=0){const widths=group.map(x=>editorPoseWidth(x,r,m,session));
+   const centers=editorGroupCenters(widths,side);
+   if(group.length===2&&Number.isFinite(group[1-i].actorX)){
+    const fixed=group[1-i].actorX,space=Math.min(23,(widths[0]+widths[1])/2+1);
+    if(Math.abs(fixed-centers[i])<space){
+     const mid=side==='right'?75:25;
+     centers[i]=Math.max(9,Math.min(91,fixed+(fixed<mid?space:-space)));
+    }
+   }
+   adjusted.actorX=centers[i];}
  }
  const frame=m?.dialogueFrame(adjusted,r.width,r.height,row.thought?session.target:null,100,session.scale)||{size:110*session.scale/100,w:68.75*session.scale/100,left:(row.side==='left'?25:75)-34.375*session.scale/100,top:100-110*session.scale/100,floor:100,flip:row.side==='right'};return editorShiftFrame(frame,session.x,session.y);
 }

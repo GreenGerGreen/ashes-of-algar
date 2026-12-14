@@ -557,7 +557,7 @@ function poseCarousel(row,char,onChoose){
  const effective=row.speaker==='irel'?(manager?.effectiveIrelPose(row.pose,char?.poses)??row.pose):row.speaker==='alan'?(manager?.effectiveAlanPose(row.pose,char?.poses)??row.pose):row.pose;
  const sources=[...new Set(['',...(char?.poses||[]),...(effective?[effective]:[])])],buttons=[];
  let index=Math.max(0,sources.indexOf(effective||'')),committed=index,timer=0,ready=false;
- const label=src=>src?(manager?.label(row.speaker,src)||artwork?.poseLabel(src)||'Поза'):'Без позы';
+ const label=src=>src?(manager?.label(row.speaker,src)||artwork?.poseLabel(src)||'Поза'):(row.speaker==='remi'?'Авто · по реплике':'Без позы');
  function paint(i){index=i;select.selectedIndex=i;buttons.forEach((b,j)=>{b.classList.toggle('ae-current-pose',j===i);b.setAttribute('aria-pressed',String(j===i));});}
  function commit(i){paint(i);if(i!==committed){committed=i;onChoose(sources[i]);}}
  function center(i){const b=buttons[i];if(b)strip.scrollLeft=b.offsetLeft+b.offsetWidth/2-strip.clientWidth/2;}

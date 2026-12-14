@@ -53,7 +53,7 @@ function clean(raw){
  if(raw?.format!==out.format||!raw.characters||typeof raw.characters!=='object')return out;
  for(const [id,c] of Object.entries(raw.characters).slice(0,500)){
   if(!validID(id)||!c||typeof c!=='object')continue;
-  const r={name:typeof c.name==='string'?c.name.trim().slice(0,100):'',poses:[],labels:Object.create(null),calibration:Object.create(null),reference:Object.create(null),calibrationPins:Object.create(null),irelReset:c.irelReset===true,irelSet:c.irelSet===IREL_SET?IREL_SET:0,alanSet:c.alanSet===ALAN_SET?ALAN_SET:0,rigSource:validPose(c.rigSource)&&c.rigSource!==rigId?c.rigSource:''};
+  const r={description:typeof c.description==='string'?c.description.slice(0,16000):'',notes:typeof c.notes==='string'?c.notes.slice(0,16000):'',name:typeof c.name==='string'?c.name.trim().slice(0,100):'',poses:[],labels:Object.create(null),calibration:Object.create(null),reference:Object.create(null),calibrationPins:Object.create(null),irelReset:c.irelReset===true,irelSet:c.irelSet===IREL_SET?IREL_SET:0,alanSet:c.alanSet===ALAN_SET?ALAN_SET:0,rigSource:validPose(c.rigSource)&&c.rigSource!==rigId?c.rigSource:''};
   for(const [p,v] of Object.entries(c.calibrationPins||{}))if(validID(p))r.calibrationPins[p]=cleanPins(v);
   for(const [p,src] of Object.entries(c.reference||{}))if(validID(p)&&validPose(src))r.reference[p]=src;
   if(Array.isArray(c.poses))r.poses=[...new Set(c.poses.filter(isCustom))].slice(0,1000);
@@ -115,7 +115,7 @@ function standardIrelId(){return irelPoses()[0]||irelIds[0];}
 function effectiveIrelPose(src,available=irelPoses()){if(!src)return '';if(src===rigId)return available.includes(irelIds[0])?irelIds[0]:available[0]||'';if(available.includes(src))return src;const old=/^custom:character:irel-talk-([1-4])-v1$/.exec(src);const replacement=old?irelIds[Number(old[1])-1]:null;return replacement&&available.includes(replacement)?replacement:available[0]||'';}
 function standardIrelSource(){return source(standardIrelId())||'';}
 function showStandardIrel(img){if(!img)return;const url=standardIrelSource();if(url){if(img.getAttribute('src')!==url)img.setAttribute('src',url);}else if(img.hasAttribute('src'))img.removeAttribute('src');}
-function source(src){if(cast.labels.has(src))return src+(src.startsWith('assets/characters/katrin/')?'?v=277':'?v=274');if(!src)return '';if(alanIds.includes(src))return src+'?v=254';if(/^assets\/(?:alternate\/)?characters\/alan\//.test(src)){const mapped=effectiveAlanPose(src);return alanIds.includes(mapped)?mapped+'?v=254':mapped;}if(src===rigId)return source(irelIds[0]);if(isCustom(src))return irelBuiltins[src]?.src||store()?.assetUrl?.(src)||'';return window.algarAlternateAssets?.preview(src)||src;}
+function source(src){if(cast.labels.has(src))return src+'?v=278';if(!src)return '';if(alanIds.includes(src))return src+'?v=254';if(/^assets\/(?:alternate\/)?characters\/alan\//.test(src)){const mapped=effectiveAlanPose(src);return alanIds.includes(mapped)?mapped+'?v=254':mapped;}if(src===rigId)return source(irelIds[0]);if(isCustom(src))return irelBuiltins[src]?.src||store()?.assetUrl?.(src)||'';return window.algarAlternateAssets?.preview(src)||src;}
 function preview(img,src){const url=source(src);if(url){img.src=url;if(!isCustom(src)&&url!==src)img.onerror=()=>{img.onerror=null;img.src=src;};}else img.removeAttribute('src');}
 const style=document.createElement('style');style.textContent=`
 #algar-character-manager{display:flex;flex-direction:column;min-height:0;flex:1;gap:7px;overflow:hidden}
@@ -190,6 +190,43 @@ function comparisonControls(stage,chars,id){
  paint();return controls;
 }
 function open(container,characters){host=container;provider=characters;host.hidden=false;draw();store()?.ready.then(()=>{if(host===container&&!host.hidden&&host.querySelector('#algar-character-manager'))draw();}).catch(()=>{});}
+function showCanon(current){
+ const id=current.id,profile=window.algarCanon?.profiles?.[id],r=record(id);
+ const box=el('dialog'),top=el('div'),body=el('div'),form=el('div');
+ box.setAttribute('aria-label','Канон и заметки');
+ box.style.cssText='background:#fffaf1;color:#151310;width:min(1050px,94vw);max-height:90dvh;padding:16px;overflow:auto;border:2px solid #a88149;border-radius:12px;font:16px/1.4 system-ui;touch-action:pan-y pinch-zoom';
+ top.style.cssText='display:flex;justify-content:space-between;align-items:center;position:sticky;top:-16px;background:#fffaf1;color:black;padding:6px;z-index:1';
+ const close=button('×',()=>box.close()); close.setAttribute('aria-label','Закрыть');close.style.cssText='font-size:26px;width:44px';
+ top.append(el('strong','',current.name),close);
+ body.style.cssText='display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start';
+ form.style.cssText='flex:1 1 310px;min-width:0';
+ const link=(text,path)=>{const a=el('a','',text);a.href=path;a.target='_blank';a.rel='noopener';a.style.color='#65420b';return a;};
+ if(profile){
+  const a=link('','assets/canon/'+id+'.jpeg'),img=el('img');img.src=a.href;img.alt='Открыть оригинал · '+current.name;
+  a.style.cssText='flex:1 1 330px;min-width:0';img.style.cssText='width:100%;height:auto;display:block';a.append(img,document.createTextNode('Открыть оригинал'));body.append(a);
+  form.append(el('strong','',profile[0]),el('p','',profile[1]),el('p','',profile[2]));
+ }
+ const details=el('details');details.append(el('summary','','Общие пометки по отрисовке'));
+ for(const rule of window.algarCanon.rules)details.append(el('p','',rule));
+ form.append(details,link('Документ по всем персонажам','CANON.md'));
+ const fields={};
+ for(const [key,label] of [['description','Моё описание'],['notes','Мои пометки']]){
+  const group=el('label','',label),input=el('textarea');group.style.cssText='display:block;margin:12px 0 4px;color:black';
+  input.style.cssText='display:block;box-sizing:border-box;width:100%;padding:8px;background:white;color:black;border:1px solid #886d4a;font:16px system-ui;user-select:text;touch-action:auto';
+  input.rows=4;input.maxLength=16000;input.value=r[key]||'';input.onkeydown=e=>e.stopPropagation();fields[key]=input;group.append(input);form.append(group);
+ }
+ const status=el('p','','Заметки хранятся на этом устройстве и входят в экспорт библиотеки персонажей.');status.setAttribute('role','status');
+ const saveButton=button('Сохранить заметки',()=>{
+  const before=[r.description,r.notes];r.description=fields.description.value;r.notes=fields.notes.value;
+  if(save())status.textContent='Заметки сохранены.';else {[r.description,r.notes]=before;status.textContent='Не удалось записать изменения.';}
+ });
+ const download=button('Скачать .md',()=>{
+  const text=['# '+current.name,...(profile||[]),'## Моё описание',fields.description.value,'## Мои пометки',fields.notes.value,...window.algarCanon.rules].join('\n\n');
+  const url=URL.createObjectURL(new Blob([text],{type:'text/markdown;charset=utf-8'})),a=el('a');a.href=url;a.download=id+'-notes.md';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ });
+ for(const b of [close,saveButton,download])b.style.cssText+=';padding:8px;background:#eee1c8;color:black;border:1px solid #95734b;border-radius:6px;margin:3px';
+ form.append(saveButton,download,status);body.append(form);box.append(top,body);document.body.append(box);box.onclose=()=>box.remove();box.showModal();
+}
 function draw(){
  if(!host||host.hidden)return;
  const chars=provider?.()||[];
@@ -203,7 +240,7 @@ function draw(){
  for(const c of chars){const b=button(c.name,()=>{selected=c.id;selectedPose='';draw();});b.setAttribute('aria-pressed',String(c.id===selected));list.append(b);}
  if(!current){card.append(el('p','acm-empty','Добавьте персонажа.'));return;}
  const addPose=(name,standard=false)=>{const id=current.id,active=pack();if(!name?.trim())return;store()?.pick(async file=>{try{const src=PREFIX+crypto.randomUUID();await store().set(src,file);const r=record(id);r.poses.push(src);r.labels[src]=name.trim().slice(0,100);if(standard){r.reference||=Object.create(null);r.reference[active]=src;if(id==='irel'){r.reference.original=src;r.irelReset=true;}}if(!save())return;window.dispatchEvent(new Event('algar:character-library-change'));if(host&&!host.hidden&&host.querySelector('#algar-character-manager')){selected=id;selectedPose=src;draw();}}catch(e){alert(e.message||'Не удалось добавить изображение');}});};
- const title=el('div','acm-title');title.append(el('strong','',current.name),button('+ Добавить позу / эмоцию',()=>addPose(prompt('Подпись позы / эмоции'))),button('Загрузить стандартную',()=>addPose('Стандартная',true)));card.append(title);
+ const title=el('div','acm-title');title.append(el('strong','',current.name),button('+ Добавить позу / эмоцию',()=>addPose(prompt('Подпись позы / эмоции'))),button('Загрузить стандартную',()=>addPose('Стандартная',true)));title.append(button('Канон и заметки',()=>showCanon(current)));card.append(title);
  const poses=el('div','acm-poses');for(const src of current.poses){const b=button(label(current.id,src),()=>{const scroll=poses.scrollTop;selectedPose=src;draw();host.querySelector('.acm-poses').scrollTop=scroll;});if(src===current.poses[0]){b.title='Первая поза — эталон для сравнения';b.textContent='☆ '+b.textContent;}b.setAttribute('aria-pressed',String(src===selectedPose));poses.append(b);}card.append(poses);
  if(!selectedPose){card.append(el('p','acm-empty','Загрузите изображение персонажа с прозрачным фоном.'));return;}
  const id=current.id,src=selectedPose,activePack=pack(),settings=cleanCalibration(calibration(id,src));
