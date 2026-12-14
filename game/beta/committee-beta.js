@@ -257,14 +257,18 @@ function editorActorMask(actor){
   const w=el.clientWidth,h=el.clientHeight;
   const fraction=w&&h&&img.naturalWidth&&img.naturalHeight?Math.min(1,h*img.naturalWidth/(w*img.naturalHeight)):1;
   const outer=Math.max(0,(1-fraction)*50);
-  // Fade within the displayed sprite's actual contain area, not the transparent margins.
-  mask='linear-gradient(to '+(el.dataset.outer==='left'?'right':'left')+',transparent '+outer+'%,#000 50%,#000 100%)';
+  // The mask must travel and scale with the image, not clip the parent box.
+  const fadeLeft=(el.dataset.outer==='left')!==!!actor.frame?.flip;
+  mask='linear-gradient(to '+(fadeLeft?'right':'left')+',transparent '+outer+'%,#000 50%,#000 100%)';
  }
- el.style.maskImage=mask;el.style.webkitMaskImage=mask;
+ el.style.maskImage='none';el.style.webkitMaskImage='none';
+ el.style.filter='none';
+ img.style.maskImage=mask;img.style.webkitMaskImage=mask;
+ img.style.filter=quiet?'saturate(.3)':'none';img.style.transition=el.classList.contains('ae-no-motion')?'none':'filter .22s ease';
 }
 function editorPaintActor(actor,row,session,common,active,opponentX){
  const f=editorPosition(row,session,common),first=!actor.row;actor.frame=f;actor.row=row;
- const el=actor.node;el.style.left=f.left+'%';el.style.top=f.top+'%';el.style.width=f.w+'%';el.style.height=f.size+'%';el.style.overflow='visible';el.style.clipPath='inset(-200% -200% 0 -200%)';actor.art.style.scale=f.flip?'-1 1':'1 1';el.style.zIndex=active?String(session.roster.length+2):String(1+Math.max(0,session.roster.findIndex(x=>x.speaker===row.speaker)));
+ const el=actor.node;el.style.left=f.left+'%';el.style.top=f.top+'%';el.style.width=f.w+'%';el.style.height=f.size+'%';el.style.overflow='visible';el.style.clipPath='none';actor.art.style.scale=f.flip?'-1 1':'1 1';el.style.zIndex=active?String(session.roster.length+2):String(1+Math.max(0,session.roster.findIndex(x=>x.speaker===row.speaker)));
  const quiet=!common&&!session.layout&&!active,animate=!session.layout&&editorMotionEnabled();
  if(actor.exiting){clearTimeout(actor.exitTimer);actor.exiting=false;el.classList.remove('ae-exiting');}
  el.dataset.outer=editorActorOuter(row,session,f,active?null:opponentX);
@@ -281,7 +285,7 @@ function editorPaintActor(actor,row,session,common,active,opponentX){
 function editorPreviousPose(session){
  const previous=session.layout?.previous;if(!previous||previous.speaker!==session.rows[0]?.speaker)return;
  const option=editorPose(previous,session)[0];if(!option)return;
- const ghost=document.createElement('div'),art=document.createElement('div'),image=document.createElement('img');ghost.setAttribute('aria-hidden','true');ghost.style.cssText='position:absolute;overflow:hidden;pointer-events:none;z-index:1000;opacity:.25;';
+ const ghost=document.createElement('div'),art=document.createElement('div'),image=document.createElement('img');ghost.setAttribute('aria-hidden','true');ghost.style.cssText='position:absolute;overflow:visible;pointer-events:none;z-index:1000;opacity:.25;';
  art.style.cssText='position:absolute;inset:0;transform-origin:center bottom;pointer-events:none;';image.alt='';image.decoding='async';image.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;';art.append(image);ghost.append(art);editorActor.append(ghost);
  const paint=()=>{const f=editorPosition(previous,session,false),r=betaRoot.getBoundingClientRect();ghost.style.left=f.left+'%';ghost.style.top=f.top+'%';ghost.style.width=f.w+'%';ghost.style.height=f.size+'%';art.style.scale=f.flip?'-1 1':'1 1';art.style.transform=window.algarCharacterManager?.dialogueTransform(previous.speaker,option.src,f.w*r.width/100,f.size*r.height/100,image)||'none';};image.onload=paint;image.src=option.url;session.previousGhost=ghost;session.previousResize=paint;paint();
 }
