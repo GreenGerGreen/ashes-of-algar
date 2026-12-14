@@ -745,7 +745,10 @@ async function runTransition(t,action,preview=false){
  const intensity=Math.max(0,Math.min(1,t.intensity/100)),ms=Math.max(200,Math.min(1800,t.duration));
  const strength=intensity;
  let image=null,animations=[];
- if(t.type==='walk'){
+ // Keep the live, settled guard view under the fade. A fresh copy of the
+ // source would jump back to the wide opening shot before fading out.
+ const fromGuard=state().mode==='guard'&&state().id.split(':')[0]==='2';
+ if(t.type==='walk'&&!fromGuard){
   const src=window.algarBetaBackgrounds?.visibleSource()||bg.getAttribute('src');
   if(src){image=document.createElement('img');image.alt='';image.src=src;image.style.cssText=fill+'width:100%;height:100%;object-fit:cover;transform-origin:50% 50%;';layer.append(image);}
  }
