@@ -236,12 +236,15 @@ const guardSceneArt=(()=>{
  // 180 cm pose keeps that height and the original floor contact, no stretching.
  actor.style.cssText='position:absolute;left:25.35%;bottom:13.9%;height:55.5%;width:auto;max-width:none;max-height:none;object-fit:contain;filter:brightness(.83) saturate(.90);pointer-events:none;image-rendering:auto';
  const sign=document.createElement('div');sign.id='algar-guard-plaque';
- sign.style.cssText='position:absolute;left:46.8%;top:39.2%;width:7.85%;height:4.1%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:.12cqw;line-height:1.04;font-family:Georgia,serif;font-weight:bold;color:#43270f;text-shadow:0 .035cqw .04cqw #f8c67980;pointer-events:none;';
- const sig1=document.createElement('span'),sig2=document.createElement('span');
- sig1.style.cssText='font-size:.77cqw;letter-spacing:.07em;';
- sig2.style.cssText='font-size:.55cqw;letter-spacing:.015em;white-space:nowrap;';
- sign.append(sig1,sig2);layer.append(note,sign);
- const words={ru:['ККМН','КОМНАТА ДОПРОСА'],en:['RCMO','INTERROGATION ROOM'],es:['CRVM','SALA DE INTERROGATORIOS']};
+ // Same three-line inscription as the close-up interrogation-room plaque.
+ // At corridor distance the engraving is intentionally soft and low contrast.
+ sign.style.cssText='position:absolute;left:46.8%;top:39.2%;width:7.85%;height:4.1%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:.075cqw;line-height:1.06;font-family:Georgia,serif;font-weight:400;color:#38200f;text-shadow:0 .025cqw .025cqw #e3b47855;opacity:.72;filter:blur(.045cqw);pointer-events:none;';
+ const sig1=document.createElement('span'),sig2=document.createElement('span'),sig3=document.createElement('span');
+ sig1.style.cssText='font-size:.44cqw;white-space:nowrap;';
+ sig2.style.cssText='font-size:.29cqw;white-space:nowrap;';
+ sig3.style.cssText='font-size:.60cqw;white-space:nowrap;';
+ sign.append(sig1,sig2,sig3);layer.append(note,sign);
+ const words={ru:['ККМН-2','Королевский комитет магического надзора','КОМНАТА ДОПРОСА'],en:['RCMO-2','Royal Committee of Magical Oversight','INTERROGATION ROOM'],es:['CRVM-2','Comité Real de Vigilancia Mágica','SALA DE INTERROGATORIOS']};
  const files={original:'assets/locations/guard-empty.webp',alternative:'assets/alternate/locations/guard-empty.webp'};
  let loaded='',request=0,loading=null,actorReady=null;
  function loadImage(src){return new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=src;});}
@@ -282,7 +285,7 @@ const guardSceneArt=(()=>{
   const state=window.algarBetaEditorBridge?.scene?.();
   if(root.hidden||scene!==2||!corridorOccupied||state?.id?.startsWith('custom:')||!match){hide();return;}
   const pack=match[1]?'alternative':'original',w=words[lang]||words.ru;
-  sig1.textContent=w[0];sig2.textContent=w[1];
+  sig1.textContent=w[0];sig2.textContent=w[1];sig3.textContent=w[2];
   if(loaded!==pack){hide();prepare(pack).then(ok=>{if(ok)sync();});return;}
   layer.style.transform=view.style.transform;layer.style.transformOrigin=view.style.transformOrigin||'0 0';
   note.hidden=noteRead;note.style.display=noteRead?'none':'block';
