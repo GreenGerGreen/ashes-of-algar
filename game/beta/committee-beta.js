@@ -444,10 +444,11 @@ function guardPreview(rows,layout,settings){
  const restore=()=>{if(!prologueActive)return;if(scene!==oldScene)setScene(oldScene);mode=oldMode;idx=oldIndex;nav.hidden=oldNav;dialog.hidden=oldDialog;name.textContent=oldName;line.textContent=oldLine;dialog.dataset.side=oldSide;dialog.dataset.speaker=oldSpeaker;editorCheckpoint=oldCheckpoint;editorCheckpointSignature=editorStateSignature();window.algarBetaBackgrounds?.refresh?.();if(!layout)settings.onEnd?.();};
  const started=editorDialogueStart(rows,null,layout,{...settings,onEnd:restore});if(!started)restore();return started;
 }
-function playGuardStory(phase){
+function playGuardStory(phase,lastOnly=false){
+ if(!prologueActive||editorDialogue)return false;
  const chainScope=window.algarBetaDialogueScope?.();
- const record=window.algarBetaGuardDialogue?.(phase,lang),rows=(record?.lines||guardStoryRows(phase)).filter(r=>r.text.trim());
- if(!rows.length){busy=false;return false;}
+ const record=window.algarBetaGuardDialogue?.(phase,lang),all=(record?.lines||guardStoryRows(phase)).filter(r=>r.text.trim()),rows=lastOnly?all.slice(-1):all;
+ if(!rows.length){busy=false;if(phase==='first')guardDenied=true;stopEffects();setScene(2);showGuard();window.algarBetaDialogueCompleted?.('native:guard-'+phase,chainScope);return true;}
  setScene(3);mode='guard-custom';idx=phase==='first'?0:guardRefusalIndex;nav.hidden=true;door.hidden=true;releaseAlan();irelGuard.hidden=true;irelGuard.removeAttribute('src');busy=false;
  const started=editorDialogueStart(rows,null,null,{...guardSettings(record),onEnd:completed=>{if(!completed||!prologueActive)return;if(phase==='first')guardDenied=true;stopEffects();setScene(2);showGuard();window.algarBetaDialogueCompleted?.('native:guard-'+phase,chainScope);}});
  return started;

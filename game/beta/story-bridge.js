@@ -108,9 +108,10 @@ window.algarStoryJump = function(target) {
   noteRead=false;journalEntries=[];
   switch(target){
     case 'guard':setScene(2);showGuard();break;
-    case 'guard-talk':show(0);break;
-    case 'guard-denial':show(guardRefusalIndex);break;
-    case 'guard-repeat':showGuardRepeat();break;
+    case 'guard-talk':case 'guard-denial':case 'guard-repeat':{
+      setScene(2);showGuard();const phase=target==='guard-repeat'?'repeat':'first';
+      if(!window.algarBetaEditorBridge?.playGuardStory?.(phase,target==='guard-denial')){if(phase==='repeat')showGuardRepeat();else show(target==='guard-denial'?guardRefusalIndex:0);}break;
+    }
     case 'inspect-alan':setScene(2);showGuard();guardLook('alan');break;
     case 'inspect-crest':setScene(2);showGuard();guardLook('crest');break;
     case 'note-blocked':setScene(2);showGuard();guardLook('note');break;
