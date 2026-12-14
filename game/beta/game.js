@@ -238,11 +238,11 @@ const guardSceneArt=(()=>{
  const sign=document.createElement('div');sign.id='algar-guard-plaque';
  // Same three-line inscription as the close-up interrogation-room plaque.
  // At corridor distance the engraving is intentionally soft and low contrast.
- sign.style.cssText='position:absolute;left:46.8%;top:39.2%;width:7.85%;height:4.1%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:.075cqw;line-height:1.06;font-family:Georgia,serif;font-weight:400;color:#38200f;text-shadow:0 .025cqw .025cqw #e3b47855;opacity:.72;filter:blur(.045cqw);pointer-events:none;';
+ sign.style.cssText='position:absolute;left:46.8%;top:39.2%;width:7.85%;height:4.1%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:.055cqw;line-height:1.04;font-family:Georgia,serif;font-weight:400;color:#29160b;text-shadow:0 .025cqw .015cqw #e3b47866;opacity:.94;filter:blur(.012cqw);pointer-events:none;';
  const sig1=document.createElement('span'),sig2=document.createElement('span'),sig3=document.createElement('span');
- sig1.style.cssText='font-size:.44cqw;white-space:nowrap;';
- sig2.style.cssText='font-size:.29cqw;white-space:nowrap;';
- sig3.style.cssText='font-size:.60cqw;white-space:nowrap;';
+ sig1.style.cssText='font-size:.52cqw;white-space:nowrap;';
+ sig2.style.cssText='font-size:.33cqw;white-space:nowrap;';
+ sig3.style.cssText='font-size:.69cqw;white-space:nowrap;';
  sign.append(sig1,sig2,sig3);layer.append(note,sign);
  const words={ru:['ККМН-2','Королевский комитет магического надзора','КОМНАТА ДОПРОСА'],en:['RCMO-2','Royal Committee of Magical Oversight','INTERROGATION ROOM'],es:['CRVM-2','Comité Real de Vigilancia Mágica','SALA DE INTERROGATORIOS']};
  const files={original:'assets/locations/guard-empty.webp',alternative:'assets/alternate/locations/guard-empty.webp'};
