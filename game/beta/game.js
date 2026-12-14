@@ -152,7 +152,7 @@ const journalModal=document.createElement('div');journalModal.id='p-journal-moda
 const journalButton=document.createElement('button');journalButton.type='button';journalButton.id='p-journal-button';journalButton.hidden=true;root.append(journalButton);
 const journalToast=document.createElement('div');journalToast.id='p-journal-toast';journalToast.hidden=true;journalToast.setAttribute('role','status');root.append(journalToast);
 function openNote(){if(mode!=='guard'||busy||corridorOccupied||noteRead)return;mode='note-reading';nav.hidden=true;dialog.hidden=true;const w=noteWords[lang],im=noteModal.querySelector('img'),txt=noteModal.querySelector('p');im.hidden=lang!=='ru';im.style.display=lang==='ru'?'block':'none';if(lang==='ru'){im.src=noteLetterScene;im.alt=w.message}txt.hidden=lang==='ru';txt.textContent=w.message;noteModal.querySelector('button').textContent=w.close;noteModal.hidden=false;noteModal.querySelector('button').focus()}
-function closeNote(){if(mode!=='note-reading')return;noteModal.hidden=true;noteRead=true;if(!journalEntries.some(e=>e.id==='alan-note'))journalEntries.push({id:'alan-note',used:false});mode='note-reaction';dialog.hidden=false;dialog.classList.add('thought-mode');dialog.dataset.speaker='irel';dialog.dataset.side='right';dialog.classList.remove('p-final');next.hidden=false;name.textContent=labels[lang].irel;line.textContent=noteWords[lang].reaction;dialog.classList.remove('p-reveal');void dialog.offsetWidth;if(motion)dialog.classList.add('p-reveal')}
+function closeNote(){if(mode!=='note-reading')return;noteModal.hidden=true;noteRead=true;guardSceneArt.sync();if(!journalEntries.some(e=>e.id==='alan-note'))journalEntries.push({id:'alan-note',used:false});mode='note-reaction';dialog.hidden=false;dialog.classList.add('thought-mode');dialog.dataset.speaker='irel';dialog.dataset.side='right';dialog.classList.remove('p-final');next.hidden=false;name.textContent=labels[lang].irel;line.textContent=noteWords[lang].reaction;dialog.classList.remove('p-reveal');void dialog.offsetWidth;if(motion)dialog.classList.add('p-reveal')}
 function showJournalNotice(){journalButton.hidden=false;journalButton.textContent=noteWords[lang].journal;journalToast.textContent=noteWords[lang].notice;journalToast.hidden=false;clearTimeout(journalNoticeTimer);journalNoticeTimer=setTimeout(()=>{journalToast.hidden=true},2200)}
 function openJournal(){if(!prologueActive||mode!=='guard'||!journalEntries.length)return;const w=noteWords[lang],panel=journalModal.querySelector('#p-journal-panel');panel.replaceChildren();let h=document.createElement('h2');h.textContent=w.journal;panel.append(h);for(const entry of journalEntries){if(entry.id!=='alan-note')continue;let a=document.createElement('article'),title=document.createElement('h3'),msg=document.createElement('p'),status=document.createElement('small');title.textContent=w.title;msg.textContent=w.message;status.textContent=entry.used?({ru:'✓ Информация использована',en:'✓ Information used',es:'✓ Información utilizada'})[lang]:w.unused;a.append(title,msg,status);panel.append(a)}journalModal.hidden=false;nav.hidden=true;journalModal.querySelector('button').focus()}
 function closeJournal(){journalModal.hidden=true;if(mode==='guard')nav.hidden=false}
@@ -218,7 +218,78 @@ async function beginGuardDialogue(){
 }
 // The wide view belongs only to the initial approach. All subsequent guard visits use the settled camera.
 const guardSettledCamera='translate(-7%,-6.02%) scale(1.14)';
-function showGuard(){bg.style.transform=guardSettledCamera;window.algarBetaBackgrounds?.refresh?.();cleanNav();mode='guard';busy=false;nav.hidden=false;nav.dataset.area='guard';if(corridorOccupied)guardArtPoint('talk',563,332,()=>{if(mode!=='guard'||busy)return;void beginGuardDialogue()});marker('hall',50,89,180,()=>{if(mode==='guard'&&!busy)showHall()});if(corridorOccupied)guardArtPoint('alan',456,433,()=>guardLook('alan'));if(guardDenied)guardArtPoint('crest',1279,165,()=>guardLook('crest'));nav.hidden=false;journalButton.hidden=!journalEntries.length;showNotePoint();window.algarBetaPrepareSceneControls?.();}
+// Separate scenery layers preserve the approved 4K corridor and the exact
+// character-manager artwork. Coordinates are normalized to the ORIGINAL
+// 1536 x 864 guard composition, before the 1.14 approach camera.
+const guardSceneArt=(()=>{
+ const layer=document.createElement('div');layer.id='algar-guard-scene-art';layer.hidden=true;layer.setAttribute('aria-hidden','true');
+ layer.style.cssText='position:absolute;inset:0;pointer-events:none;transform-origin:0 0;z-index:0;display:none';
+ world.insertBefore(layer,arrival);
+ const patch=document.createElement('canvas'),note=document.createElement('canvas'),shadow=document.createElement('div'),actor=document.createElement('img');
+ const patchBox={x:.276,y:.286,w:.133,h:.714};
+ const noteBox={x:573/1536,y:729/864,w:31/1536,h:21/864};
+ const setBox=(el,b)=>{el.style.cssText='position:absolute;pointer-events:none;left:'+b.x*100+'%;top:'+b.y*100+'%;width:'+b.w*100+'%;height:'+b.h*100+'%;';};
+ setBox(patch,patchBox);setBox(note,noteBox);
+ shadow.style.cssText='position:absolute;left:29.4%;top:84.5%;width:9.6%;height:2.5%;background:radial-gradient(ellipse,#0d0909a6,transparent 71%);pointer-events:none';
+ actor.alt='';actor.draggable=false;actor.decoding='async';
+ // Original guard: visible head y~275, feet y~742 of 864. The approved
+ // 180 cm pose keeps that height and the original floor contact, no stretching.
+ actor.style.cssText='position:absolute;left:25.35%;bottom:13.9%;height:55.5%;width:auto;max-width:none;max-height:none;object-fit:contain;filter:brightness(.83) saturate(.90);pointer-events:none;image-rendering:auto';
+ layer.append(patch,shadow,actor,note);
+ const files={original:'assets/locations/guard-empty.webp',alternative:'assets/alternate/locations/guard-empty.webp'};
+ let loaded='',request=0,loading=null,actorReady=null;
+ function loadImage(src){return new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=src;});}
+ function drawCrop(canvas,img,b){
+  const sw=img.naturalWidth*b.w,sh=img.naturalHeight*b.h;
+  canvas.width=Math.max(1,Math.round(sw));canvas.height=Math.max(1,Math.round(sh));
+  const ctx=canvas.getContext('2d');ctx.drawImage(img,img.naturalWidth*b.x,img.naturalHeight*b.y,sw,sh,0,0,canvas.width,canvas.height);return ctx;
+ }
+ function makePatch(img){
+  const ctx=drawCrop(patch,img,patchBox),w=patch.width,h=patch.height,edge=Math.max(2,w*.055),top=Math.max(2,h*.021);
+  ctx.globalCompositeOperation='destination-in';
+  const horiz=ctx.createLinearGradient(0,0,w,0);horiz.addColorStop(0,'transparent');horiz.addColorStop(edge/w,'black');horiz.addColorStop(1-edge/w,'black');horiz.addColorStop(1,'transparent');ctx.fillStyle=horiz;ctx.fillRect(0,0,w,h);
+  const vert=ctx.createLinearGradient(0,0,0,h);vert.addColorStop(0,'transparent');vert.addColorStop(top/h,'black');vert.addColorStop(1,'black');ctx.fillStyle=vert;ctx.fillRect(0,0,w,h);
+  ctx.globalCompositeOperation='source-over';
+  // The existing corner of the letter is a separate layer, not newly drawn.
+  const nx=(noteBox.x-patchBox.x)/patchBox.w*w,ny=(noteBox.y-patchBox.y)/patchBox.h*h;
+  ctx.clearRect(nx,ny,noteBox.w/patchBox.w*w,noteBox.h/patchBox.h*h);
+  const nc=drawCrop(note,img,noteBox),nw=note.width,nh=note.height;
+  nc.globalCompositeOperation='destination-in';nc.beginPath();nc.moveTo(nw*.025,nh*.18);nc.lineTo(nw*.94,nh*.02);nc.lineTo(nw*.57,nh*.91);nc.lineTo(nw*.40,nh*.68);nc.closePath();nc.fillStyle='#000';nc.fill();nc.globalCompositeOperation='source-over';
+ }
+ function prepare(pack){
+  const key=pack==='alternative'?'alternative':'original';
+  if(!actorReady){actorReady=loadImage('assets/characters/alan/alan-crossed-arms-v1.webp?v=254').then(im=>{actor.src=im.src;return true;}).catch(()=>{actorReady=null;return false;});}
+  if(loaded===key)return actorReady;
+  if(loading?.key===key)return loading.promise;
+  const t=++request;
+  const promise=Promise.all([actorReady,loadImage(files[key])]).then(([ok,img])=>{if(!ok||t!==request)return false;makePatch(img);loaded=key;return true;}).catch(()=>false).finally(()=>{if(loading?.promise===promise)loading=null;});
+  loading={key,promise};return promise;
+ }
+ function hide(){layer.hidden=true;layer.style.display='none';}
+ function sync(){
+  const replacement=document.getElementById('ae-replacement-background');
+  const covered=root.hasAttribute('data-ae-background-cover');
+  const view=covered&&replacement&&!replacement.hidden?replacement:!covered?bg:null;
+  const src=view?.getAttribute('src')||'';
+  const match=/^assets\/(alternate\/)?locations\/guard-corridor-(?:ru|en|es)\.webp(?:\?.*)?$/.exec(src);
+  // Never paint a baked guard patch over user-supplied backgrounds or custom scenes.
+  const state=window.algarBetaEditorBridge?.scene?.();
+  if(root.hidden||scene!==2||!corridorOccupied||state?.id?.startsWith('custom:')||!match){hide();return;}
+  const pack=match[1]?'alternative':'original';
+  if(loaded!==pack){hide();prepare(pack).then(ok=>{if(ok)sync();});return;}
+  if(!actor.complete||!actor.naturalWidth){hide();return;}
+  layer.style.transform=view.style.transform;layer.style.transformOrigin=view.style.transformOrigin||'0 0';
+  note.hidden=noteRead;note.style.display=noteRead?'none':'block';
+  layer.hidden=false;layer.style.display='block';
+ }
+ actor.addEventListener('load',sync);
+ new MutationObserver(sync).observe(bg,{attributes:true,attributeFilter:['src','style','hidden']});
+ new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['hidden','data-ae-background-cover']});
+ window.addEventListener('algar:background-rendered',sync);
+ window.addEventListener('algar:graphics-mode-change',sync);
+ return {prepare,sync,hide};
+})();
+function showGuard(){bg.style.transform=guardSettledCamera;window.algarBetaBackgrounds?.refresh?.();guardSceneArt.sync();cleanNav();mode='guard';busy=false;nav.hidden=false;nav.dataset.area='guard';if(corridorOccupied)guardArtPoint('talk',563,332,()=>{if(mode!=='guard'||busy)return;void beginGuardDialogue()});marker('hall',50,89,180,()=>{if(mode==='guard'&&!busy)showHall()});if(corridorOccupied)guardArtPoint('alan',456,433,()=>guardLook('alan'));if(guardDenied)guardArtPoint('crest',1279,165,()=>guardLook('crest'));nav.hidden=false;journalButton.hidden=!journalEntries.length;showNotePoint();window.algarBetaPrepareSceneControls?.();}
 function adminMarker(key,x,y,angle,labelWidth,action){const b=marker(key,x,y,angle,action);b.classList.add('admin-compact');const label=b.querySelector('.way-label');if(label&&labelWidth)label.style.maxWidth=labelWidth+'cqw';return b}
 function showAdmin(){
  if(!prologueActive||!guardDenied||busy)return;
@@ -254,7 +325,7 @@ async function nearWalk(t,offset=0){setScene(2);await window.algarBetaBackground
 function walkFromHall(){if(mode!=='hall'||busy)return;++token;stopEffects();cleanNav();setScene(2);showGuard();}
 async function start({checkpoint=false}={}){if(prologueActive)return;prologueActive=true;const t=++token;idx=-1;scene=0;pose=0;busy=true;mode='walking';chairSeated=false;repeatLightCount=0;lastLightLine=-1;guardDenied=false;noteDiscovered=false;noteRead=false;corridorOccupied=true;journalEntries=[];journalButton.hidden=true;noteModal.hidden=true;journalModal.hidden=true;journalToast.hidden=true;clearTimeout(journalNoticeTimer);stopEffects();prepareSound();started=true;scoreSet('hall');if(frame)cancelAnimationFrame(frame);frame=0;
 // Direct jumps must reveal the stage synchronously, before the caller sets its own scene.
-if(!checkpoint)await Promise.all([window.algarAlternateAssets?.preloadBackground(sceneLanguages[lang][2]),window.algarBetaBackgrounds?.ready]);if(t!==token||!prologueActive)return;stage.classList.add('prologue-active');releaseMenuGraphics();root.hidden=false;root.focus({preventScroll:true});cleanNav();lightSwitch.classList.remove('p-pressed','p-pulse');lightSwitch.setAttribute('aria-pressed','false');lightSwitch.setAttribute('aria-label',({ru:'Включить свет',en:'Turn on the light',es:'Encender la luz'})[lang]);chairBtn.hidden=true;back.textContent=labels[lang].menu;next.setAttribute('aria-label',labels[lang].next);door.setAttribute('aria-label',labels[lang].door);if(checkpoint){busy=false;return;}
+if(!checkpoint)await Promise.all([window.algarAlternateAssets?.preloadBackground(sceneLanguages[lang][2]),window.algarBetaBackgrounds?.ready,guardSceneArt.prepare(window.algarBetaBackgrounds?.activePack?.())]);if(t!==token||!prologueActive)return;stage.classList.add('prologue-active');releaseMenuGraphics();root.hidden=false;root.focus({preventScroll:true});cleanNav();lightSwitch.classList.remove('p-pressed','p-pulse');lightSwitch.setAttribute('aria-pressed','false');lightSwitch.setAttribute('aria-label',({ru:'Включить свет',en:'Turn on the light',es:'Encender la luz'})[lang]);chairBtn.hidden=true;back.textContent=labels[lang].menu;next.setAttribute('aria-label',labels[lang].next);door.setAttribute('aria-label',labels[lang].door);if(checkpoint){busy=false;return;}
 setScene(2);await nearWalk(t);}
 function go(){if(!prologueActive||busy||!journalModal.hidden)return;if(mode==='guard-repeat'){stopEffects();setScene(2);showGuard();return}if(mode==='note-reaction'){showGuard();showJournalNotice();return}if(mode==='hall-line'){showHall();return}if(mode==='katrin'){if(++katrinPage<katrinDialogue.length)renderKatrinLine();else showAdmin();return}if(mode==='admin-line'){showAdmin();return}if(mode==='guard-look'){if(++inspectionPage<inspectWords[lang][inspectionKey+'Text'].length){renderInspection()}else{inspectionKey=null;showGuard()}return}if(mode==='light'){dialog.hidden=true;return}if(mode!=='story'||idx<0||idx===script.length-1)return;if(idx===guardRefusalIndex){guardDenied=true;stopEffects();setScene(2);showGuard();return}show(idx+1)}
 function updateChairUI(){chairBtn.querySelector('.chair-tag').textContent=labels[lang].chairSit;chairBtn.dataset.state=chairSeated?'seated':'empty';chairBtn.setAttribute('aria-pressed',String(chairSeated));chairBtn.setAttribute('aria-label',labels[lang].chairAria);chairBtn.hidden=!((scene===9||scene===11)&&prologueActive&&!chairSeated);chairBtn.classList.remove('p-pressed');chairBtn.classList.toggle('p-pulse',motion&&!chairBtn.hidden);}
