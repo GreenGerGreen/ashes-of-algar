@@ -237,8 +237,8 @@ const guardSceneArt=(()=>{
  actor.style.cssText='position:absolute;left:25.35%;bottom:13.9%;height:55.5%;width:auto;max-width:none;max-height:none;object-fit:contain;filter:brightness(.83) saturate(.90);pointer-events:none;image-rendering:auto';
  const sign=document.createElement('div');sign.id='algar-guard-plaque';
  // Same three-line inscription as the close-up interrogation-room plaque.
- // At corridor distance the engraving is intentionally soft and low contrast.
- sign.style.cssText='position:absolute;left:46.8%;top:39.2%;width:7.85%;height:4.1%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:.055cqw;line-height:1.04;font-family:Georgia,serif;font-weight:400;color:#29160b;text-shadow:0 .025cqw .015cqw #e3b47866;opacity:.94;filter:blur(.012cqw);pointer-events:none;';
+ // Crisp recessed lettering: dark upper inner edge and a warm lower lip, without optical blur.
+ sign.style.cssText='position:absolute;left:46.8%;top:39.2%;width:7.85%;height:4.1%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:.055cqw;line-height:1.04;font-family:Georgia,serif;font-weight:400;color:#38200f;text-shadow:0 -.032cqw 0 #180d08a6,0 .037cqw 0 #f4c783b3;opacity:1;filter:none;pointer-events:none;';
  const sig1=document.createElement('span'),sig2=document.createElement('span'),sig3=document.createElement('span');
  sig1.style.cssText='font-size:.52cqw;white-space:nowrap;';
  sig2.style.cssText='font-size:.33cqw;white-space:nowrap;';
