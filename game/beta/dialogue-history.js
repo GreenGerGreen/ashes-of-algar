@@ -60,6 +60,15 @@
   for(const id of Object.keys(committeePins)){if(vestibuleAliases.has(id))continue;all.push(['committee-locked:'+id,'Закрытая сцена: '+committeeName(id)],['committee-unrendered:'+id,'Недоступная сцена: '+committeeName(id)]);}
   return all.map(([id,label])=>({id,label}));
  };
+ // Only completed native blocks returning to the free scene can start a
+ // custom continuation. Do not fire on inspection preview or intermediate lines.
+ const chainPriorGo=go;
+ go=function(...args){
+  const before=!editorDialogue&&prologueActive&&!busy&&!dialog.hidden&&journalModal.hidden?nativeId():'';
+  const result=chainPriorGo.apply(this,args);
+  if(before&&before!=='katrin'&&prologueActive&&!busy&&dialog.hidden&&/^(guard-first|guard-repeat|inspection:|note-reaction|hall:|admin:)/.test(before))window.algarBetaDialogueCompleted?.('native:'+before);
+  return result;
+ };
  function clear(){
   shapeObserver?.disconnect();entries=[];context=null;lastStamp=null;lastSide=new Map();gesture=null;suppressClick=false;list.replaceChildren();dialog.classList.remove('dh-history','dh-edge-line');viewport.scrollTop=0;
  }
