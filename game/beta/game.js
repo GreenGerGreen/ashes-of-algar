@@ -178,7 +178,7 @@ function showNotePoint(){
  b.addEventListener('click',()=>{if(mode!=='guard'||busy)return;noteDiscovered=true;playDiscovery();b.remove();showNotePoint();const revealed=nav.querySelector('[data-look="note"]');revealed?.classList.add('look-discovered');});nav.append(b);
 }
 function cleanNav(){delete nav.dataset.area;journalButton.hidden=true;nav.hidden=true;nav.replaceChildren();dialog.hidden=true;dialog.classList.remove('thought-mode');door.hidden=true;lightSwitch.hidden=true;chairBtn.hidden=true;releaseAlan();idx=-1;}
-function showHall(){stopEffects();cleanNav();mode='hall';setScene(1);busy=false;marker('room',50,62,0,()=>walkFromHall());marker('commonHall',50,88,180,()=>hallLine('commonHallLine'));marker('admin',82,70,55,()=>guardDenied?showAdmin():hallLine('adminLineBefore'));marker('common',20,70,-55,()=>hallLine('commonLine'));nav.hidden=false;}
+function showHall(){stopEffects();cleanNav();mode='hall';setScene(1);hallSceneArt.sync();busy=false;marker('room',50,62,0,()=>walkFromHall());marker('commonHall',50,88,180,()=>hallLine('commonHallLine'));marker('admin',82,70,55,()=>guardDenied?showAdmin():hallLine('adminLineBefore'));marker('common',20,70,-55,()=>hallLine('commonLine'));nav.hidden=false;}
 function guardArtPoint(key,x,y,action){const p=scenePoint(x/1536,y/864);return lookPoint(key,p.x,p.y,action)}
 // Prepare the next view without hiding the old scene or its controls.
 async function decodeGuardImage(src){
@@ -297,6 +297,71 @@ const guardSceneArt=(()=>{
  window.addEventListener('algar:background-rendered',sync);
  window.addEventListener('algar:graphics-mode-change',sync);
  return {prepare,sync,hide};
+})();
+// Wide investigation hall: preserve the existing scene and composite the exact approved
+// guard from the adjacent corridor at the original hall floor contact and height.
+const hallSceneArt=(()=>{
+ const layer=document.createElement('div');layer.id='algar-hall-scene-art';layer.hidden=true;layer.setAttribute('aria-hidden','true');
+ layer.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:0;display:none';
+ const art=document.createElement('canvas');art.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+ const sign=document.createElement('div');sign.style.cssText='position:absolute;left:50%;width:5.0%;height:2.6%;transform:translate(-50%,-50%);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:.027cqw;line-height:1.02;font-family:Georgia,serif;font-weight:400;color:#442c1c;text-shadow:0 -.014cqw .011cqw #1d120a96,0 .017cqw .012cqw #efc07d73;opacity:.85;pointer-events:none';
+ const lines=[.30,.19,.40].map(size=>{const el=document.createElement('span');el.style.cssText='font-size:'+size+'cqw;white-space:nowrap;';sign.append(el);return el;});
+ const words={ru:['ККМН-2','Королевский комитет магического надзора','КОМНАТА ДОПРОСА'],en:['RCMO-2','Royal Committee of Magical Oversight','INTERROGATION ROOM'],es:['CRVM-2','Comité Real de Vigilancia Mágica','SALA DE INTERROGATORIOS']};
+ layer.append(art,sign);world.insertBefore(layer,arrival);
+ let sourcePromise=null,last='',pending='',ticket=0;
+ const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
+ const load=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=src;});
+ // Reference contours use the 2104x1184 alternate hall and 1536x864 original.
+ const configs={
+  alt:{w:2104,h:1184,guard:[751,484,881,867],ground:[756,830,883,941],axis:1050,actor:[753,486,874,855],walk:[[1819,578],[1836,582],[1843,601],[1840,612],[1852,619],[1859,649],[1860,700],[1850,735],[1851,777],[1846,808],[1851,840],[1845,881],[1804,881],[1797,841],[1803,805],[1800,769],[1791,740],[1786,705],[1788,658],[1795,626],[1806,612],[1805,598]],plate:[1002,542,1097,568],signY:46.88},
+  original:{w:1536,h:864,guard:[555,371,648,638],ground:[558,614,650,692],axis:767,actor:[556,371,641,633],walk:[[1327,432],[1338,434],[1342,445],[1340,454],[1350,462],[1356,486],[1355,520],[1350,545],[1349,576],[1345,594],[1349,615],[1343,642],[1310,642],[1309,617],[1313,592],[1310,572],[1305,548],[1302,520],[1304,486],[1309,461],[1318,453],[1317,442]],plate:[735,404,799,425],signY:47.98}
+ };
+ // Extract the exact baked Alan silhouette, including his original pose and uniform.
+ function extractAlan(im){
+  const c=canvas(236,752),x=c.getContext('2d');x.save();x.translate(-612,-293);
+  const pts=[[641,327],[640,316],[650,306],[663,298],[675,297],[684,304],[688,313],[704,310],[724,315],[739,324],[748,340],[751,353],[746,363],[749,375],[743,388],[739,397],[748,404],[762,411],[774,430],[786,453],[796,468],[810,480],[822,484],[833,497],[835,516],[832,529],[821,539],[808,542],[797,546],[797,573],[809,608],[810,641],[808,671],[796,724],[789,756],[792,801],[789,833],[800,857],[805,890],[807,920],[811,948],[820,969],[822,989],[816,1000],[798,1005],[759,1003],[745,996],[738,1017],[736,1030],[720,1040],[690,1042],[656,1035],[638,1025],[633,1007],[638,975],[639,949],[641,925],[633,901],[635,878],[645,850],[640,827],[643,794],[648,764],[649,737],[655,709],[653,674],[648,642],[650,614],[654,585],[661,562],[653,544],[639,525],[630,501],[623,477],[625,452],[632,433],[643,420],[653,412],[660,401],[663,387],[660,373],[653,360],[644,351],[638,341]];
+  x.beginPath();pts.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();x.clip();x.drawImage(im,0,0,2104,1184);x.restore();return c;
+ }
+ function fillMirrored(dst,base,cfg,box,feather){
+  const [l,t,r,b]=box,w=r-l,h=b-t,part=canvas(w,h),p=part.getContext('2d');
+  p.save();p.translate(w,0);p.scale(-1,1);p.drawImage(base,2*cfg.axis-r,t,w,h,0,0,w,h);p.restore();
+  p.globalCompositeOperation='destination-in';const a=p.createLinearGradient(0,0,w,0);a.addColorStop(0,'transparent');a.addColorStop(feather/w,'black');a.addColorStop(1-feather/w,'black');a.addColorStop(1,'transparent');p.fillStyle=a;p.fillRect(0,0,w,h);
+  const v=p.createLinearGradient(0,0,0,h);v.addColorStop(0,'transparent');v.addColorStop(feather/h,'black');v.addColorStop(1-feather/h,'black');v.addColorStop(1,'transparent');p.fillStyle=v;p.fillRect(0,0,w,h);dst.drawImage(part,l,t);
+ }
+ // Interpolate the narrow strip behind the unwanted nearer walker from its
+ // own corridor edges; keep the other figure, architecture and lamps intact.
+ function removeWalker(dst,base,pts){
+  const minX=Math.floor(Math.min(...pts.map(p=>p[0])))-4,maxX=Math.ceil(Math.max(...pts.map(p=>p[0])))+4,minY=Math.floor(Math.min(...pts.map(p=>p[1])))-4,maxY=Math.ceil(Math.max(...pts.map(p=>p[1])))+4;
+  const w=maxX-minX+1,h=maxY-minY+1,part=canvas(w,h),p=part.getContext('2d'),src=base.getContext('2d').getImageData(minX,minY,w,h),out=p.createImageData(w,h);
+  for(let y=0;y<h;y++){const yy=minY+y,xx=[];for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];if((a[1]<=yy&&b[1]>yy)||(b[1]<=yy&&a[1]>yy))xx.push(a[0]+(yy-a[1])*(b[0]-a[0])/(b[1]-a[1]));}if(xx.length<2)continue;
+   const l=Math.max(2,Math.floor(Math.min(...xx)-minX)-1),r=Math.min(w-3,Math.ceil(Math.max(...xx)-minX)+1);if(r<=l)continue;
+   for(let x=l;x<=r;x++){const k=(y*w+x)*4,u=(x-l)/(r-l),a=(y*w+l-2)*4,b=(y*w+r+2)*4;for(let j=0;j<3;j++)out.data[k+j]=Math.round(src.data[a+j]*(1-u)+src.data[b+j]*u);out.data[k+3]=Math.round(255*Math.min(1,(x-l+1)/2,(r-x+1)/2));}
+  }p.putImageData(out,0,0);dst.drawImage(part,minX,minY);
+ }
+ function compose(im,guard,cfg){
+  const base=canvas(cfg.w,cfg.h),ctx=base.getContext('2d');ctx.drawImage(im,0,0,cfg.w,cfg.h);
+  art.width=cfg.w;art.height=cfg.h;const dst=art.getContext('2d');dst.clearRect(0,0,cfg.w,cfg.h);
+  fillMirrored(dst,base,cfg,cfg.ground,12);fillMirrored(dst,base,cfg,cfg.guard,8);removeWalker(dst,base,cfg.walk);
+  const [l,t,r,b]=cfg.actor,sprite=extractAlan(guard),scale=(b-t)/752,dw=236*scale;
+  dst.save();dst.filter=cfg===configs.alt?'brightness(1.09) saturate(1.08)':'brightness(.91) saturate(.9)';dst.drawImage(sprite,(l+r-dw)/2,t,dw,b-t);dst.restore();
+  const [pl,pt,pr,pb]=cfg.plate;dst.drawImage(guard,guard.naturalWidth*1000/2104,guard.naturalHeight*464/1184,guard.naturalWidth*142/2104,guard.naturalHeight*44/1184,pl,pt,pr-pl,pb-pt);
+  sign.style.top=cfg.signY+'%';
+ }
+ function hide(){layer.hidden=true;layer.style.display='none';}
+ function sync(){
+  const replacement=document.getElementById('ae-replacement-background'),covered=root.hasAttribute('data-ae-background-cover'),view=covered&&replacement&&!replacement.hidden?replacement:!covered?bg:null;
+  const src=view?.getAttribute('src')||'',m=/^assets\/(alternate\/)?locations\/hall-(ru|en|es)\.webp(?:\?.*)?$/.exec(src),state=window.algarBetaEditorBridge?.scene?.();
+  if(root.hidden||scene!==1||!m||state?.id?.startsWith('custom:')){hide();return;}
+  const key=src;const w=words[lang]||words.ru;lines.forEach((el,i)=>el.textContent=w[i]);
+  if(last===key){layer.style.transform=view.style.transform;layer.style.transformOrigin=view.style.transformOrigin||'0 0';layer.hidden=false;layer.style.display='block';return;}
+  hide();if(pending===key)return;pending=key;const t=++ticket;
+  if(!sourcePromise)sourcePromise=load('assets/locations/guard-corridor-ru.webp').catch(e=>{sourcePromise=null;throw e;});
+  Promise.all([load(src),sourcePromise]).then(([im,guard])=>{if(t!==ticket)return;compose(im,guard,m[1]?configs.alt:configs.original);last=key;pending='';sync();}).catch(e=>{if(t===ticket){pending='';hide();}console.warn('Hall art:',e);});
+ }
+ new MutationObserver(sync).observe(bg,{attributes:true,attributeFilter:['src','style','hidden']});
+ new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['hidden','data-ae-background-cover']});
+ window.addEventListener('algar:background-rendered',sync);window.addEventListener('algar:graphics-mode-change',sync);
+ return {sync};
 })();
 function showGuard(){bg.style.transform=guardSettledCamera;window.algarBetaBackgrounds?.refresh?.();guardSceneArt.sync();cleanNav();mode='guard';busy=false;nav.hidden=false;nav.dataset.area='guard';if(corridorOccupied)guardArtPoint('talk',563,332,()=>{if(mode!=='guard'||busy)return;void beginGuardDialogue()});marker('hall',50,89,180,()=>{if(mode==='guard'&&!busy)showHall()});if(corridorOccupied)guardArtPoint('alan',456,433,()=>guardLook('alan'));if(guardDenied)guardArtPoint('crest',1279,165,()=>guardLook('crest'));nav.hidden=false;journalButton.hidden=!journalEntries.length;showNotePoint();window.algarBetaPrepareSceneControls?.();}
 function adminMarker(key,x,y,angle,labelWidth,action){const b=marker(key,x,y,angle,action);b.classList.add('admin-compact');const label=b.querySelector('.way-label');if(label&&labelWidth)label.style.maxWidth=labelWidth+'cqw';return b}
