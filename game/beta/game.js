@@ -240,9 +240,9 @@ const guardSceneArt=(()=>{
  // Compact centered lettering with softened recessed edges at corridor distance.
  sign.style.cssText='position:absolute;left:47.05%;top:39.45%;width:7.1%;height:3.7%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:.043cqw;line-height:1.02;font-family:Georgia,serif;font-weight:400;color:#412919;text-shadow:0 -.022cqw .012cqw #1d120a96,0 .026cqw .015cqw #efc07d73,0 -.038cqw .022cqw #26170d40;opacity:.9;filter:none;pointer-events:none;';
  const sig1=document.createElement('span'),sig2=document.createElement('span'),sig3=document.createElement('span');
- sig1.style.cssText='font-size:.46cqw;white-space:nowrap;';
- sig2.style.cssText='font-size:.29cqw;white-space:nowrap;';
- sig3.style.cssText='font-size:.61cqw;white-space:nowrap;';
+ sig1.style.cssText='font-size:.46cqw;white-space:nowrap;-webkit-mask-image:linear-gradient(90deg,#000 0% 19%,#000b 25%,#000 34% 72%,#0009 81%,#000 90% 100%);mask-image:linear-gradient(90deg,#000 0% 19%,#000b 25%,#000 34% 72%,#0009 81%,#000 90% 100%);';;
+ sig2.style.cssText='font-size:.29cqw;white-space:nowrap;-webkit-mask-image:linear-gradient(90deg,#000 0% 13%,#0009 18%,#000 24% 43%,#000b 48%,#000 54% 76%,#000a 81%,#000 88% 100%);mask-image:linear-gradient(90deg,#000 0% 13%,#0009 18%,#000 24% 43%,#000b 48%,#000 54% 76%,#000a 81%,#000 88% 100%);';;
+ sig3.style.cssText='font-size:.61cqw;white-space:nowrap;-webkit-mask-image:linear-gradient(90deg,#000 0% 22%,#000a 27%,#000 33% 57%,#0009 63%,#000 70% 87%,#000b 92%,#000 100%);mask-image:linear-gradient(90deg,#000 0% 22%,#000a 27%,#000 33% 57%,#0009 63%,#000 70% 87%,#000b 92%,#000 100%);';;
  sign.append(sig1,sig2,sig3);layer.append(note,sign);
  const words={ru:['ККМН-2','Королевский комитет магического надзора','КОМНАТА ДОПРОСА'],en:['RCMO-2','Royal Committee of Magical Oversight','INTERROGATION ROOM'],es:['CRVM-2','Comité Real de Vigilancia Mágica','SALA DE INTERROGATORIOS']};
  const files={original:'assets/locations/guard-empty.webp',alternative:'assets/alternate/locations/guard-empty.webp'};
