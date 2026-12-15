@@ -131,9 +131,13 @@
     const original=bySlot.get(row.nativeSlot)||source[0],n=Number(original.slot);
     if(id==='katrin')katrinPage=n;else if(id==='beta-office')betaKeltPage=n;else{idx=n;if(scene!==original.sceneId)setScene(original.sceneId);}
     const beat=nativeBeat(id,original.slot);
-    for(const entry of beat){if(entry.speaker===row.speaker){if(!row.pose)row.pose=entry.pose;if(row.actorX==null&&entry.actorX!=null)row.actorX=entry.actorX;continue;}const old=s.last.get(entry.speaker);s.last.set(entry.speaker,{...old,...entry,text:'',thought:false,hideAfter:false});}
+    const nativeCall=id==='katrin'&&['call','reply'].includes(katrinDialogue[n]?.[5]);
+    if(nativeCall&&row.speaker==='katrin')row.nativeCall=true;
+    for(const entry of beat){if(entry.speaker===row.speaker){if(!row.pose)row.pose=entry.pose;if(row.actorX==null&&entry.actorX!=null)row.actorX=entry.actorX;continue;}const old=s.last.get(entry.speaker);
+     if((id==='katrin'&&!old)||old?.rowType==='call'||s.pair?.host.speaker===entry.speaker)continue;
+     s.last.set(entry.speaker,{...old,...entry,nativeCall:nativeCall&&entry.speaker==='katrin',text:'',thought:false,hideAfter:false});}
     if(id==='katrin'&&original.speaker==='kelt'&&katrinDialogue[n]?.[5]==='reply'&&row.speaker==='kelt'&&!row.pose&&row.rowType!=='call')row.nativeRemote=true;
-    if(id==='interrogation-story')for(const entry of extraRoster)if(entry.speaker!==row.speaker&&!beat.some(x=>x.speaker===entry.speaker)){s.last.delete(entry.speaker);editorDismissActor(s,s.actors.get(entry.speaker));}
+    if(id==='interrogation-story')for(const entry of extraRoster)if(entry.speaker!==row.speaker&&!beat.some(x=>x.speaker===entry.speaker)){s.last.delete(entry.speaker);queueActorExit(s,s.actors.get(entry.speaker));}
    },onEnd:(completed,target)=>{root.classList.remove('ae-native-edit-play');if(completed)finish(target,editorDialogue?.rows?.at(-1)||rows.at(-1));}});
    if(!started){root.classList.remove('ae-native-edit-play');finish('',rows.at(-1));}
   });

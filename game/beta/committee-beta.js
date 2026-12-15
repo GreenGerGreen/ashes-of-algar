@@ -147,7 +147,22 @@ function committeeKatrinExit(done){
 }
 betaRenderOffice=function(){const first=betaActors.hidden||!betaIrel.hasAttribute('src');const [who,kp,ip,ru,en,es]=ALGAR_KELT_DIALOGUES[betaKeltPage];betaActors.hidden=false;betaActors.dataset.kelt='standing';syncCommitteePortraits();betaIrel.classList.toggle('quiet',who!=='irel');betaKelt.classList.toggle('quiet',who!=='kelt');betaLine(who,ru,en,es);dialog.dataset.side=who==='irel'?'left':'right';committeeSetCurrent('office',false);if(first){committeeActorEntrance(betaIrel);committeeActorEntrance(betaKelt);}};
 const committeeOldEnd=betaOfficeEnd;betaOfficeEnd=function(){committeeOldEnd();window.algarCharacterManager?.showStandardIrel(betaIrel);betaKelt.src='assets/characters/kelt/beta-standing.webp';betaActors.dataset.kelt='standing';syncCommitteePortraits();committeeSetCurrent('office');};
-const committeeOldKatrinRender=renderKatrinLine;renderKatrinLine=function(){const first=committeeKatrinActors.hidden;committeeOldKatrinRender();$('p-katrin-layers').hidden=true;committeeKatrinActors.hidden=false;syncCommitteePortraits();const who=katrinDialogue[katrinPage][0];dialog.dataset.side=who==='irel'?'right':'left';committeeKatrinActors.children[0].classList.toggle('quiet',who!=='katrin');committeeKatrinActors.children[1].classList.toggle('quiet',who!=='irel');committeeSetCurrent('admin',false);if(first)for(const el of committeeKatrinActors.children)committeeActorEntrance(el);};
+const committeeOldKatrinRender=renderKatrinLine;
+renderKatrinLine=function(){
+ const first=committeeKatrinActors.hidden;
+ committeeOldKatrinRender();$('p-katrin-layers').hidden=true;
+ committeeKatrinActors.hidden=false;syncCommitteePortraits();
+ const [who,,,,,action]=katrinDialogue[katrinPage];
+ dialog.dataset.side=who==='irel'?'right':'left';
+ for(const [i,id] of ['katrin','irel'].entries()){
+  const el=committeeKatrinActors.children[i],enter=first||el.hidden;
+  el.hidden=!katrinDialogue.slice(0,katrinPage+1).some(line=>line[0]===id);
+  el.classList.toggle('quiet',who!==id);
+  el.style.translate=id==='katrin'&&['call','reply'].includes(action)?'0 0':'';
+  if(!el.hidden&&enter)committeeActorEntrance(el);
+ }
+ committeeSetCurrent('admin',false);
+};
 const committeePriorGo=go;go=function(){if(mode==='katrin'&&katrinPage===katrinDialogue.length-1&&!busy&&prologueActive&&journalModal.hidden){committeeKatrinExit(()=>{committeePriorGo();window.algarBetaDialogueCompleted?.('native:katrin');});return;}if(mode==='committee-unrendered'||mode==='committee-locked'){const id=committeeCurrent;dialog.hidden=true;if(id==='department')showHall();else if(id==='admin')showAdmin();else if(id==='guard')showGuard();else if(id==='directorate')betaCorridor();else committeeShow(id||'common');return;}return committeePriorGo();};
 // Keep the plan tied to the player’s actual room. Pins select information; they do not teleport through walls.
 function committeePinState(id){if(window.algarSceneCatalog?.archived(id))return 'planned';if(id===committeeCurrent)return 'current';if(!committeeReady(id))return 'planned';if((id==='admin'&&!guardDenied)||(['directorate','keltdoor','office'].includes(id)&&!betaDirectorOpened)||id==='interrogation')return 'locked';return 'ready';}
@@ -350,7 +365,7 @@ function editorSetImage(actor,row,session){
 
  actor.src=first.src;let index=0;const generation=(actor.poseGeneration||0)+1;actor.poseGeneration=generation;
  const ghost=actor.poseGhost;
- const paint=()=>{const option=options[index];if(!option){endProjection(actor);actor.node.hidden=true;actor.loadedSrc='';img.removeAttribute('src');ghost?.remove();actor.poseGhost=null;return;}actor.loadedSrc=option.src;actor.loadedUrl=option.url;editorAlignArt(actor,row,false);img.src=option.url;};
+ const paint=()=>{const option=options[index];if(!option){endProjection(actor);actor.node.hidden=true;actor.loadedSrc='';img.removeAttribute('src');ghost?.remove();actor.poseGhost=null;flushActorExits(session);return;}actor.loadedSrc=option.src;actor.loadedUrl=option.url;editorAlignArt(actor,row,false);img.src=option.url;};
  const loaded=img.onload;img.onload=()=>{if(editorDialogue!==session||actor.poseGeneration!==generation)return;loaded?.();if(ghost&&actor.poseGhost===ghost){actor.poseGhost=null;img.style.opacity='1';try{img.animate([{opacity:0},{opacity:1}],{duration:editorActorDuration,easing:'ease-in-out'});const fade=ghost.animate([{opacity:1},{opacity:0}],{duration:editorActorDuration,easing:'ease-in-out',fill:'forwards'});fade.onfinish=()=>ghost.remove();fade.oncancel=()=>ghost.remove();}catch{ghost.remove();}}};
  img.onerror=()=>{if(editorDialogue!==session||actor.poseGeneration!==generation)return;index++;paint();};paint();
  if(ghost){img.style.opacity='0';if(img.complete&&img.naturalWidth)queueMicrotask(()=>{if(actor.poseGhost===ghost&&actor.poseGeneration===generation)img.onload?.();});}
@@ -373,6 +388,36 @@ function editorActorOuter(row,s,f,opponentX){
 function editorRemoveActor(s,actor){
  endProjection(actor);clearTimeout(actor.exitTimer);actor.poseGhost?.remove();actor.image.onerror=null;actor.image.onload=null;actor.image.removeAttribute('src');actor.node.remove();
  if(s.actors.get(actor.node.dataset.speaker)===actor)s.actors.delete(actor.node.dataset.speaker);
+}
+// Exits and entrances are committed together when the incoming artwork is ready.
+function queueActorExit(s,actor){
+ if(!actor||actor.exiting)return;
+ if(!editorMotionEnabled()){editorDismissActor(s,actor);return;}
+ (s.pendingExits??=new Set()).add(actor);
+}
+function flushActorExits(s){
+ if(!s.pendingExits?.size||s!==editorDialogue||s.painting)return;
+ const incoming=s.actors.get(s.enteringSpeaker);
+ if(incoming&&!incoming.node.hidden&&!s.pendingExits.has(incoming)&&
+    (!incoming.image.complete||!incoming.image.naturalWidth))return;
+ for(const actor of s.pendingExits)editorDismissActor(s,actor);
+ s.pendingExits.clear();
+}
+function prepareNextPortrait(s){
+ if(s.layout||s.guardChoiceWaiting)return;
+ const row=s.rows[s.index+1];
+ if(!row||row.rowType==='choices'||row.nativeRemote)return;
+ const url=editorPose(row,s)[0]?.url;
+ if(!url||url===s.preload?.getAttribute('src'))return;
+ const image=s.preload=new Image();
+ image.decoding='async';image.src=url;
+ image.decode?.().catch(()=>{});
+}
+function fixedCallPortrait(s,row){
+ if(row.rowType==='call'||row.nativeCall)return true;
+ const current=s.rows[s.index];
+ if(current?.rowType==='call'&&s.rows[s.index-1]?.speaker===row.speaker)return true;
+ return current?.speaker===row.speaker&&s.rows[s.index+1]?.rowType==='call';
 }
 function editorDismissActor(s,actor){
  if(!actor||actor.exiting)return;
@@ -426,7 +471,7 @@ function editorActorMask(actor){
 }
 function editorPaintActor(actor,row,session,common,active,opponentX){
  const pair=session.pair,projected=pair?.projection.speaker===row.speaker;
- const locked=projected||pair?.host.speaker===row.speaker;
+ const locked=projected||pair?.host.speaker===row.speaker||fixedCallPortrait(session,row);
  const f=editorPosition(row,session,common),first=!actor.row;
  if(projected){const flip=f.flip;Object.assign(f,pinnedFrame(pair.host,pair.projection.callOffset,session),{flip});}
  actor.node.style.translate=locked?'0 0':'';
@@ -446,7 +491,7 @@ function editorPaintActor(actor,row,session,common,active,opponentX){
  el.classList.toggle('ae-no-motion',!animate);
  el.classList.toggle('ae-listening',quiet);el.classList.toggle('ae-call-projection',row.rowType==='call');
  if(first&&animate)el.classList.add('ae-entering');
- if(changed||!actor.src||!actor.poseGhost)actor.image.onload=()=>{if(editorDialogue===session){editorAlignArt(actor,actor.row,true);editorActorMask(actor);editorRevealActor(actor,session);syncProjection(actor,session);}};
+ if(changed||!actor.src||!actor.poseGhost)actor.image.onload=()=>{if(editorDialogue===session){editorAlignArt(actor,actor.row,true);editorActorMask(actor);editorRevealActor(actor,session);flushActorExits(session);syncProjection(actor,session);}};
  if(!session.layout&&!actor.projectionKind&&(row.rowType==='call'||nextPose===castPose('alan',20)))prepareCrystalVoice();
  editorSetImage(actor,row,session);
  syncProjection(actor,session);
@@ -535,7 +580,7 @@ function editorCompleteLine(s){
  if(callPair(s,s.rows[s.index+1],s.index+1))return;
  s.last.delete(row.speaker);
  const actor=s.actors.get(row.speaker);
- editorDismissActor(s,actor);
+ queueActorExit(s,actor);
 }
 // BETA 3.17 — one choice at the end of the first guard conversation.
 const guardChoiceOptions={
@@ -834,7 +879,11 @@ function editorDialogueLine(){
  {dialog.dataset.speaker=row.speaker;dialog.dataset.side=row.side;dialog.style.transform='';editorWindow(row);dialog.classList.toggle('thought-mode',!!row.thought);dialog.classList.remove('p-final');name.textContent=s.chars.get(row.speaker)?.name||row.speaker;line.textContent=row.text;next.hidden=false;}
  const roster=editorVisibleRoster(s,row,common);
  const focusFrame=editorPosition(row,s,common),focusX=focusFrame.left+focusFrame.w/2;
- for(const entry of roster){const a=s.actors.get(entry.speaker)||editorMakeActor(s,entry.speaker),f=editorPaintActor(a,entry,s,common,entry.speaker===row.speaker,focusX);if(entry.speaker===row.speaker){s.frame=f;dialog.dataset.side=f.left+f.w/2<50?'left':'right';}}
+ s.enteringSpeaker=row.speaker;s.painting=true;
+ for(const entry of roster){const a=s.actors.get(entry.speaker)||editorMakeActor(s,entry.speaker);
+  s.pendingExits?.delete(a);
+  const f=editorPaintActor(a,entry,s,common,entry.speaker===row.speaker,focusX);if(entry.speaker===row.speaker){s.frame=f;dialog.dataset.side=f.left+f.w/2<50?'left':'right';}}
+ s.painting=false;flushActorExits(s);prepareNextPortrait(s);
  s.previousResize?.();s.updateFloorGuide?.();renderMood(s,row);
  next.style.pointerEvents=s.layout?'none':'auto';next.disabled=!!s.layout||!!s.guardChoiceWaiting;if(s.guardChoiceWaiting)next.hidden=true;dialog.classList.remove('p-reveal');if(motion&&!s.layout&&!s.guardChoiceWaiting&&!row.choiceResponse&&!(row.choiceSpoken&&s.directChoiceOrigin)){void dialog.offsetWidth;dialog.classList.add('p-reveal');restoreDialoguePulse();}
 }

@@ -16,7 +16,7 @@
 @media(prefers-reduced-motion:reduce){#stage #prologue #p-dialogue.p-reveal{animation:none}}
 
 /* Keep the name tab above the text box, and the inactive actor behind the speaker. */
-#prologue .ae-dialogue-person{--ae-out-sign:-1;--ae-listen-shift:calc(var(--ae-out-sign)*1.8cqw);--ae-edge-shift:calc(var(--ae-out-sign)*5.5cqw);transition:translate .24s ease,opacity .32s ease,filter .22s ease;scale:1;translate:0 0;opacity:1;filter:none;}
+#prologue .ae-dialogue-person{--ae-out-sign:-1;--ae-listen-shift:calc(var(--ae-out-sign)*1.8cqw);--ae-edge-shift:calc(var(--ae-out-sign)*5.5cqw);transition:translate .32s ease,opacity .32s ease,filter .22s ease;scale:1;translate:0 0;opacity:1;filter:none;}
 #prologue .ae-dialogue-person[data-outer="right"]{--ae-out-sign:1;}
 #prologue .ae-dialogue-person.ae-listening{translate:var(--ae-listen-shift) 0;filter:saturate(.3);}
 #prologue .ae-dialogue-person:is(.ae-entering,.ae-exiting){translate:var(--ae-edge-shift) 0;opacity:0;transition:translate .32s ease,opacity .32s ease,filter .22s ease;}
