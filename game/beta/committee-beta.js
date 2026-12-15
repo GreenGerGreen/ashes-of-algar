@@ -672,7 +672,32 @@ function prologueSyncThought(){prologueSyncThoughtPortrait();prologueSyncThought
 new MutationObserver(prologueSyncThought).observe(dialog,{attributes:true,attributeFilter:['hidden','class','data-speaker','data-side'],childList:true,subtree:true,characterData:true});
 dialog.addEventListener('animationend',e=>{if(e.target===dialog&&dialog.classList.contains('thought-mode')&&e.animationName==='algar-fixed-dialogue-reveal'){prologueThoughtPulseKey='';prologueSyncThoughtPulse();}});
 window.addEventListener('algar:graphics-mode-change',prologueSyncThought);
+// Preflight has no side effects; refusal messages are left to the original action.
+function committeeTransitionStatus(id){
+ if(!id||!Object.hasOwn(committeePins,id))return 'missing';
+ if(window.algarSceneCatalog?.archived(id))return 'missing';
+ if(vestibuleAliases.has(id))id='vestibule';
+ if(id===committeeCurrent)return 'same';
+ if(!committeeReady(id))return 'refusal';
+ if(id==='interrogation'||id==='admin'&&!guardDenied)return 'refusal';
+ if(id==='directorate'&&!betaDirectorOpened)return committeeCurrent==='admin'?'refusal':'missing';
+ if(id==='keltdoor'&&!betaDirectorOpened)return 'missing';
+ if(id==='office')return betaDirectorOpened&&mode==='beta-kelt-door'?'refusal':'missing';
+ return 'ready';
+}
+function nativeTransitionStatus(el){
+ if(!el||!prologueActive||busy)return 'missing';
+ if(el.dataset.floorTarget)return committeeTransitionStatus(el.dataset.floorTarget);
+ const k=el.dataset.way;
+ if(mode==='hall'){
+  if(k==='commonHall'||k==='common'||k==='admin'&&!guardDenied)return 'refusal';
+ }
+ if(mode==='admin'&&['deputy','records','registration'].includes(k))return 'refusal';
+ if(el.id==='p-door-next'&&mode==='story'&&idx>=0&&script[idx+1]?.[0]===scene)return 'refusal';
+ return 'ready';
+}
 window.algarBetaEditorBridge={
+ transitionStatus:committeeTransitionStatus,nativeTransitionStatus,
  testHallDefaults:()=>({language:lang,words:{...navWords[lang]},guard:['first','repeat'].map(phase=>({phase,...(window.algarBetaGuardDialogue?.(phase,lang)||{dialogueName:guardStoryNames[phase],lines:guardStoryRows(phase)})}))}),
  guardStoryAvailable,guardPreview,playGuardStory,defaultGuardChoices,moodDefaultQuarrelOutcomes,upgradeGuardMoodRows,guardLegacyRows:phase=>guardStoryRows(phase,true),guardStory:phase=>({phase,language:lang,title:guardStoryNames[phase],rows:guardStoryRows(phase)}),
  checkpoint:editorCheckpointKey,leaveScene:()=>{if(customRoom)exitCustomRoom();leave();},customScene:(id,record)=>{if(window.algarSceneCatalog?.archived(id)||!record)return false;if(!prologueActive){start({checkpoint:true});++token;stopEffects();cleanNav();busy=false;}return enterCustomRoom(id,record);},customActive:()=>!!customRoom,exitCustom:exitCustomRoom,

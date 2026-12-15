@@ -1046,10 +1046,31 @@ async function runTransition(t,action,preview=false){
  }catch(err){console.warn('Scene transition',err);return false;}
  finally{for(const a of animations)a.cancel();layer.remove();document.removeEventListener('keydown',keyGuard,true);transitionRunning=false;}
 }
+// Determine availability before creating a transition overlay or capturing a frame.
+function arrowAvailability(route,source){
+ if(state().busy)return 'same';
+ if(!route)return source?.isConnected?(bridge()?.nativeTransitionStatus?.(source)||'ready'):'missing';
+ if(inTestScene()&&!isTestScene(route)||window.algarSceneCatalog?.archived(route))return 'missing';
+ if(route.startsWith('custom:'))return !own(data,route)?'missing':checkpointKey()===route?'same':'ready';
+ if(route.startsWith('runtime:'))return window.algarSceneCatalog?.current()===route?'same':'missing';
+ if(route.startsWith('story:')){
+  const entry=namedRoutes().find(x=>x.id===route);
+  if(!entry||entry.state==='planned'||entry.state==='placeholder')return 'missing';
+  if(checkpointKey()===route)return 'same';
+  if(/^story:(hall-common|hall-exit|hall-admin-blocked|admin-deputy)$/.test(route))return 'refusal';
+  return 'ready';
+ }
+ return bridge()?.transitionStatus?.(route)||'missing';
+}
 function playArrow(e,p,c,route){
- const t=transitionSettings(e,p,route);
- const action=()=>{if(route){if(!routeTravel(route)){unconfigured();return false;}return true;}const source=c?.source?find(c.source):e;if(!source||!source.isConnected){unconfigured();return false;}replaySource=source;try{source.click();return true;}finally{replaySource=null;}};
- return runTransition(t,action);
+ const source=c?.source?find(c.source):e;
+ const availability=arrowAvailability(route,source);
+ if(availability==='same')return false;
+ if(availability==='missing'){unconfigured('Сцена пока недоступна');return false;}
+ const action=()=>{if(route){if(!routeTravel(route)){unconfigured('Сцена пока недоступна');return false;}return true;}if(!source?.isConnected){unconfigured();return false;}replaySource=source;try{source.click();return true;}finally{replaySource=null;}};
+ // A locked door, a placeholder, or a thought is an interaction, not a scene change.
+ if(availability==='refusal')return action();
+ return runTransition(transitionSettings(e,p,route),action);
 }
 let unconfiguredTimer;const unconfiguredToast=document.createElement('div');unconfiguredToast.setAttribute('role','status');unconfiguredToast.hidden=true;unconfiguredToast.textContent='Кнопка ещё не настроена';unconfiguredToast.style.cssText='position:absolute;left:50%;bottom:12%;transform:translateX(-50%);z-index:10004;background:#211b16ed;color:#f4d8a4;border:1px solid #ad8c57;border-radius:6px;padding:10px 16px;font:14px system-ui;pointer-events:none;white-space:nowrap';root.append(unconfiguredToast);function unconfigured(message='Кнопка ещё не настроена'){clearTimeout(unconfiguredTimer);unconfiguredToast.textContent=message;unconfiguredToast.hidden=false;unconfiguredTimer=setTimeout(()=>{unconfiguredToast.hidden=true;},2000);}
 root.addEventListener('click',ev=>{
