@@ -529,7 +529,11 @@ function choiceSpeakerRow(rows,index,id){
  return {...rest,speaker:id,text:'',pose:prior.pose||'',side:prior.side||(id===current.speaker?current.side:current.side==='left'?'right':'left'),thought:false,hideAfter:false};
 }
 function choiceSpokenPose(current,option,fallback){
- return option.speaker===current.speaker||(!option.speaker&&current.speaker==='irel')?(current.pose||option.pose||fallback):option.pose||fallback;
+ const sameSpeaker=(option.speaker||'irel')===current.speaker;
+ if(option.poseOverride===true&&option.pose)return option.pose;
+ if(option.poseOverride===false)return sameSpeaker?(current.pose||fallback):fallback;
+ // Legacy choices keep the 3.49 priority until an individual pose is deliberately set.
+ return sameSpeaker?(current.pose||option.pose||fallback):option.pose||fallback;
 }
 function openGuardReplyChoice(s){
  if(s!==editorDialogue||s.guardChoiceWaiting)return;
