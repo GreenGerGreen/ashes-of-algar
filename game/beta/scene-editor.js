@@ -1099,7 +1099,7 @@ function poseCarousel(row,char,onChoose,inherit=false,inheritLabel='Как в б
  const outer=document.createElement('div'),strip=document.createElement('div'),select=document.createElement('select');
  outer.className='ae-pose-carousel';strip.className='ae-pose-strip';strip.setAttribute('aria-label','Карусель поз');select.setAttribute('aria-label','Название позы');
  const manager=window.algarCharacterManager,artwork=window.algarAlternateAssets;
- const effective=inherit&&!row.pose?'':row.speaker==='irel'?(manager?.effectiveIrelPose(row.pose,char?.poses)??row.pose):row.speaker==='alan'?(manager?.effectiveAlanPose(row.pose,char?.poses)??row.pose):row.pose;
+ const effective=inherit&&!row.pose?'':row.speaker==='irel'?(manager?.effectiveIrelPose(row.pose,char?.poses)??row.pose):row.speaker==='alan'?(manager?.effectiveAlanPose(row.pose,char?.poses)??row.pose):row.speaker==='katrin'?(manager?.effectiveKatrinPose(row.pose)??row.pose):row.pose;
  const sources=[...new Set(['',...(char?.poses||[]),...(effective?[effective]:[])])],buttons=[];
  const callRow=()=>maskEditor?.getRow?.()||row;
  function paintMasks(){if(row.rowType!=='call'||!window.algarCallMask)return;for(const b of buttons){const im=b.querySelector('img');if(!im||!im.naturalWidth)continue;const mask=window.algarCallMask.gradient(callRow(),im);im.style.maskImage=mask;im.style.webkitMaskImage=mask;}}
