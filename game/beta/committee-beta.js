@@ -664,12 +664,12 @@ const moodName=document.createElement('strong'),moodCaption=document.createEleme
 const moodTrack=document.createElement('div'),moodPointer=document.createElement('i');
 moodTrack.setAttribute('role','meter');moodTrack.setAttribute('aria-valuemin','0');moodTrack.setAttribute('aria-valuemax','100');
 moodTrack.append(moodPointer);moodPanel.append(moodName,moodTrack,moodCaption,moodLabel);
-// Same stacking level as the actors, earlier in paint order.
-betaRoot.insertBefore(moodPanel,editorActor);
+// Paint above the portrait layer, below the dialogue controls.
+betaRoot.insertBefore(moodPanel,dialog);
 const moodStyle=document.createElement('style');moodStyle.textContent=`
 #algar-mood-panel[hidden]{display:none!important}
 #algar-mood-panel{
- position:absolute;z-index:4;top:7%;width:11.6%;height:51%;box-sizing:border-box;
+ position:absolute;z-index:5;top:7%;width:11.6%;height:51%;box-sizing:border-box;
  display:flex;flex-direction:column;align-items:center;text-align:center;pointer-events:none;
  padding:1cqw .38cqw;gap:.32cqw;color:#ffebc3;text-shadow:0 1px 3px #000;
  font:500 clamp(9px,1.04cqw,26px)/1.16 Georgia,serif;
@@ -696,7 +696,28 @@ function moodLabelFor(m){
  if(m.value<90)return moodLocal('Доверие','Trust','Confianza');
  return moodLocal('Дружба · поможет без отказа','Friendship · always helps','Amistad · siempre ayuda');
 }
-let moodSlide=null,moodOwner=null,moodLeaving=false;
+const moodChangeDuration=2500;
+let moodSlide=null,moodOwner=null,moodLeaving=false,moodShownWho='',moodValueMotion=null;
+function playMoodChange(from,to){
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC||document.hidden)return;
+  if(!actx)actx=new AC();actx.resume().catch(()=>{});
+  const duration=moodChangeDuration/1000,rate=actx.sampleRate,b=actx.createBuffer(1,Math.ceil(rate*duration),rate),d=b.getChannelData(0);
+  const up=to>=from;let phase=0;
+  for(let i=0;i<d.length;i++){const t=i/rate,q=t/duration,p=q*q*(3-2*q);phase+=2*Math.PI*(up?390+240*p:550-240*p)/rate;const envelope=Math.min(1,t/.16)*Math.pow(1-q,1.3);d[i]=.20*(Math.sin(phase)+.26*Math.sin(phase*2)+.13*Math.sin(phase*3))*envelope*(.86+.14*Math.sin(2*Math.PI*3*t));}
+  const src=actx.createBufferSource(),g=actx.createGain();src.buffer=b;g.gain.value=.65*Math.max(0,Math.min(1,volume/100));src.connect(g);g.connect(actx.destination);activeSources.add(src);src.onended=()=>{activeSources.delete(src);src.disconnect();g.disconnect();};src.start();
+ }catch{}
+}
+function animateMoodChange(s,before,after){
+ if(!before||!after||(before.value===after.value&&before.quarrel===after.quarrel))return;
+ renderMood(s);
+ moodValueMotion?.cancel();moodValueMotion=null;
+ if(before.value!==after.value&&editorMotionEnabled()&&moodPointer.animate){
+  const anim=moodValueMotion=moodPointer.animate([{top:before.value+'%'},{top:after.value+'%'}],{duration:moodChangeDuration,easing:'ease-in-out'});
+  anim.onfinish=()=>{if(moodValueMotion===anim)moodValueMotion=null;};
+ }
+ playMoodChange(before.value,after.value);
+}
 function moveMood(out){
  const start=getComputedStyle(moodPanel).transform;
  moodSlide?.cancel();moodSlide=null;moodLeaving=out;
@@ -709,7 +730,7 @@ function moveMood(out){
 function hideMood(s,immediate=false){
  s.moodWho='';s.moodThrough=null;
  if(moodOwner!==s)return;
- if(immediate){moodSlide?.cancel();moodSlide=null;moodPanel.hidden=true;moodOwner=null;}
+ if(immediate){moodSlide?.cancel();moodSlide=null;moodValueMotion?.cancel();moodValueMotion=null;moodShownWho='';moodPanel.hidden=true;moodOwner=null;}
  else if(!moodLeaving&&!moodPanel.hidden)moveMood(true);
 }
 function renderMood(s){
@@ -719,7 +740,8 @@ function renderMood(s){
  const side=frame.flip?'right':'left';
  const enter=moodPanel.hidden||moodOwner!==s||moodLeaving||moodPanel.dataset.side!==side;
  if(enter&&(moodOwner!==s||moodPanel.dataset.side!==side)){moodSlide?.cancel();moodSlide=null;}
- moodOwner=s;moodPanel.dataset.side=side;
+ if(moodOwner!==s||moodShownWho!==who){moodValueMotion?.cancel();moodValueMotion=null;}
+ moodOwner=s;moodShownWho=who;moodPanel.dataset.side=side;
  const center=frame.left+frame.w/2;
  const inset=Math.max(0,(frame.flip?100-center:center)-frame.w*.23-11.6);
  moodPanel.dataset.inset=String(inset);
@@ -730,7 +752,7 @@ function renderMood(s){
  moodLabel.textContent=moodLabelFor(m);
  moodTrack.setAttribute('aria-label',moodName.textContent+' · '+moodCaption.textContent);
  moodTrack.setAttribute('aria-valuenow',String(m.value));moodTrack.setAttribute('aria-valuetext',moodLabel.textContent);
- moodPointer.style.transition=!enter&&editorMotionEnabled()?'top .38s ease':'none';
+ moodPointer.style.transition='none';
  moodPointer.style.top=m.value+'%';
  moodPanel.hidden=false;
  if(enter)moveMood(false);
@@ -850,7 +872,7 @@ function openGuardReplyChoice(s){
    const current=s.rows[s.index];s.rows[s.index]={...current,choices:[]};
    const make=(speaker,text)=>{const prior=[...s.rows.slice(0,s.index+1)].reverse().find(r=>r.speaker===speaker)||{};const {choices,rowType,noPrevious,...rest}=prior;return {...rest,speaker,text,...(current.nativeSlot!=null?{nativeSlot:current.nativeSlot}:{}),pose:prior.pose||'',side:prior.side||(speaker===current.speaker?current.side:current.side==='left'?'right':'left'),thought:false,hideAfter:false};};
    const responder=option.responder||previous?.speaker||current.speaker;s.moodWho=choiceMoodTarget(option,current,previous);let quarrel=false,m=null,record=null;
-   if(responder&&responder!=='irel'){record=moodChoiceRecord(s,moodChoiceKey(s,current,option,responder));const delta=Number(option.moodDelta)||0;m=moodApply(moodGet(s.moodStore,responder),delta>0&&record.rewarded?0:delta,option.angry);if(delta>0)record.rewarded=true;s.moodStore.set(responder,m);quarrel=m.quarrel;}
+   if(responder&&responder!=='irel'){const before=moodGet(s.moodStore,responder);record=moodChoiceRecord(s,moodChoiceKey(s,current,option,responder));const delta=Number(option.moodDelta)||0;m=moodApply(before,delta>0&&record.rewarded?0:delta,option.angry);if(delta>0)record.rewarded=true;s.moodStore.set(responder,m);quarrel=m.quarrel;animateMoodChange(s,before,m);}
    const first=make(option.speaker||'irel',option.text);first.pose=choiceSpokenPose(current,option,first.pose);const spoken=[first];
    if(quarrel){const cfg=moodConfig(responder);const variant=moodOutcomePick(cfg.quarrelOutcomes??moodDefaultQuarrelOutcomes(responder),m.value,record.quarrelRoll,cfg.quarrelWeight);spoken.push(make(responder,variant?.reply?.trim()||quarrelText(responder)));s.rows.splice(s.index+1);s.choiceTarget=variant?.target||cfg.quarrelTarget||JSON.stringify(['finish']);}
    else{const variant=m?moodOutcomePick(option.outcomes,m.value,record.roll,option.outcomeWeight):null;const reply=variant?.reply?.trim()||option.reply;const target=variant?variant.target:option.target;if(reply?.trim())spoken.push(make(responder,reply));if(target){s.rows.splice(s.index+1);s.choiceTarget=target;}}
