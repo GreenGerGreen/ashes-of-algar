@@ -7,8 +7,11 @@ const STORAGE='algar.beta.sceneEditor.v2',FORMAT='algar-beta-scene-editor-v2';
 const bridge=()=>window.algarBetaEditorBridge;
 const state=()=>bridge()?.scene()||{id:bg.getAttribute('src')||'unknown',mode:'unknown',busy:false,dialogue:''};
 const sceneKey=()=>{const s=state();return s.id+'|'+s.mode;};
+const TEST_SCENE='custom:interaction-test',TEST_ART='assets/locations/interaction-test-hall.webp';
+const isTestScene=id=>/^custom:interaction-test(?:-\d+)?$/.test(id||'');
+const inTestScene=()=>isTestScene(bridge()?.checkpoint?.());
 const checkpointKey=()=>{const s=state(),k=bridge()?.checkpoint?.();return k?.startsWith('custom:')?k:s.room==='vestibule'&&s.mode==='committee'?'story:floor:vestibule':k;};
-const routeTravel=id=>{if(window.algarSceneCatalog?.archived(id))return false;if(id.startsWith('runtime:'))return window.algarSceneCatalog?.current()===id;if(id.startsWith('custom:'))return bridge()?.customScene?.(id,data[id]);if(bridge()?.customActive?.())bridge()?.exitCustom?.();if(id.startsWith('story:')){try{window.algarStoryJump(id.slice(6));return true;}catch(err){console.error(err);return false;}}return bridge()?.travel(id);};
+const routeTravel=id=>{if(inTestScene()&&!isTestScene(id))return false;if(window.algarSceneCatalog?.archived(id))return false;if(id.startsWith('runtime:'))return window.algarSceneCatalog?.current()===id;if(id.startsWith('custom:'))return bridge()?.customScene?.(id,data[id]);if(bridge()?.customActive?.())bridge()?.exitCustom?.();if(id.startsWith('story:')){try{window.algarStoryJump(id.slice(6));return true;}catch(err){console.error(err);return false;}}return bridge()?.travel(id);};
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k), clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 const dictionary=()=>Object.create(null);
 const types=[["arrow","Переход сцен"],["hidden","Обнаружение скрытого"],["switch","Слайдер"],["chat","Диалог"],["hand","Действие"],["power","Кнопка"],["eye","Осмотр"]];
@@ -84,6 +87,8 @@ function migrateExtraPositions(record){
  }
 }
 let data=dictionary();try{data=sanitize(JSON.parse(localStorage.getItem(STORAGE)||'{}'));}catch{}
+function ensureTestScene(){if(!own(data,TEST_SCENE))data[TEST_SCENE]={name:'Тест взаимодействий',background:TEST_ART,elements:dictionary(),extra:dictionary(),light:{},transition:{}};return data[TEST_SCENE];}
+ensureTestScene();
 let replaySource=null;
 let newButtonKey='';
 let active=false,selected='',undo=[],redo=[],lastScene='',lastSignature='',drag=null,pinch=null,seq=0,frame=0,dirty=false;
@@ -320,9 +325,11 @@ const sceneInput=q('#ae-scene-name'),sceneConfirm=q('#ae-scene-confirm');let nam
 const nameIdentity=()=>{if(checkpointKey()?.startsWith('custom:'))return checkpointKey();const s=state();return s.room?'room:'+s.room:'scene:'+s.id;};
 window.algarBetaSceneAlias=id=>aliasFor(id);
 function aliasFor(id){return data['@name:room:'+id]?.name||Object.entries(data).find(([k,v])=>k.split('|')[0].endsWith(':'+id)&&v.name)?.[1]?.name;}
-window.algarSceneNavigatorAPI={routes:()=>namedRoutes(),allRoutes:()=>namedRoutes(true),editScene:id=>{if(window.algarSceneCatalog?.archived(id))return false;if(id.startsWith('runtime:')){if(window.algarSceneCatalog?.current()!==id)return false;}else if(!routeTravel(id))return false;mode(true);return true;},current:()=>state(),checkpoint:()=>checkpointKey(),customScenes:()=>Object.entries(data).filter(([id])=>id.startsWith('custom:')).map(([id,v])=>({id,key:id,name:v.name,bg:v.background,location:v.location})),createScene:(source,duplicate=false)=>createCustomScene(source,duplicate),openDialogues:id=>{if(id){try{if(!routeTravel(id))return false;}catch{return false;}}mode(true);openSceneDialogues();return true;},exportData:()=>JSON.parse(JSON.stringify(data)),importData:v=>{data=sanitize(v);lastSignature='';refresh();persist();renderFields();},background:()=>bg.getAttribute('src'),connect:(source,target)=>{const k=source==='vestibule'||source==='18:vestibule|committee'?'story:floor:vestibule':source;const r=data[k]||(data[k]={elements:dictionary(),extra:dictionary(),light:{},transition:{}});const id='extra-link-'+Date.now().toString(36)+'-'+(++seq);r.extra[id]={source:'',route:target};r.elements[id]={kind:'arrow',route:target,caption:true,x:0,y:0};persist();refresh();return id;},disconnect:(source,id)=>{const r=data[source];if(!r?.extra[id]||!id.startsWith('extra-link-'))return false;delete r.extra[id];delete r.elements[id];persist();refresh();return true;},visit:id=>{mode(false);return routeTravel(id);}};
-function createCustomScene(source,duplicate=false){const origin=source||checkpointKey()||sceneKey(),label=namedRoutes().find(x=>x.id===origin)?.label||sceneInput.value||state().room||state().id;let n=1;while(Object.hasOwn(data,'custom:'+n))n++;const id='custom:'+n,shortName='Новая сцена №'+n;const old=data[origin];const r=duplicate&&old?sanitize({[id]:old})[id]:{elements:dictionary(),extra:dictionary(),light:{},transition:{}};r.name=shortName+' из ('+label+')';r.shortName=shortName;const sourceRow=window.algarSceneCatalog?.rows().find(x=>x.id===(window.algarSceneCatalog?.canonical(origin)||origin));if(duplicate)r.location=old?.location||sourceRow?.location||sourceRow?.id||origin;else delete r.location;const asset=old?.background||sourceRow?.bg||bg.getAttribute('src')||'';if(validImage(asset))r.background=asset;else delete r.background;data[id]=r;window.algarSceneNavigatorAPI.connect(origin,id);persist();return id;}
-function namedRoutes(includeArchived=false){return [...Object.entries(data).filter(([id])=>id.startsWith('custom:')).map(([id,v])=>({id,label:v.name||id,group:'Новые сцены',state:'ready'})),...(bridge()?.routes()||[]).filter(x=>x.id!=='vestibule').map(x=>({...x,label:aliasFor(x.id)||x.label})),...(window.algarNavigatorStory||[]).map(x=>({id:x.id,label:data[x.id]?.name||x.name,group:'Сюжетные состояния',state:x.status||'ready'}))].filter(x=>includeArchived||!window.algarSceneCatalog?.archived(x.id));}
+window.algarSceneNavigatorAPI={routes:()=>namedRoutes(),allRoutes:()=>namedRoutes(true),editScene:id=>{if(window.algarSceneCatalog?.archived(id))return false;if(id.startsWith('runtime:')){if(window.algarSceneCatalog?.current()!==id)return false;}else if(!routeTravel(id))return false;mode(true);return true;},current:()=>state(),checkpoint:()=>checkpointKey(),customScenes:()=>Object.entries(data).filter(([id])=>id.startsWith('custom:')).map(([id,v])=>({id,key:id,name:v.name,bg:v.background,location:v.location})),createScene:(source,duplicate=false)=>createCustomScene(source,duplicate),openDialogues:id=>{if(id){try{if(!routeTravel(id))return false;}catch{return false;}}mode(true);openSceneDialogues();return true;},exportData:()=>JSON.parse(JSON.stringify(data)),importData:v=>{data=sanitize(v);ensureTestScene();lastSignature='';refresh();persist();renderFields();},background:()=>bg.getAttribute('src'),connect:(source,target)=>{const k=source==='vestibule'||source==='18:vestibule|committee'?'story:floor:vestibule':source;const r=data[k]||(data[k]={elements:dictionary(),extra:dictionary(),light:{},transition:{}});const id='extra-link-'+Date.now().toString(36)+'-'+(++seq);r.extra[id]={source:'',route:target};r.elements[id]={kind:'arrow',route:target,caption:true,x:0,y:0};persist();refresh();return id;},disconnect:(source,id)=>{const r=data[source];if(!r?.extra[id]||!id.startsWith('extra-link-'))return false;delete r.extra[id];delete r.elements[id];persist();refresh();return true;},visit:id=>{mode(false);return routeTravel(id);}};
+const testLaunch=document.getElementById('interactionTestLaunch');
+if(testLaunch){const enable=()=>{testLaunch.disabled=!bridge()?.customScene;};document.addEventListener('algar-story-ready',enable);if(bridge())enable();testLaunch.addEventListener('click',()=>{if(!root.hidden||!bridge())return;if(window.algarSceneCatalog?.archived(TEST_SCENE)){alert('Тестовая сцена находится в корзине. Восстановите её в навигаторе сцен.');return;}ensureTestScene();persist();mode(false);if(!bridge().customScene(TEST_SCENE,data[TEST_SCENE]))return;lastSignature='';refresh();window.dispatchEvent(new Event('algar:scene-catalog-change'));});}
+function createCustomScene(source,duplicate=false){const origin=source||checkpointKey()||sceneKey(),label=namedRoutes().find(x=>x.id===origin)?.label||sceneInput.value||state().room||state().id;const prefix=isTestScene(origin)?TEST_SCENE+'-':'custom:';let n=1;while(Object.hasOwn(data,prefix+n))n++;const id=prefix+n,shortName='Новая сцена №'+n;const old=data[origin];const r=duplicate&&old?sanitize({[id]:old})[id]:{elements:dictionary(),extra:dictionary(),light:{},transition:{}};r.name=shortName+' из ('+label+')';r.shortName=shortName;const sourceRow=window.algarSceneCatalog?.rows().find(x=>x.id===(window.algarSceneCatalog?.canonical(origin)||origin));if(duplicate)r.location=old?.location||sourceRow?.location||sourceRow?.id||origin;else delete r.location;const asset=old?.background||sourceRow?.bg||bg.getAttribute('src')||'';if(validImage(asset))r.background=asset;else delete r.background;data[id]=r;window.algarSceneNavigatorAPI.connect(origin,id);persist();return id;}
+function namedRoutes(includeArchived=false){return [...Object.entries(data).filter(([id])=>id.startsWith('custom:')).map(([id,v])=>({id,label:v.name||id,group:isTestScene(id)?'Тестовые сцены':'Новые сцены',state:'ready'})),...(bridge()?.routes()||[]).filter(x=>x.id!=='vestibule').map(x=>({...x,label:aliasFor(x.id)||x.label})),...(window.algarNavigatorStory||[]).map(x=>({id:x.id,label:data[x.id]?.name||x.name,group:'Сюжетные состояния',state:x.status||'ready'}))].filter(x=>includeArchived||!window.algarSceneCatalog?.archived(x.id));}
 function syncSceneName(){const k=nameIdentity();if(k!==nameScene){nameScene=k;sceneInput.value=(k.startsWith('custom:')?data[k]?.name:null)||data['@name:'+k]?.name||(state().room?aliasFor(state().room):rec()?.name)||'';sceneConfirm.style.color='';}}
 function saveSceneName(){if(checkpointKey()?.startsWith('custom:')){const r=rec(true);r.name=sceneInput.value.trim()||r.name;delete r.shortName;persist();bridge()?.refreshName?.();refresh(false);return;}const k=nameIdentity(),v=sceneInput.value.trim();nameScene=k;const record=rec(true);if(v){record.name=v;data['@name:'+k]={name:v,elements:dictionary(),extra:dictionary(),light:{},transition:{}};}else{delete data['@name:'+k];for(const [id,r] of Object.entries(data))if(id===sceneKey()||(state().room&&id.split('|')[0].endsWith(':'+state().room)))delete r.name;}sceneInput.value=v;persist();sceneConfirm.style.color='#a9e3a1';sceneInput.blur();bridge()?.refreshName?.();refresh(false);renderFields();}
 sceneConfirm.onclick=saveSceneName;sceneInput.oninput=()=>{sceneConfirm.style.color='';};sceneInput.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();saveSceneName();}};
@@ -595,13 +602,13 @@ window.algarBetaRunChoice=(target,scope,visited=new Set())=>queueMicrotask(()=>{
  if(kind==='dialogue'){const r=data[scope],entry=chainEntries(r).find(x=>x.id===id);if(!launchChainEntry(entry,r,scope,visited))unconfigured();return;}
  if(kind==='action'){const el=find(id);if(el?.isConnected&&!el.hidden){el.click();}else unconfigured();}
 });
-const moodRecordKey='@dialogue:mood';
-window.algarBetaMoodConfig=id=>data[moodRecordKey]?.elements?.['mood:'+id]||{};
+const moodRecordKey=()=>inTestScene()?'@dialogue:mood:interaction-test':'@dialogue:mood';
+window.algarBetaMoodConfig=id=>data[moodRecordKey()]?.elements?.['mood:'+id]||{};
 function moodNumber(parent,label,value,min,max,callback){const l=document.createElement('label'),input=document.createElement('input');l.textContent=label;input.type='number';input.min=min;input.max=max;input.step=1;input.value=value;input.onchange=()=>{const v=clamp(Math.round(Number(input.value)||0),min,max);input.value=v;callback(v);};l.append(input);parent.append(l);}
 function moodTargets(editKey,current){
  const targets=[[JSON.stringify(['finish']),'Завершить разговор']];
  for(const entry of chainEntries().filter(x=>x.id!==editKey&&x.record.lines?.some(r=>r.text.trim())))targets.push([JSON.stringify(['dialogue',entry.id]),'Диалог / мысли: '+entry.name]);
- for(const route of namedRoutes().filter(x=>!['placeholder','unlinked'].includes(x.state)))targets.push([JSON.stringify(['scene',route.id]),'Сцена: '+route.label]);
+ for(const route of namedRoutes().filter(x=>(!inTestScene()||isTestScene(x.id))&&!['placeholder','unlinked'].includes(x.state)))targets.push([JSON.stringify(['scene',route.id]),'Сцена: '+route.label]);
  if(current&&!targets.some(([id])=>id===current))targets.push([current,'Сохранённое событие недоступно в этой сцене']);
  return targets;
 }
@@ -628,7 +635,7 @@ function renderMoodSettings(parent,chars,editKey){
  const wrap=document.createElement('details');wrap.className='ae-reply-choices';const title=document.createElement('summary');title.textContent='Настроение и ссора · настройки персонажей';wrap.append(title);
  const label=document.createElement('label'),sel=document.createElement('select'),fields=document.createElement('div');label.textContent='Собеседник';for(const ch of chars.filter(c=>c.id!=='irel'))sel.add(new Option(ch.name,ch.id));label.append(sel);wrap.append(label,fields);
  const hints=document.createElement('small');hints.textContent='Три злых ответа одному персонажу суммарно вызывают ссору. Настройки общие для персонажа во всех сценах.';wrap.append(hints);
- const draw=()=>{fields.replaceChildren();const id=sel.value;if(!id)return;const cfg=window.algarBetaMoodConfig(id),def=({alan:50,katrin:35,kelt:70,el:50})[id]??50;const set=(key,value)=>{const r=data[moodRecordKey]||(data[moodRecordKey]={elements:dictionary(),extra:dictionary(),light:{},transition:{}});const rec=r.elements['mood:'+id]||(r.elements['mood:'+id]={});rec[key]=value;dirty=true;persist();};
+ const draw=()=>{fields.replaceChildren();const id=sel.value;if(!id)return;const cfg=window.algarBetaMoodConfig(id),def=({alan:50,katrin:35,kelt:70,el:50})[id]??50;const set=(key,value)=>{const k=moodRecordKey(),r=data[k]||(data[k]={elements:dictionary(),extra:dictionary(),light:{},transition:{}});const rec=r.elements['mood:'+id]||(r.elements['mood:'+id]={});rec[key]=value;dirty=true;persist();};
  moodNumber(fields,'Начальное настроение (0–100)',cfg.moodStart??def,0,100,v=>set('moodStart',v));
  const l=document.createElement('label'),t=document.createElement('textarea');l.textContent='Реплика при ссоре (пусто — стандартная)';t.rows=3;t.value=cfg.quarrelText||'';t.oninput=()=>set('quarrelText',t.value);l.append(t);fields.append(l);
  const finish=JSON.stringify(['finish']);selectControl(fields,'После ссоры',cfg.quarrelTarget||finish,moodTargets(editKey,cfg.quarrelTarget),v=>set('quarrelTarget',v));
@@ -653,7 +660,7 @@ function renderReplyChoices(box,row,chars,editKey,edit){
   const angryLabel=document.createElement('label'),angryBox=document.createElement('input');angryBox.type='checkbox';angryBox.checked=o.angry===true;angryBox.onchange=()=>set('angry',angryBox.checked);angryLabel.append(angryBox,document.createTextNode(' Злой ответ (считается для ссоры)'));card.append(angryLabel);
   const targets=[['','Продолжить текущий диалог'],[JSON.stringify(['finish']),'Завершить диалог без продолжения']];
   for(const entry of chainEntries().filter(x=>x.id!==editKey&&x.record.lines?.some(r=>r.text.trim())))targets.push([JSON.stringify(['dialogue',entry.id]),'Диалог / мысли: '+entry.name]);
-  for(const route of namedRoutes().filter(x=>!['placeholder','unlinked'].includes(x.state)))targets.push([JSON.stringify(['scene',route.id]),'Сцена: '+route.label]);
+  for(const route of namedRoutes().filter(x=>(!inTestScene()||isTestScene(x.id))&&!['placeholder','unlinked'].includes(x.state)))targets.push([JSON.stringify(['scene',route.id]),'Сцена: '+route.label]);
   for(const el of elements().filter(x=>['hand','power','switch','hidden','arrow','chat','eye'].includes(item(key(x))?.kind||nativeKind(x))&&!guardStoryNative(x)))targets.push([JSON.stringify(['action',key(el)]),'Действие на сцене: '+titleForChoice(el)]);
   if(o.target&&!targets.some(([id])=>id===o.target))targets.push([o.target,'Сохранённое событие недоступно']);
   selectControl(card,'После ответа',o.target||'',targets,v=>set('target',v));
@@ -836,7 +843,8 @@ root.addEventListener('pointermove',ev=>{
  }else if(drag?.id===ev.pointerId){const r=root.getBoundingClientRect(),p=item(selected,true);if(r.width&&r.height){let dx=ev.clientX-drag.x,dy=ev.clientY-drag.y;if(gridEnabled&&drag.center){const g=snapCenter(drag.center.x+dx,drag.center.y+dy,r);drag.target=g;dx=g.x-drag.center.x;dy=g.y-drag.center.y;}p.x=clamp(drag.bx+dx*100/r.width,-100,100);p.y=clamp(drag.by+dy*100/r.height,-100,100);dirty=true;refresh(false);if(drag.target)snapCurrentButton(drag.target);}}
 },true);
 for(const type of ['pointerup','pointercancel','lostpointercapture'])root.addEventListener(type,ev=>{if(!touches.has(ev.pointerId))return;const wasPinch=!!pinch,target=pinch?.center||drag?.target;touches.delete(ev.pointerId);drag=pinch=null;if(type==='pointerup'&&(wasPinch||target))snapCurrentButton(target,wasPinch&&!!target);if(dirty)persist();if(active)renderFields();},true);
-function globalEffect(){return data[defaultTransitionKey]?.transition?.effect||{type:'auto'};}
+const activeTransitionKey=()=>inTestScene()?'@transition:interaction-test':defaultTransitionKey;
+function globalEffect(){return data[activeTransitionKey()]?.transition?.effect||{type:'auto'};}
 function pinnedEffect(p){return cleanEffect(p?.transitionEffect);}
 function effectFor(p){return pinnedEffect(p)||globalEffect();}
 function isTransitionArrow(e,p){
@@ -862,7 +870,7 @@ function setEffect(p,patch,arrowKey=''){
  if(arrowKey&&pinnedEffect(p)){
   item(arrowKey,true).transitionEffect=cleanEffect({...pinnedEffect(p),...patch});
  }else{
-  const r=data[defaultTransitionKey]||(data[defaultTransitionKey]={elements:dictionary(),extra:dictionary(),light:{},transition:{}});
+  const k=activeTransitionKey(),r=data[k]||(data[k]={elements:dictionary(),extra:dictionary(),light:{},transition:{}});
   r.transition.effect=cleanEffect({...globalEffect(),...patch});
  }
  dirty=true;persist();
@@ -877,7 +885,7 @@ function renderSceneTransition(e,p){
   const path=document.createElement('fieldset');path.className='ae-route-path';
   const legend=document.createElement('legend');legend.textContent='Путь перехода';path.append(legend);
   section.append(path);
-  const routes=namedRoutes(),groups=[...new Set(routes.map(x=>x.group||'Другие сцены'))];
+  const routes=namedRoutes().filter(x=>!inTestScene()||isTestScene(x.id)),groups=[...new Set(routes.map(x=>x.group||'Другие сцены'))];
   route=p.route||rec()?.extra[arrowKey]?.route||'';
   const groupOf=x=>x.group||'Другие сцены',groupIdentity=(checkpointKey()||sceneKey())+'|'+arrowKey;
   if(routeGroupKey!==groupIdentity){routeGroupKey=groupIdentity;routeGroupSelection=routes.find(x=>x.id===route)?groupOf(routes.find(x=>x.id===route)):groups[0];}
