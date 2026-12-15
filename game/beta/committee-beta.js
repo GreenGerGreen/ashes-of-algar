@@ -257,9 +257,12 @@ function editorSetImage(actor,row,session){
  if(!first){actor.node.hidden=true;return;}
  actor.node.hidden=false;
  if(actor.src===first.src&&actor.loadedSrc&&img.getAttribute('src')===actor.loadedUrl){editorAlignArt(actor,row,true);return;}
- actor.src=first.src;let index=0;
- const paint=()=>{const option=options[index];if(!option){actor.node.hidden=true;actor.loadedSrc='';img.removeAttribute('src');return;}actor.loadedSrc=option.src;actor.loadedUrl=option.url;editorAlignArt(actor,row,false);img.src=option.url;};
- img.onerror=()=>{if(editorDialogue!==session)return;index++;paint();};paint();
+ actor.src=first.src;let index=0;const generation=(actor.poseGeneration||0)+1;actor.poseGeneration=generation;
+ const ghost=actor.poseGhost;
+ const paint=()=>{const option=options[index];if(!option){actor.node.hidden=true;actor.loadedSrc='';img.removeAttribute('src');ghost?.remove();actor.poseGhost=null;return;}actor.loadedSrc=option.src;actor.loadedUrl=option.url;editorAlignArt(actor,row,false);img.src=option.url;};
+ const loaded=img.onload;img.onload=()=>{if(editorDialogue!==session||actor.poseGeneration!==generation)return;loaded?.();if(ghost&&actor.poseGhost===ghost){actor.poseGhost=null;img.style.opacity='1';try{img.animate([{opacity:0},{opacity:1}],{duration:editorActorDuration,easing:'ease-in-out'});const fade=ghost.animate([{opacity:1},{opacity:0}],{duration:editorActorDuration,easing:'ease-in-out',fill:'forwards'});fade.onfinish=()=>ghost.remove();fade.oncancel=()=>ghost.remove();}catch{ghost.remove();}}};
+ img.onerror=()=>{if(editorDialogue!==session||actor.poseGeneration!==generation)return;index++;paint();};paint();
+ if(ghost){img.style.opacity='0';if(img.complete&&img.naturalWidth)queueMicrotask(()=>{if(actor.poseGhost===ghost&&actor.poseGeneration===generation)img.onload?.();});}
 }
 function editorMakeActor(session,id){
  const node=document.createElement('div'),art=document.createElement('div'),image=document.createElement('img');node.className='ae-dialogue-person';node.dataset.speaker=id;node.style.cssText='position:absolute;overflow:hidden;pointer-events:none;transform-origin:center bottom;';
@@ -277,7 +280,7 @@ function editorActorOuter(row,s,f,opponentX){
  return list.length?(center<list[0].x?'left':'right'):(row.side==='right'?'right':'left');
 }
 function editorRemoveActor(s,actor){
- clearTimeout(actor.exitTimer);actor.image.onerror=null;actor.image.onload=null;actor.image.removeAttribute('src');actor.node.remove();
+ clearTimeout(actor.exitTimer);actor.poseGhost?.remove();actor.image.onerror=null;actor.image.onload=null;actor.image.removeAttribute('src');actor.node.remove();
  if(s.actors.get(actor.node.dataset.speaker)===actor)s.actors.delete(actor.node.dataset.speaker);
 }
 function editorDismissActor(s,actor){
@@ -310,7 +313,14 @@ function editorActorMask(actor){
  img.style.filter=quiet?'saturate(.3)':'none';img.style.transition=el.classList.contains('ae-no-motion')?'none':'filter .22s ease';
 }
 function editorPaintActor(actor,row,session,common,active,opponentX){
- const f=editorPosition(row,session,common),first=!actor.row;actor.frame=f;actor.row=row;
+ const f=editorPosition(row,session,common),first=!actor.row;
+ const nextPose=editorPose(row,session)[0]?.src,changed=!!actor.src&&!!nextPose&&actor.src!==nextPose;
+ // Snapshot the old calibrated portrait before changing its geometry. A
+ // same-speaker pose change uses the same crossfade as any other pose change.
+ if(changed&&!session.layout&&editorMotionEnabled()&&actor.image.complete&&actor.image.naturalWidth&&actor.frame){
+  actor.poseGhost?.remove();const ghost=actor.node.cloneNode(true);ghost.removeAttribute('data-speaker');ghost.setAttribute('aria-hidden','true');ghost.classList.add('ae-pose-ghost');ghost.classList.remove('ae-entering','ae-exiting');ghost.style.transition='none';ghost.style.pointerEvents='none';ghost.style.zIndex=actor.node.style.zIndex;ghost.querySelectorAll('img').forEach(im=>{im.style.opacity='1';});actor.node.before(ghost);actor.poseGhost=ghost;
+ }else if(changed){actor.poseGhost?.remove();actor.poseGhost=null;actor.image.style.opacity='1';}
+ actor.frame=f;actor.row=row;
  const el=actor.node;el.style.left=f.left+'%';el.style.top=f.top+'%';el.style.width=f.w+'%';el.style.height=f.size+'%';el.style.overflow='visible';el.style.clipPath='none';actor.art.style.scale=f.flip?'-1 1':'1 1';el.style.zIndex=active?String(session.roster.length+2):String(1+Math.max(0,session.roster.findIndex(x=>x.speaker===row.speaker)));
  const quiet=!common&&!session.layout&&!active,animate=!session.layout&&editorMotionEnabled();
  if(actor.exiting){clearTimeout(actor.exitTimer);actor.exiting=false;el.classList.remove('ae-exiting');}
@@ -318,7 +328,7 @@ function editorPaintActor(actor,row,session,common,active,opponentX){
  el.classList.toggle('ae-no-motion',!animate);
  el.classList.toggle('ae-listening',quiet);
  if(first&&animate)el.classList.add('ae-entering');
- actor.image.onload=()=>{if(editorDialogue===session){editorAlignArt(actor,actor.row,true);editorActorMask(actor);editorRevealActor(actor,session);}};
+ if(changed||!actor.src||!actor.poseGhost)actor.image.onload=()=>{if(editorDialogue===session){editorAlignArt(actor,actor.row,true);editorActorMask(actor);editorRevealActor(actor,session);}};
  editorSetImage(actor,row,session);
  editorActorMask(actor);
  if(!animate)el.classList.remove('ae-entering');
@@ -370,6 +380,7 @@ guardChoicePanel.id='guard-reply-choice';guardChoicePanel.dataset.aeLayout='guar
 const guardChoiceStyle=document.createElement('style');guardChoiceStyle.textContent=`
 #stage #prologue #guard-reply-choice[hidden]{display:none!important}
 #stage #prologue #p-dialogue.ae-answering:not(.dh-history){display:flex!important;flex-direction:column;cursor:default}
+#stage #prologue #p-dialogue.ae-answering #guard-reply-choice:not([hidden]){visibility:visible!important;opacity:1!important;pointer-events:auto!important}
 #stage #prologue #p-dialogue.ae-answering:not(.dh-history)>#p-text{display:none!important}
 #stage #prologue #guard-reply-choice:not([hidden]){position:relative;z-index:2;display:flex;flex-direction:column;gap:.52cqw;width:100%;box-sizing:border-box;pointer-events:auto;color:var(--voice-light,#f5e9d8);max-height:34cqw;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
 #stage #prologue #guard-reply-choice .ae-choice-group{display:flex;flex-direction:column;gap:.35cqw;min-width:0}
@@ -500,7 +511,7 @@ function openGuardReplyChoice(s){
   });groups.get(option.speaker||'irel').append(button);
  }
  dialog.classList.add('ae-answering');guardChoicePanel.hidden=false;
- if(s.presentation==='history')window.algarBetaMountReplyChoices?.(guardChoicePanel);
+ if(s.presentation==='history'&&!window.algarBetaMountReplyChoices?.(guardChoicePanel)){dialog.classList.remove('dh-history','dh-edge-line');dialog.append(guardChoicePanel);}
  editorDialogueLine();guardChoicePanel.querySelector('button')?.focus({preventScroll:true});
 }
 
@@ -610,10 +621,19 @@ function guardPreview(rows,layout,settings){
  const restore=()=>{if(!prologueActive)return;if(scene!==oldScene)setScene(oldScene);mode=oldMode;idx=oldIndex;nav.hidden=oldNav;dialog.hidden=oldDialog;name.textContent=oldName;line.textContent=oldLine;dialog.dataset.side=oldSide;dialog.dataset.speaker=oldSpeaker;editorCheckpoint=oldCheckpoint;editorCheckpointSignature=editorStateSignature();window.algarBetaBackgrounds?.refresh?.();if(!layout)settings.onEnd?.();};
  const started=editorDialogueStart(rows,null,layout,{...settings,onEnd:restore});if(!started)restore();return started;
 }
+function ensureGuardFinalQuestions(rows,defaults=defaultGuardChoices()){
+ if(!Array.isArray(rows)||!rows.length)return rows;
+ const last=rows.findLastIndex(r=>typeof r.text==='string'&&r.text.trim());if(last<0)return rows;
+ const valid=r=>Array.isArray(r.choices)&&r.choices.some(o=>typeof o.text==='string'&&o.text.trim());
+ if(valid(rows[last]))return rows;
+ // If the original final questions were moved by the author, don't duplicate them.
+ if(rows.some(r=>r.choices?.some(o=>defaults.some(d=>d.text===o.text&&d.responder===o.responder))))return rows;
+ return rows.map((r,i)=>i===last?{...r,choices:defaults.map(o=>({...o}))}:r);
+}
 function playGuardStory(phase,lastOnly=false){
  if(!prologueActive||editorDialogue)return false;
  const chainScope=window.algarBetaDialogueScope?.();
- const record=window.algarBetaGuardDialogue?.(phase,lang),all=(record?.lines||guardStoryRows(phase)).filter(r=>r.text.trim()),rows=lastOnly?all.slice(-1):all;
+ const record=window.algarBetaGuardDialogue?.(phase,lang),raw=(record?.lines||guardStoryRows(phase)).filter(r=>r.text.trim()),all=phase==='first'?ensureGuardFinalQuestions(raw):raw,rows=lastOnly?all.slice(-1):all;
  if(!rows.length){busy=false;if(phase==='first')guardDenied=true;stopEffects();setScene(2);showGuard();window.algarBetaDialogueCompleted?.('native:guard-'+phase,chainScope);return true;}
  setScene(3);mode='guard-custom';idx=phase==='first'?0:guardRefusalIndex;nav.hidden=true;door.hidden=true;releaseAlan();irelGuard.hidden=true;irelGuard.removeAttribute('src');busy=false;
  const started=editorDialogueStart(rows,null,null,{...guardSettings(record),moodScope:'native:guard-'+phase,onEnd:(completed,target)=>{if(!completed||!prologueActive)return;if(phase==='first')guardDenied=true;stopEffects();setScene(2);showGuard();if(target)window.algarBetaRunChoice?.(target,chainScope,new Set());else window.algarBetaDialogueCompleted?.('native:guard-'+phase,chainScope);}});
@@ -720,7 +740,7 @@ function nativeTransitionStatus(el){
 window.algarBetaEditorBridge={
  transitionStatus:committeeTransitionStatus,nativeTransitionStatus,
  testHallDefaults:()=>({language:lang,words:{...navWords[lang]},guard:['first','repeat'].map(phase=>({phase,...(window.algarBetaGuardDialogue?.(phase,lang)||{dialogueName:guardStoryNames[phase],lines:guardStoryRows(phase)})}))}),
- guardStoryAvailable,guardPreview,playGuardStory,defaultGuardChoices,moodDefaultQuarrelOutcomes,upgradeGuardMoodRows,guardLegacyRows:phase=>guardStoryRows(phase,true),guardStory:phase=>({phase,language:lang,title:guardStoryNames[phase],rows:guardStoryRows(phase)}),
+ guardStoryAvailable,guardPreview,playGuardStory,defaultGuardChoices,ensureGuardFinalQuestions,moodDefaultQuarrelOutcomes,upgradeGuardMoodRows,guardLegacyRows:phase=>guardStoryRows(phase,true),guardStory:phase=>({phase,language:lang,title:guardStoryNames[phase],rows:guardStoryRows(phase)}),
  checkpoint:editorCheckpointKey,leaveScene:()=>{if(customRoom)exitCustomRoom();leave();},customScene:(id,record)=>{if(window.algarSceneCatalog?.archived(id)||!record)return false;if(!prologueActive){start({checkpoint:true});++token;stopEffects();cleanNav();busy=false;}return enterCustomRoom(id,record);},customActive:()=>!!customRoom,exitCustom:exitCustomRoom,
  refreshName:()=>{if(customRoom)committeeCaption.textContent=window.algarSceneNavigatorAPI?.customScenes?.().find(x=>x.id===customRoom)?.name||committeeCaption.textContent;else if(committeeCurrent)committeeCaption.textContent=committeeName(committeeCurrent);},characters:()=>{const list=Array.from(editorCharacters.values(),c=>({...c,poses:[...c.poses,...(c.id==='kelt'&&window.algarBetaBackgrounds?.activePack?.()==='alternative'?['assets/characters/kelt/welcome-full.webp']:[]),...(window.algarAlternateAssets?.extraPoses(c.id)||[])]}));return window.algarCharacterManager?.merge(list)||list;},customDialogue:editorDialogueStart,dialoguePreviewActive:()=>!!editorDialogue,
  sliderSound:kind=>playSliderSound(kind),

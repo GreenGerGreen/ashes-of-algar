@@ -197,7 +197,7 @@
   syncScrollMask();
  }
  function sync(records=[]){
-  if(editorDialogue?.guardChoiceWaiting&&context===editorDialogue)return;
+  if(editorDialogue?.guardChoiceWaiting)return;
   const v=stateForLine();if(!v){if(context!==null)clear();return;}
   if(context!==v.context||records.some(r=>r.target===dialog&&r.attributeName==='hidden'&&r.oldValue===null)){clear();context=v.context;}
   const id=stamp(v);
