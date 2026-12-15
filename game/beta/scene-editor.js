@@ -7,7 +7,7 @@ const STORAGE='algar.beta.sceneEditor.v2',FORMAT='algar-beta-scene-editor-v2';
 const bridge=()=>window.algarBetaEditorBridge;
 const state=()=>bridge()?.scene()||{id:bg.getAttribute('src')||'unknown',mode:'unknown',busy:false,dialogue:''};
 const sceneKey=()=>{const s=state();return s.id+'|'+s.mode;};
-const TEST_SCENE='custom:interaction-test',TEST_ART='assets/locations/interaction-test-hall.webp';
+const TEST_SCENE='custom:interaction-test',TEST_ART_PATH='assets/locations/interaction-test-hall.webp',TEST_ART=TEST_ART_PATH+'?v=328';
 const isTestScene=id=>/^custom:interaction-test(?:-\d+)?$/.test(id||'');
 const inTestScene=()=>isTestScene(bridge()?.checkpoint?.());
 const checkpointKey=()=>{const s=state(),k=bridge()?.checkpoint?.();return k?.startsWith('custom:')?k:s.room==='vestibule'&&s.mode==='committee'?'story:floor:vestibule':k;};
@@ -87,7 +87,7 @@ function migrateExtraPositions(record){
  }
 }
 let data=dictionary();try{data=sanitize(JSON.parse(localStorage.getItem(STORAGE)||'{}'));}catch{}
-function ensureTestScene(){if(!own(data,TEST_SCENE))data[TEST_SCENE]={name:'Тест взаимодействий',background:TEST_ART,elements:dictionary(),extra:dictionary(),light:{},transition:{}};return data[TEST_SCENE];}
+function ensureTestScene(){if(!own(data,TEST_SCENE))data[TEST_SCENE]={name:'Тест взаимодействий',background:TEST_ART,elements:dictionary(),extra:dictionary(),light:{},transition:{}};for(const [id,r] of Object.entries(data)){if(isTestScene(id)&&typeof r.background==='string'&&r.background.split('?')[0]===TEST_ART_PATH)r.background=TEST_ART;}return data[TEST_SCENE];}
 ensureTestScene();
 
 // One-time, independent fixtures. Preserve every existing test-scene edit.
