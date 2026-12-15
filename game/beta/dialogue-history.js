@@ -96,7 +96,7 @@
   if(!original)return;
   const record=window.algarBetaNativeDialogueOverride?.(id,slot);
   if(!record||!Array.isArray(record.lines))return;
-  const rows=record.lines.filter(r=>typeof r.text==='string'&&r.text.trim()),stamp=++nativeSerial,t=token,oldMode=mode,oldScene=scene,scope=window.algarBetaDialogueScope?.(),waitsForAction=next.hidden;
+  const rows=record.lines.filter(r=>dialogueRowPlayable(r)),stamp=++nativeSerial,t=token,oldMode=mode,oldScene=scene,scope=window.algarBetaDialogueScope?.(),waitsForAction=next.hidden;
   if(rows.length===1&&nativeCompatible(record,rows[0],original)){line.textContent=rows[0].text;return;}
   if(root.classList.contains('algar-editor-active')){if(rows[0])line.textContent=rows[0].text;return;}
   // Let the original scene finish preparing its native artwork before playing
@@ -127,7 +127,7 @@
   const scope=window.algarBetaDialogueScope?.(),origin=nav.querySelector('[data-look="'+key+'"]'),bounds=origin?.getBoundingClientRect(),t=token;
   nativeDepth++;try{priorInspection.call(this,key,...args);}finally{nativeDepth--;}
   if(mode!=='guard-look'||inspectionKey!==key)return;
-  const rows=(record.lines||[]).filter(r=>typeof r.text==='string'&&r.text.trim()).map((r,i)=>({...r,thought:true,pose:r.pose||castPose(r.speaker,key==='alan'?([16,13][i]||13):([1,12,16][i]||16))}));
+  const rows=(record.lines||[]).filter(r=>dialogueRowPlayable(r)).map((r,i)=>({...r,thought:true,pose:r.pose||castPose(r.speaker,key==='alan'?([16,13][i]||13):([1,12,16][i]||16))}));
   const finish=target=>{if(!prologueActive||t!==token)return;inspectionKey=null;showGuard();if(target)window.algarBetaRunChoice?.(target,scope);else window.algarBetaDialogueCompleted?.('native:'+id);};
   queueMicrotask(()=>{
    if(!prologueActive||t!==token||mode!=='guard-look'||inspectionKey!==key||editorDialogue)return;
@@ -153,7 +153,7 @@
  }
  function stateForLine(){
   const session=editorDialogue;
-  if(session?.layout||!prologueActive||root.hidden||dialog.hidden)return null;
+  if(session?.layout||session?.rows[session.index]?.rowType==='choices'||!prologueActive||root.hidden||dialog.hidden)return null;
   const id=session?null:nativeId();
   const presentation=session?session.presentation:id==='guard-first'||id==='guard-repeat'?window.algarBetaGuardDialogue?.(id==='guard-first'?'first':'repeat',lang)?.dialoguePresentation:(window.algarBetaNativeDialogueOverride?.(id,nativeSlot(id))?.dialoguePresentation||window.algarBetaNativeDialoguePresentation?.(id));
   if(presentation!=='history')return null;
@@ -182,10 +182,10 @@
   const shape=createShape();
   const label=document.createElement('div');label.className='dh-name';label.textContent=v.label;
   const body=document.createElement('div');body.className='dh-text';body.textContent=v.text;
-  card.append(shape,label,body);row.append(card);list.append(row);entries.push({...v,node:row,card});shapeObserver?.observe(card);
+  card.append(shape,label,body);choiceDiamonds(card);row.append(card);list.append(row);entries.push({...v,node:row,card});shapeObserver?.observe(card);
   const latest=latestBySpeaker(entries);entries.forEach((r,i)=>{
    r.card.classList.toggle('is-recent',latest.get(r.who)===i);
-   r.card.classList.toggle('is-current',i===entries.length-1);
+   r.card.classList.toggle('is-current',i===entries.length-1);r.card.classList.remove('dh-choice-context');
    if(i===entries.length-1)r.card.setAttribute('aria-current','true');else r.card.removeAttribute('aria-current');
   });
   dialog.classList.toggle('dh-edge-line',entries.length===1||v.final);
@@ -207,7 +207,7 @@
   dialog.classList.add('dh-history');lastStamp=id;append(v);
  }
  window.algarBetaSyncDialogueHistory=()=>sync();
- window.algarBetaMountReplyChoices=panel=>{if(!editorDialogue?.guardChoiceWaiting||!dialog.classList.contains('dh-history'))return false;list.append(panel);viewport.scrollTop=viewport.scrollHeight;requestAnimationFrame(()=>{viewport.scrollTop=viewport.scrollHeight;});return true;};
+ window.algarBetaMountReplyChoices=(panel,linked)=>{if(!editorDialogue?.guardChoiceWaiting||!dialog.classList.contains('dh-history'))return false;const before=new Map(entries.map(r=>[r.node,r.node.getBoundingClientRect()]));list.append(panel);viewport.scrollTop=viewport.scrollHeight;const previous=entries.at(-1)?.card;if(previous)previous.classList.toggle('dh-choice-context',!!linked);if(canAnimate()){for(const r of entries){const old=before.get(r.node),now=r.node.getBoundingClientRect(),dy=old?old.top-now.top:0;if(Math.abs(dy)>1)r.node.animate([{transform:'translateY('+dy+'px)'},{transform:'translateY(0)'}],{duration:460,easing:'cubic-bezier(.2,.8,.2,1)'});}panel.animate([{opacity:0,transform:'translateY(2.5cqw)'},{opacity:1,transform:'translateY(0)'}],{duration:460,easing:'cubic-bezier(.2,.8,.2,1)'});}requestAnimationFrame(()=>{viewport.scrollTop=viewport.scrollHeight;});return true;};
  const observer=new MutationObserver(sync);
  observer.observe(dialog,{attributes:true,attributeOldValue:true,attributeFilter:['hidden','data-speaker','data-side','class']});
  observer.observe(name,{childList:true,characterData:true,subtree:true});observer.observe(line,{childList:true,characterData:true,subtree:true});observer.observe(next,{attributes:true,attributeFilter:['hidden']});

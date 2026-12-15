@@ -44,3 +44,23 @@
 @media(prefers-reduced-motion:reduce){#stage:not(.still) #prologue #p-dialogue.thought-mode .dialogue-aura{animation:none!important;}}
 #prologue.cast-guard :is(#p-alan,#rem201-irel-guard),#cast-story[hidden],#cast-story [hidden]{display:none!important}
 #cast-story img{pointer-events:none}
+
+/* BETA 3.47 — four independent diamonds, unaffected by art pack or frame height. */
+#stage #prologue #p-dialogue:not(.dh-history)::before,#stage #prologue #p-dialogue:not(.dh-history)::after,#stage #prologue #p-dialogue:not(.dh-history) .dialogue-trim::before,#stage #prologue #p-dialogue:not(.dh-history) .dialogue-trim::after{display:none!important}
+#stage #prologue .ae-frame-diamonds{position:absolute;inset:0;pointer-events:none;z-index:5;overflow:visible}
+#stage #prologue .ae-frame-diamonds>i{position:absolute;display:block;width:.64cqw;height:.64cqw;min-width:4px;min-height:4px;box-sizing:border-box;background:var(--dh-voice,var(--voice,#d3ad79));border:1px solid #2c2119;box-shadow:0 0 0 1px var(--dh-voice,var(--voice,#d3ad79)),0 0 .45cqw var(--dh-voice,var(--voice,#d3ad79));transform:translate(-50%,-50%) rotate(45deg)}
+#stage #prologue .ae-frame-diamonds>i:nth-child(1){left:0;top:0}
+#stage #prologue .ae-frame-diamonds>i:nth-child(2){left:100%;top:0}
+#stage #prologue .ae-frame-diamonds>i:nth-child(3){left:0;top:100%}
+#stage #prologue .ae-frame-diamonds>i:nth-child(4){left:100%;top:100%}
+#stage #prologue #p-dialogue.dh-history>.ae-frame-diamonds,#stage #prologue #p-dialogue:not(.dh-history) .ae-choice-group>.ae-frame-diamonds{display:none}
+#stage #prologue #p-dialogue.dh-history .ae-choice-group{position:relative;overflow:visible}
+#stage #prologue #p-dialogue.ae-linked-choice:not(.dh-history){max-height:46%!important}
+#stage #prologue .ae-prior-reply[hidden],#stage #prologue .ae-reply-thread[hidden]{display:none!important}
+#stage #prologue .ae-prior-reply{position:absolute;left:8%;width:65%;z-index:7;box-sizing:border-box;min-height:0;padding:1.35cqw 2cqw .95cqw;background:linear-gradient(145deg,#2c292bfa,#18151bf5);border:1px solid var(--voice,#d3ad79);border-radius:.5cqw;box-shadow:0 .4cqw 1.4cqw #0009;opacity:.78;pointer-events:none;overflow:visible}
+#stage #prologue .ae-prior-reply[data-side=right]{left:auto;right:8%}
+#stage #prologue .ae-prior-name{position:absolute;top:0;left:1.4cqw;transform:translateY(-56%);padding:.25cqw 1.1cqw;background:#211c20;border:1px solid var(--voice);color:var(--voice);border-radius:.25cqw;font-size:1.1cqw}
+#stage #prologue .ae-prior-reply[data-side=right] .ae-prior-name{left:auto;right:1.4cqw}
+#stage #prologue .ae-prior-text{font-size:1.43cqw;line-height:1.35;color:#e8dfd3;white-space:pre-wrap;overflow-wrap:anywhere;max-height:14cqw;overflow:hidden}
+#stage #prologue .ae-reply-thread{position:absolute;width:0;border-left:1px dashed currentColor;z-index:6;opacity:.75;pointer-events:none;filter:drop-shadow(0 0 .3cqw currentColor)}
+#stage #prologue .dh-choice-context{opacity:.82!important;filter:none}
