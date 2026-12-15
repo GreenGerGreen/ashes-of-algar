@@ -469,9 +469,17 @@ function initCallLayout(s){
  row.actorOffsetY=editorBound((floor-100-s.y)/k,-100,100,0);
  row.actorFloor=row.actorY=null;
 }
-function callPair(s,row){
- if(row.rowType!=='call'||!row.callAnchor||!row.callOffset)return null;
- const host=s.rows.slice(0,s.index).find(r=>r.anchorId===row.callAnchor);
+// Resolve adjacency before dropping empty cards from playback.
+function playableDialogueLines(rows){
+ return rows.flatMap((row,i)=>{
+  if(!dialogueRowPlayable(row))return [];
+  if(row.rowType==='call'&&row.callAnchor&&!dialogueRowPlayable(rows[i-1]))return [{...row,callAnchor:''}];
+  return [row];
+ });
+}
+function callPair(s,row,index=s.index){
+ if(row?.rowType!=='call'||!row.callAnchor||!row.callOffset)return null;
+ const host=s.rows[index-1];
  if(!host||host.speaker===row.speaker||host.rowType==='choices'||host.rowType==='call')return null;
  return {host,projection:row};
 }
@@ -505,7 +513,7 @@ function editorCompleteLine(s){
   if(s.pair?.projection.speaker===row.speaker)s.pair=null;
  }else if(s.pair?.host.speaker===row.speaker)return;
  if(!row.hideAfter)return;
- if(row.anchorId&&s.rows[s.index+1]?.callAnchor===row.anchorId)return;
+ if(callPair(s,s.rows[s.index+1],s.index+1))return;
  s.last.delete(row.speaker);
  const actor=s.actors.get(row.speaker);
  editorDismissActor(s,actor);
@@ -755,7 +763,7 @@ function editorDialogueStart(rows,origin=null,layout=null,settings={}){
  if(!prologueActive||busy||editorDialogue||!Array.isArray(rows)||!rows.length)return false;
  const rr=betaRoot.getBoundingClientRect(),or=origin?.getBoundingClientRect(),target=or&&rr.width&&rr.height?{left:(or.left-rr.left)/rr.width*100,right:(or.right-rr.left)/rr.width*100,top:(or.top-rr.top)/rr.height*100,bottom:(or.bottom-rr.top)/rr.height*100}:null;
  const sandbox=isInteractionTest(customRoom),sessionMood=sandbox?interactionTestMood:moodState,sessionMemory=sandbox?interactionTestMemory:moodChoiceMemory;
- rows=layout?rows:separateChoiceRows(rows).filter(dialogueRowPlayable);if(!rows.length)return false;
+ rows=layout?rows:playableDialogueLines(separateChoiceRows(rows));if(!rows.length)return false;
  const s=editorDialogue={sandbox,rows:rows.map(r=>({...r})),index:0,target,layout,preview:!!settings.preview,moodStore:settings.preview?new Map([...sessionMood].map(([id,m])=>[id,{...m}])):sessionMood,hasChoices:rows.some(r=>r.choices?.some(o=>o.text?.trim())),moodWho:'',moodMemory:settings.preview?new Map([...sessionMemory].map(([key,r])=>[key,{...r}])):sessionMemory,moodScope:settings.moodScope||window.algarBetaDialogueScope?.()||'',presentation:settings.presentation==='history'?'history':'classic',scale:editorBound(settings.scale,25,175,100),x:editorBound(settings.x,-100,100,0),y:editorBound(settings.y,-100,100,0),roster:editorRoster(layout&&!layout.common&&Array.isArray(settings.rosterRows)?settings.rosterRows:[...rows,...(settings.extraRoster||[])]),groups:editorGroupRows(layout&&!layout.common&&Array.isArray(settings.rosterRows)?settings.rosterRows:[...rows,...(settings.extraRoster||[])]),last:new Map(),actors:new Map(),chars:new Map((window.algarBetaEditorBridge?.characters()||[]).map(c=>[c.id,c])),oldTransform:dialog.style.transform,navHidden:nav.hidden,dialogHidden:dialog.hidden,oldName:name.textContent,oldLine:line.textContent,side:dialog.dataset.side,speaker:dialog.dataset.speaker,nextHidden:next.hidden,nextDisabled:next.disabled,nextPointer:next.style.pointerEvents,classes:dialog.className,onEnd:settings.onEnd,beforeLine:settings.beforeLine,controls:new Map()};
  initCallLayout(s);
  root.classList.add('ae-dialogue-running');editorActor.hidden=false;editorActor.style.display='block';
@@ -880,7 +888,7 @@ function ensureGuardFinalQuestions(rows,defaults=defaultGuardChoices()){
 function playGuardStory(phase,lastOnly=false){
  if(!prologueActive||editorDialogue)return false;
  const chainScope=window.algarBetaDialogueScope?.();
- const record=window.algarBetaGuardDialogue?.(phase,lang),raw=(record?.lines||guardStoryRows(phase)).filter(dialogueRowPlayable),all=phase==='first'&&!raw.some(r=>r.rowType==='choices')?ensureGuardFinalQuestions(raw):raw,rows=lastOnly?all.slice(-1):all;
+ const record=window.algarBetaGuardDialogue?.(phase,lang),raw=playableDialogueLines(record?.lines||guardStoryRows(phase)),all=phase==='first'&&!raw.some(r=>r.rowType==='choices')?ensureGuardFinalQuestions(raw):raw,rows=lastOnly?all.slice(-1):all;
  if(!rows.length){busy=false;if(phase==='first')guardDenied=true;stopEffects();setScene(2);showGuard();window.algarBetaDialogueCompleted?.('native:guard-'+phase,chainScope);return true;}
  setScene(3);mode='guard-custom';idx=phase==='first'?0:guardRefusalIndex;nav.hidden=true;door.hidden=true;releaseAlan();irelGuard.hidden=true;irelGuard.removeAttribute('src');busy=false;
  const started=editorDialogueStart(rows,null,null,{...guardSettings(record),moodScope:'native:guard-'+phase,onEnd:(completed,target)=>{if(!completed||!prologueActive)return;if(phase==='first')guardDenied=true;stopEffects();setScene(2);showGuard();if(target)window.algarBetaRunChoice?.(target,chainScope,new Set());else window.algarBetaDialogueCompleted?.('native:guard-'+phase,chainScope);}});

@@ -103,8 +103,8 @@
  function groupedRowsForStart(record,source,slot){
   const first=source[0]?.slot,valid=new Set(source.map(r=>r.slot));let inherited=first;
   const rows=(record.lines||[]).map(r=>{if(valid.has(r.nativeSlot))inherited=r.nativeSlot;return {...r,nativeSlot:inherited};});
-  if(slot===first)return rows.filter(dialogueRowPlayable);
-  return rows.filter(r=>Number(r.nativeSlot)>=Number(slot)&&dialogueRowPlayable(r));
+  if(slot===first)return playableDialogueLines(rows);
+  return playableDialogueLines(rows.filter(r=>Number(r.nativeSlot)>=Number(slot)));
  }
  function applyNativeConversation(id,slot,record){
   const source=nativeRows(id),stamp=++nativeSerial,t=token,oldMode=mode,scope=window.algarBetaDialogueScope?.();
@@ -145,7 +145,7 @@
   const group=window.algarBetaNativeConversationGroup?.(id);if(group){applyNativeConversation(id,slot,group);return;}
   const record=window.algarBetaNativeDialogueOverride?.(id,slot);
   if(!record||!Array.isArray(record.lines))return;
-  const rows=record.lines.filter(r=>dialogueRowPlayable(r)),stamp=++nativeSerial,t=token,oldMode=mode,oldScene=scene,scope=window.algarBetaDialogueScope?.(),waitsForAction=next.hidden;
+  const rows=playableDialogueLines(record.lines),stamp=++nativeSerial,t=token,oldMode=mode,oldScene=scene,scope=window.algarBetaDialogueScope?.(),waitsForAction=next.hidden;
   if(rows.length===1&&nativeCompatible(record,rows[0],original)){line.textContent=rows[0].text;return;}
   if(root.classList.contains('algar-editor-active')){if(rows[0])line.textContent=rows[0].text;return;}
   // Let the original scene finish preparing its native artwork before playing
@@ -176,7 +176,7 @@
   const scope=window.algarBetaDialogueScope?.(),origin=nav.querySelector('[data-look="'+key+'"]'),bounds=origin?.getBoundingClientRect(),t=token;
   nativeDepth++;try{priorInspection.call(this,key,...args);}finally{nativeDepth--;}
   if(mode!=='guard-look'||inspectionKey!==key)return;
-  const rows=(record.lines||[]).filter(r=>dialogueRowPlayable(r)).map((r,i)=>({...r,thought:true,pose:r.pose||castPose(r.speaker,key==='alan'?([16,13][i]||13):([1,12,16][i]||16))}));
+  const rows=playableDialogueLines(record.lines||[]).map((r,i)=>({...r,thought:true,pose:r.pose||castPose(r.speaker,key==='alan'?([16,13][i]||13):([1,12,16][i]||16))}));
   const finish=target=>{if(!prologueActive||t!==token)return;inspectionKey=null;showGuard();if(target)window.algarBetaRunChoice?.(target,scope);else window.algarBetaDialogueCompleted?.('native:'+id);};
   queueMicrotask(()=>{
    if(!prologueActive||t!==token||mode!=='guard-look'||inspectionKey!==key||editorDialogue)return;
