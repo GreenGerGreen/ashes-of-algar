@@ -541,10 +541,14 @@ function choiceSpeakerRow(rows,index,id){
 }
 function choiceSpokenPose(current,option,fallback){
  const sameSpeaker=(option.speaker||'irel')===current.speaker;
- if(option.poseOverride===true&&option.pose)return option.pose;
- if(option.poseOverride===false)return sameSpeaker?(current.pose||fallback):fallback;
- // Legacy choices keep the 3.49 priority until an individual pose is deliberately set.
- return sameSpeaker?(current.pose||option.pose||fallback):option.pose||fallback;
+ // The speaker keeps the block pose; old per-answer speaker overrides remain stored but inactive.
+ return sameSpeaker?(current.pose||fallback):fallback;
+}
+function applyChoiceReactionPose(spoken,option,responder,make){
+ if(!option.reactionPose||!responder||responder===spoken[0].speaker)return null;
+ const response=spoken.find((r,i)=>i>0&&r.speaker===responder);
+ if(response){response.pose=option.reactionPose;return null;}
+ return {...make(responder,''),pose:option.reactionPose};
 }
 function openGuardReplyChoice(s){
  if(s!==editorDialogue||s.guardChoiceWaiting)return;
@@ -569,10 +573,14 @@ function openGuardReplyChoice(s){
    const first=make(option.speaker||'irel',option.text);first.pose=choiceSpokenPose(current,option,first.pose);const spoken=[first];
    if(quarrel){const cfg=moodConfig(responder);const variant=moodOutcomePick(cfg.quarrelOutcomes??moodDefaultQuarrelOutcomes(responder),m.value,record.quarrelRoll,cfg.quarrelWeight);spoken.push(make(responder,variant?.reply?.trim()||quarrelText(responder)));s.rows.splice(s.index+1);s.choiceTarget=variant?.target||cfg.quarrelTarget||JSON.stringify(['finish']);}
    else{const variant=m?moodOutcomePick(option.outcomes,m.value,record.roll,option.outcomeWeight):null;const reply=variant?.reply?.trim()||option.reply;const target=variant?variant.target:option.target;if(reply?.trim())spoken.push(make(responder,reply));if(target){s.rows.splice(s.index+1);s.choiceTarget=target;}}
+   const silentReaction=applyChoiceReactionPose(spoken,option,responder,make);
    markChoiceExchange(spoken);
    s.directChoiceOrigin=spoken[0].choiceSpoken?selectionOrigin:null;
-   s.rows.splice(s.index+1,0,...spoken);s.roster=editorRoster(s.rows);s.groups=editorGroupRows(s.rows);
-   // Apply the chosen actor pose and register the spoken line without an intervening paint or click.
+   s.rows.splice(s.index+1,0,...spoken);
+   const actorRows=silentReaction?[...s.rows,silentReaction]:s.rows;
+   s.roster=editorRoster(actorRows);s.groups=editorGroupRows(actorRows);
+   if(silentReaction)s.last.set(silentReaction.speaker,silentReaction);
+   // Register the selected line and apply the listener's reaction in the same transition.
    editorAdvanceDialogue();
    if(editorDialogue===s&&s.directChoiceOrigin&&s.rows[s.index]?.choiceSpoken)editorAdvanceDialogue();
   });groups.get(option.speaker||'irel').append(button);
