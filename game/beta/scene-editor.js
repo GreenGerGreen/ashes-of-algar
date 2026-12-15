@@ -1063,25 +1063,62 @@ function poseCarousel(row,char,onChoose,inherit=false,inheritLabel='Как в б
 }
 // iPad: permit vertical panning through the horizontal timeline and pose strips.
 style.textContent+="\n/* BETA 3.61 — compact, independently scrollable dialogue cards. */\n#ae-dialogue-window{touch-action:pan-x pan-y}\n#ae-dialogue-window .ae-dialogue-body.ae-edit-lines{flex:1;min-height:0;gap:5px;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}\n#ae-dialogue-window .ae-dialog-timeline{gap:7px;padding:4px 3px 9px;align-items:flex-start;touch-action:pan-x pan-y;overscroll-behavior-x:contain;overscroll-behavior-y:auto;scrollbar-width:thin;-webkit-overflow-scrolling:touch}\n#ae-dialogue-window .ae-dialog-timeline>.ae-dialog-card{flex:0 0 min(218px,82%);padding:4px;border-width:1px;font-size:11px}\n#ae-dialogue-window .ae-dialog-card-head{display:flex;align-items:center;gap:4px;border-radius:4px;padding:2px;min-height:27px;color:#fff;text-shadow:0 1px 3px #000}\n#ae-dialogue-window .ae-dialog-card-head .ae-dialog-handle{flex:none;padding:2px 6px;font-size:17px;line-height:1;touch-action:none}\n#ae-dialogue-window .ae-dialog-card-name{display:flex;align-items:center;justify-content:space-between;gap:4px;flex:1;min-width:0;font-weight:600;cursor:pointer}\n#ae-dialogue-window .ae-dialog-card-name input[type=color]{flex:none;width:24px;height:24px;padding:0;border:0;background:transparent;cursor:pointer}\n#ae-dialogue-window .ae-dialog-card label{margin:2px 0}\n#ae-dialogue-window .ae-dialog-card select{min-height:26px;margin:2px 0;font-size:12px}\n#ae-dialogue-window .ae-dialog-card textarea{min-height:48px;resize:vertical;font-size:12px;touch-action:auto}\n#ae-dialogue-window .ae-dialog-card .ae-pose-carousel{margin:3px 0}\n#ae-dialogue-window .ae-pose-strip{touch-action:pan-x pan-y;scroll-snap-type:x proximity;padding:2px 0}\n#ae-dialogue-window .ae-pose-strip button{height:82px}\n#ae-dialogue-window .ae-pose-controls{display:flex;align-items:center;gap:4px;min-width:0}\n#ae-dialogue-window .ae-pose-controls select{flex:1;min-width:0;width:0;margin:0}\n#ae-dialogue-window .ae-pose-layout{flex:0 0 30px;height:30px;display:grid;place-items:center;padding:3px}\n#ae-dialogue-window .ae-pose-layout svg{width:21px;height:21px}\n#ae-dialogue-window .ae-dialog-card-actions{display:flex;gap:4px;margin-top:3px}\n#ae-dialogue-window .ae-dialog-card-actions button{flex:1;padding:3px}\n#ae-dialogue-window .ae-call-pose img{filter:grayscale(1) sepia(1) saturate(2.5) hue-rotate(115deg) brightness(1.14) drop-shadow(0 0 3px #56e9c9);opacity:.70}\n";
+// Each gesture keeps the owner selected at its start, even at scroll boundaries.
+style.textContent+='#ae-dialogue-window .ae-dialog-timeline{touch-action:none}#ae-dialogue-window .ae-dialog-timeline :is(.ae-pose-carousel,.ae-pose-strip,textarea){touch-action:none}#ae-dialogue-window .ae-dialog-timeline textarea{overscroll-behavior:contain;overflow-y:auto}#ae-dialogue-window .ae-pose-strip[data-ae-panning]{scroll-snap-type:none}';
 function dialogueScrollAxis(dx,dy){return Math.abs(dx)>Math.abs(dy)?'x':'y';}
+function dialogueTextOverflows(input){return !!input&&input.scrollHeight>input.clientHeight+1;}
+function dialogueGestureOwner(zone,axis,overflow){
+ if(zone==='pose')return axis==='x'?'pose':'none';
+ if(axis==='x')return 'timeline';
+ return zone==='text'&&overflow?'text':'body';
+}
 function installDialogueScrolling(body,timeline){
  let gesture=null;
+ function zoneFor(target){
+  const carousel=target.closest('.ae-pose-carousel');
+  if(carousel)return {zone:'pose',strip:carousel.querySelector('.ae-pose-strip')};
+  const input=target.closest('textarea');
+  if(input)return {zone:'text',input};
+  return {zone:'card'};
+ }
+ function finish(){gesture?.strip?.removeAttribute('data-ae-panning');gesture=null;}
+ function route(owner,g,dx,dy){
+  if(owner==='pose'&&g.strip)g.strip.scrollLeft-=dx;
+  else if(owner==='timeline')timeline.scrollLeft-=dx;
+  else if(owner==='text')g.input.scrollTop-=dy;
+  else if(owner==='body')body.scrollTop-=dy;
+ }
  timeline.addEventListener('touchstart',ev=>{
-  if(ev.touches.length!==1||ev.target.closest('input,textarea,select,.ae-dialog-handle')){gesture=null;return;}
-  const t=ev.touches[0],strip=ev.target.closest('.ae-pose-strip');
-  gesture={id:t.identifier,x:t.clientX,y:t.clientY,axis:null,strip:strip||timeline};
+  finish();
+  if(ev.touches.length!==1||ev.target.closest('input,select,.ae-dialog-handle,.ae-pose-controls'))return;
+  const t=ev.touches[0],g=zoneFor(ev.target);
+  gesture={...g,id:t.identifier,x:t.clientX,y:t.clientY,axis:null,owner:null,overflow:dialogueTextOverflows(g.input)};
  },{passive:true});
  timeline.addEventListener('touchmove',ev=>{
   if(!gesture||ev.touches.length!==1||timeline.hasAttribute('data-dragging'))return;
   const t=ev.touches[0];if(t.identifier!==gesture.id)return;
   const dx=t.clientX-gesture.x,dy=t.clientY-gesture.y;
-  if(!gesture.axis){if(Math.hypot(dx,dy)<7)return;gesture.axis=dialogueScrollAxis(dx,dy);}
-  if(!ev.cancelable){gesture=null;return;}
-  ev.preventDefault();
-  if(gesture.axis==='x')gesture.strip.scrollLeft-=dx;else body.scrollTop-=dy;
+  if(!gesture.axis){
+   if(Math.hypot(dx,dy)<7)return;
+   gesture.axis=dialogueScrollAxis(dx,dy);
+   gesture.owner=dialogueGestureOwner(gesture.zone,gesture.axis,gesture.overflow);
+   if(gesture.owner==='pose')gesture.strip?.setAttribute('data-ae-panning','');
+  }
+  if(ev.cancelable)ev.preventDefault();
+  route(gesture.owner,gesture,dx,dy);
   gesture.x=t.clientX;gesture.y=t.clientY;
  },{passive:false});
- for(const type of ['touchend','touchcancel'])timeline.addEventListener(type,()=>{gesture=null;},{passive:true});
+ for(const type of ['touchend','touchcancel'])timeline.addEventListener(type,finish,{passive:true});
+ // Wheel/trackpad obey the same isolation, including the end of long text.
+ timeline.addEventListener('wheel',ev=>{
+  if(ev.ctrlKey||ev.target.closest('input,select'))return;
+  const g=zoneFor(ev.target),factor=ev.deltaMode===1?16:ev.deltaMode===2?body.clientHeight:1;
+  let dx=ev.deltaX*factor,dy=ev.deltaY*factor;
+  if(ev.shiftKey&&!dx){dx=dy;dy=0;}
+  const axis=dialogueScrollAxis(dx,dy);
+  if(g.zone==='pose'){ev.preventDefault();if(g.strip)g.strip.scrollLeft+=axis==='x'?dx:dy;return;}
+  ev.preventDefault();route(dialogueGestureOwner(g.zone,axis,dialogueTextOverflows(g.input)),g,-dx,-dy);
+ },{passive:false});
 }
 function dialogueDrag(timeline,box,handle,i,onMove){
  handle.onpointerdown=e=>{
