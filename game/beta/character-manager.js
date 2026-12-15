@@ -217,7 +217,7 @@ function comparisonControls(stage,chars,id){
  paint();return controls;
 }
 function open(container,characters){host=container;provider=characters;host.hidden=false;draw();store()?.ready.then(()=>{if(host===container&&!host.hidden&&host.querySelector('#algar-character-manager'))draw();}).catch(()=>{});}
-const canonPath=id=>'assets/canon/'+id+'.jpeg?v=333';
+const canonPath=id=>'assets/canon/'+id+'.jpeg?v=335';
 function showCanon(current){
  const id=current.id,profile=window.algarCanon?.profiles?.[id],r=record(id);
  const box=el('dialog'),top=el('div'),body=el('div'),form=el('div');

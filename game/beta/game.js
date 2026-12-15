@@ -340,7 +340,7 @@ function showAdmin(){
 }
 // All four poses remain independent; no art labels are included in the scene.
 const katrinSignSrcs={"ru": "assets/characters/katrin/sign-ru.png", "en": "assets/characters/katrin/sign-en.png", "es": "assets/characters/katrin/sign-es.png"};
-const katrinNames={ru:'Катрин',en:'Katrin',es:'Katrin'};
+const katrinNames={ru:'Катрин Крейн',en:'Katrin Crane',es:'Katrin Crane'};
 // Katrin's poses and desk are assigned by the active scene.
 const katrinDialogue=ALGAR_KATRIN_DIALOGUES;
 let katrinPage=0;
