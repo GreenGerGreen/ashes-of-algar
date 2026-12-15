@@ -143,7 +143,7 @@ function standardIrelId(){return irelPoses()[0]||irelIds[0];}
 function effectiveIrelPose(src,available=irelPoses()){if(!src)return '';if(src===rigId)return available.includes(irelIds[0])?irelIds[0]:available[0]||'';if(available.includes(src))return src;const old=/^custom:character:irel-talk-([1-4])-v1$/.exec(src);const replacement=old?irelIds[Number(old[1])-1]:null;return replacement&&available.includes(replacement)?replacement:available[0]||'';}
 function standardIrelSource(){return source(standardIrelId())||'';}
 function showStandardIrel(img){if(!img)return;const url=standardIrelSource();if(url){if(img.getAttribute('src')!==url)img.setAttribute('src',url);}else if(img.hasAttribute('src'))img.removeAttribute('src');}
-function source(src){if(cast.labels.has(src))return src+'?v=293';if(!src)return '';if(alanIds.includes(src))return src+'?v=254';if(/^assets\/(?:alternate\/)?characters\/alan\//.test(src)){const mapped=effectiveAlanPose(src);return alanIds.includes(mapped)?mapped+'?v=254':mapped;}if(src===rigId)return source(irelIds[0]);if(isCustom(src))return irelBuiltins[src]?.src||store()?.assetUrl?.(src)||'';return window.algarAlternateAssets?.preview(src)||src;}
+function source(src){if(cast.labels.has(src))return src+(src===cast.path('irel',17)||src===cast.path('alan',20)?'?v=345':'?v=293');if(!src)return '';if(alanIds.includes(src))return src+'?v=254';if(/^assets\/(?:alternate\/)?characters\/alan\//.test(src)){const mapped=effectiveAlanPose(src);return alanIds.includes(mapped)?mapped+'?v=254':mapped;}if(src===rigId)return source(irelIds[0]);if(isCustom(src))return irelBuiltins[src]?.src||store()?.assetUrl?.(src)||'';return window.algarAlternateAssets?.preview(src)||src;}
 function preview(img,src){const url=source(src);if(url){img.src=url;if(!isCustom(src)&&url!==src)img.onerror=()=>{img.onerror=null;img.src=src;};}else img.removeAttribute('src');}
 const style=document.createElement('style');style.textContent=`
 #algar-character-manager{display:flex;flex-direction:column;min-height:0;flex:1;gap:7px;overflow:hidden}
@@ -218,7 +218,7 @@ function comparisonControls(stage,chars,id){
  paint();return controls;
 }
 function open(container,characters){host=container;provider=characters;host.hidden=false;draw();store()?.ready.then(()=>{if(host===container&&!host.hidden&&host.querySelector('#algar-character-manager'))draw();}).catch(()=>{});}
-const canonPath=id=>'assets/canon/'+id+'.jpeg?v=343';
+const canonPath=id=>'assets/canon/'+id+'.jpeg?v=345';
 function showCanon(current){
  const id=current.id,profile=window.algarCanon?.profiles?.[id],r=record(id);
  const box=el('dialog'),top=el('div'),body=el('div'),form=el('div');
