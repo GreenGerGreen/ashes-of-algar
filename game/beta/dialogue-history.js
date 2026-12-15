@@ -95,7 +95,7 @@
  window.algarBetaNativeDialogueScene=()=>scene;
  window.algarBetaNativeDialogueCurrent=()=>({id:nativeId(),slot:nativeSlot(nativeId())});
  function nativeCompatible(record,row,original){
-  return record.lines.length===1&&row.speaker===original.speaker&&!!row.thought===!!original.thought&&row.side===original.side&&!row.pose&&!row.hideAfter&&!row.choices?.some(o=>o.text?.trim())&&![row.actorX,row.actorY,row.actorFloor,row.actorSize].some(Number.isFinite)&&!row.actorOffsetY&&!row.windowX&&!row.windowY&&(row.windowScale==null||row.windowScale===100)&&(record.dialogueScale==null||record.dialogueScale===100)&&!record.dialogueX&&!record.dialogueY;
+  return record.lines.length===1&&row.speaker===original.speaker&&!!row.thought===!!original.thought&&row.side===original.side&&row.rowType!=='call'&&!row.pose&&!row.hideAfter&&!row.choices?.some(o=>o.text?.trim())&&![row.actorX,row.actorY,row.actorFloor,row.actorSize].some(Number.isFinite)&&!row.actorOffsetY&&!row.windowX&&!row.windowY&&(row.windowScale==null||row.windowScale===100)&&(record.dialogueScale==null||record.dialogueScale===100)&&!record.dialogueX&&!record.dialogueY;
  }
  let nativeDepth=0,nativeSerial=0;
  // An edited continuous native conversation is played as one editor session.
@@ -132,7 +132,7 @@
     if(id==='katrin')katrinPage=n;else if(id==='beta-office')betaKeltPage=n;else{idx=n;if(scene!==original.sceneId)setScene(original.sceneId);}
     const beat=nativeBeat(id,original.slot);
     for(const entry of beat){if(entry.speaker===row.speaker){if(!row.pose)row.pose=entry.pose;if(row.actorX==null&&entry.actorX!=null)row.actorX=entry.actorX;continue;}const old=s.last.get(entry.speaker);s.last.set(entry.speaker,{...old,...entry,text:'',thought:false,hideAfter:false});}
-    if(id==='katrin'&&original.speaker==='kelt'&&katrinDialogue[n]?.[5]==='reply'&&row.speaker==='kelt'&&!row.pose)row.nativeRemote=true;
+    if(id==='katrin'&&original.speaker==='kelt'&&katrinDialogue[n]?.[5]==='reply'&&row.speaker==='kelt'&&!row.pose&&row.rowType!=='call')row.nativeRemote=true;
     if(id==='interrogation-story')for(const entry of extraRoster)if(entry.speaker!==row.speaker&&!beat.some(x=>x.speaker===entry.speaker)){s.last.delete(entry.speaker);editorDismissActor(s,s.actors.get(entry.speaker));}
    },onEnd:(completed,target)=>{root.classList.remove('ae-native-edit-play');if(completed)finish(target,editorDialogue?.rows?.at(-1)||rows.at(-1));}});
    if(!started){root.classList.remove('ae-native-edit-play');finish('',rows.at(-1));}
