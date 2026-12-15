@@ -165,7 +165,7 @@
   const side=dialog.dataset.side==='right'?'right':'left';
   const final=!!(session?session.index===session.rows.length-1:mode==='katrin'?katrinPage===katrinDialogue.length-1:mode==='beta-office'?betaKeltPage===ALGAR_KELT_DIALOGUES.length-1:mode==='guard-look'?inspectionPage===(inspectWords[lang][inspectionKey+'Text']?.length||1)-1:next.hidden||dialog.classList.contains('p-final'));
   const cs=getComputedStyle(dialog);
-  return {context,position,who,text,side,thought,final,label:name.textContent,voice:cs.getPropertyValue('--voice').trim()||'#d3ad79',rgb:cs.getPropertyValue('--voice-rgb').trim()||'211,173,121',dark:cs.getPropertyValue('--voice-dark').trim()||'#3b2920',light:cs.getPropertyValue('--voice-light').trim()||'#f3d9ae'};
+  return {context,position,who,text,side,thought,final,choiceResponse:!!session?.rows[session.index]?.choiceResponse,choiceSpoken:!!session?.rows[session.index]?.choiceSpoken,label:name.textContent,voice:cs.getPropertyValue('--voice').trim()||'#d3ad79',rgb:cs.getPropertyValue('--voice-rgb').trim()||'211,173,121',dark:cs.getPropertyValue('--voice-dark').trim()||'#3b2920',light:cs.getPropertyValue('--voice-light').trim()||'#f3d9ae'};
  }
  function stamp(v){return JSON.stringify([v.position,v.who,v.text,v.side,v.thought]);}
  function latestBySpeaker(rows){
@@ -174,6 +174,8 @@
  function syncScrollMask(){viewport.classList.toggle('dh-reading-start',viewport.scrollHeight-viewport.clientHeight>2&&viewport.scrollTop<2);}
  function append(v){
   const before=new Map(entries.map(r=>[r.node,r.node.getBoundingClientRect()]));const wasAtEnd=viewport.scrollHeight-viewport.clientHeight-viewport.scrollTop<3;
+  const previous=entries.at(-1),linked=!!(v.choiceResponse&&previous?.choiceSpoken&&previous.who!==v.who),priorBounds=linked?previous.card.getBoundingClientRect():null;
+  if(linked)previous.card.classList.add('dh-selected-answer');
   // A character owns a side for each line; if the director moves that
   // character, the next line follows the actual current sprite.
   lastSide.set(v.who,v.side);
@@ -191,8 +193,8 @@
   dialog.classList.toggle('dh-edge-line',entries.length===1||v.final);
   entries.forEach(r=>paintShape(r.card));viewport.scrollTop=viewport.scrollHeight;
   if(canAnimate()&&wasAtEnd){
-   for(const r of entries){const old=before.get(r.node);if(!old)continue;const now=r.node.getBoundingClientRect(),dy=old.top-now.top;if(Math.abs(dy)>1){r.node.getAnimations().forEach(a=>a.cancel());r.node.animate([{transform:'translateY('+dy+'px)'},{transform:'translateY(0)'}],{duration:280,easing:'cubic-bezier(.2,.8,.2,1)'});}}
-   card.animate([{opacity:0,translate:'0 .7cqw'},{opacity:1,translate:'0 0'}],{duration:260,easing:'ease-out'});
+   for(const r of entries){const old=before.get(r.node);if(!old)continue;const now=r.node.getBoundingClientRect(),dy=old.top-now.top;if(linked&&r===previous){r.node.getAnimations().forEach(a=>a.cancel());r.card.getAnimations().forEach(a=>a.cancel());r.card.animate(priorChoiceMotionFrames(priorBounds,r.card.getBoundingClientRect()).map((f,i)=>({...f,opacity:i===0?1:.79})),choiceMotionTiming);continue;}if(Math.abs(dy)>1){r.node.getAnimations().forEach(a=>a.cancel());r.node.animate([{transform:'translateY('+dy+'px)'},{transform:'translateY(0)'}],linked?choiceMotionTiming:{duration:280,easing:'cubic-bezier(.2,.8,.2,1)'});}}
+   card.animate([{opacity:0,translate:linked?'0 2.5cqw':'0 .7cqw'},{opacity:1,translate:'0 0'}],linked?choiceMotionTiming:{duration:260,easing:'ease-out'});
   }
   syncScrollMask();
  }
