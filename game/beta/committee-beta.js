@@ -522,14 +522,23 @@ function placePriorReply(s,context,animate=false){
   replyThread.animate([{opacity:0},{opacity:.75}],{duration:380,delay:180,easing:'ease-out'});
  }
 }
+// The choice card owns its configured speaker and pose, independently of legacy answer data.
+function choiceSpeakerRow(rows,index,id){
+ const current=rows[index],prior=id===current.speaker?current:rows.slice(0,index).reverse().find(r=>r.speaker===id)||rows.find(r=>r.speaker===id)||{};
+ const {choices,rowType,noPrevious,...rest}=prior;
+ return {...rest,speaker:id,text:'',pose:prior.pose||'',side:prior.side||(id===current.speaker?current.side:current.side==='left'?'right':'left'),thought:false,hideAfter:false};
+}
+function choiceSpokenPose(current,option,fallback){
+ return option.speaker===current.speaker||(!option.speaker&&current.speaker==='irel')?(current.pose||option.pose||fallback):option.pose||fallback;
+}
 function openGuardReplyChoice(s){
  if(s!==editorDialogue||s.guardChoiceWaiting)return;
  const options=(s.rows[s.index].choices||[]).filter(o=>o.text?.trim());if(!options.length)return;
  const context=snapshotChoiceContext(s);
  s.guardChoiceWaiting=true;s.moodRevealed=false;s.moodJustExplained=false;moodPanel.hidden=true;next.hidden=true;next.disabled=true;
- const current=s.rows[s.index],previous=previousChoiceLine(s),speakerRow=id=>{const prior=[...s.rows.slice(0,s.index+1)].reverse().find(r=>r.speaker===id)||s.rows.find(r=>r.speaker===id)||{};const {choices,rowType,noPrevious,...rest}=prior;return {...rest,speaker:id,text:'',pose:prior.pose||'',side:prior.side||(id===current.speaker?current.side:current.side==='left'?'right':'left'),thought:false,hideAfter:false};};
+ const current=s.rows[s.index],previous=previousChoiceLine(s),speakerRow=id=>choiceSpeakerRow(s.rows,s.index,id);
  const speakers=[...new Set(options.map(o=>o.speaker||'irel'))];
- s.choiceRow=speakerRow(speakers[0]);s.roster=editorRoster([...s.rows,...speakers.map(speakerRow)]);s.groups=editorGroupRows([...s.rows,...speakers.map(speakerRow)]);
+ s.choiceRow=speakerRow(current.speaker||speakers[0]);s.roster=editorRoster([...s.rows,...speakers.map(speakerRow)]);s.groups=editorGroupRows([...s.rows,...speakers.map(speakerRow)]);
  const title=previous?({ru:'Что ответить?',en:'What do you say?',es:'¿Qué respondes?'})[lang]:({ru:'Что сказать?',en:'What to say?',es:'¿Qué decir?'})[lang];guardChoicePanel.setAttribute('aria-label',title);guardChoicePanel.replaceChildren();const groups=new Map();
  for(const id of speakers){const group=document.createElement('section'),heading=document.createElement('h3');group.className='ae-choice-group';group.dataset.speaker=id;group.dataset.side=speakerRow(id).side;heading.textContent=(s.presentation==='history'||speakers.length>1?(s.chars.get(id)?.name||id)+' · ':'')+title;group.append(heading);choiceDiamonds(group);guardChoicePanel.append(group);groups.set(id,group);}
  for(const option of options){
@@ -541,7 +550,7 @@ function openGuardReplyChoice(s){
    const make=(speaker,text)=>{const prior=[...s.rows.slice(0,s.index+1)].reverse().find(r=>r.speaker===speaker)||{};const {choices,rowType,noPrevious,...rest}=prior;return {...rest,speaker,text,pose:prior.pose||'',side:prior.side||(speaker===current.speaker?current.side:current.side==='left'?'right':'left'),thought:false,hideAfter:false};};
    const responder=option.responder||previous?.speaker||current.speaker;let quarrel=false,m=null,record=null;
    if(responder&&responder!=='irel'){record=moodChoiceRecord(s,moodChoiceKey(s,current,option,responder));const delta=Number(option.moodDelta)||0;m=moodApply(moodGet(s.moodStore,responder),delta>0&&record.rewarded?0:delta,option.angry);if(delta>0)record.rewarded=true;s.moodStore.set(responder,m);s.moodWho=responder;s.moodRevealed=true;quarrel=m.quarrel;}
-   const first=make(option.speaker||'irel',option.text);if(option.pose)first.pose=option.pose;const spoken=[first];
+   const first=make(option.speaker||'irel',option.text);first.pose=choiceSpokenPose(current,option,first.pose);const spoken=[first];
    if(quarrel){const cfg=moodConfig(responder);const variant=moodOutcomePick(cfg.quarrelOutcomes??moodDefaultQuarrelOutcomes(responder),m.value,record.quarrelRoll,cfg.quarrelWeight);spoken.push(make(responder,variant?.reply?.trim()||quarrelText(responder)));s.rows.splice(s.index+1);s.choiceTarget=variant?.target||cfg.quarrelTarget||JSON.stringify(['finish']);}
    else{const variant=m?moodOutcomePick(option.outcomes,m.value,record.roll,option.outcomeWeight):null;const reply=variant?.reply?.trim()||option.reply;const target=variant?variant.target:option.target;if(reply?.trim())spoken.push(make(responder,reply));if(target){s.rows.splice(s.index+1);s.choiceTarget=target;}}
    s.rows.splice(s.index+1,0,...spoken);s.roster=editorRoster(s.rows);s.groups=editorGroupRows(s.rows);editorAdvanceDialogue();
