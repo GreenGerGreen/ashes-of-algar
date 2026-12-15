@@ -1112,7 +1112,7 @@ function poseCarousel(row,char,onChoose,inherit=false,inheritLabel='Как в б
  sources.forEach((src,i)=>{const b=document.createElement('button');b.type='button';b.title=label(src);b.setAttribute('aria-label',label(src));if(src){const img=document.createElement('img');img.loading='lazy';img.decoding='async';img.alt=label(src);img.draggable=false;const preview=manager?.source(src)||artwork?.preview(src)||(!manager?.isCustom(src)?src:'');if(preview){img.src=preview;if(!manager?.isCustom(src))img.onerror=()=>{if(img.getAttribute('src')!==src)img.src=src;};}if(row.rowType==='call')img.addEventListener('load',()=>requestAnimationFrame(paintMasks));b.append(img);}else b.textContent=inherit?(inheritLabel==='Как в блоке «Варианты»'?'Общая поза':inheritLabel):'Без позы';b.onclick=()=>{clearTimeout(timer);commit(i);center(i);if(src){const url=manager?.source(src)||artwork?.preview(src)||(!manager?.isCustom(src)?src:'');if(row.rowType==='call'&&maskEditor)openCallMaskDetail(src,label(src),url,callRow(),value=>{maskEditor.save(value);paintMasks();});else openPoseDetail(src,label(src),url);}};buttons.push(b);strip.append(b);select.add(new Option(label(src),src));});
  const poseControls=document.createElement('div');poseControls.className='ae-pose-controls';poseControls.append(select);if(layoutControl)poseControls.append(layoutControl);outer.append(strip,poseControls);outer.classList.toggle('ae-call-pose',row.rowType==='call');paint(index);
  select.onchange=()=>{clearTimeout(timer);commit(select.selectedIndex);center(index);};
- strip.addEventListener('scroll',()=>{if(!ready||!strip.isConnected||!strip.clientWidth)return;paint(nearest());clearTimeout(timer);timer=setTimeout(()=>{if(strip.isConnected&&strip.clientWidth)commit(nearest());},140);},{passive:true});
+ strip.addEventListener('scroll',()=>{if(!ready||!strip.isConnected||!strip.clientWidth)return;const next=nearest();if(next!==index)paint(next);clearTimeout(timer);const settle=()=>{if(!strip.isConnected||!strip.clientWidth)return;if(strip.hasAttribute('data-ae-panning')){timer=setTimeout(settle,100);return;}commit(nearest());};timer=setTimeout(settle,140);},{passive:true});
  // Vertical wheel and trackpad gestures must scroll the dialogue body, not change poses.
  requestAnimationFrame(()=>{if(!strip.isConnected)return;center(index);ready=true;paintMasks();});
  return outer;
@@ -1128,8 +1128,25 @@ function dialogueGestureOwner(zone,axis,overflow){
  if(axis==='x')return 'timeline';
  return zone==='text'&&overflow?'text':'body';
 }
+// Frame-rate independent kinetic scrolling. Keep the same owner until the gesture ends.
+const dialogueScrollPhysics={decay:325,maxSpeed:3.2,minSpeed:.035,releaseAge:95,window:105};
+function dialogueScrollLimit(el,axis){return Math.max(0,axis==='x'?el.scrollWidth-el.clientWidth:el.scrollHeight-el.clientHeight);}
+function dialogueScrollRead(el,axis){return axis==='x'?el.scrollLeft:el.scrollTop;}
+function dialogueScrollWrite(el,axis,value){if(axis==='x')el.scrollLeft=value;else el.scrollTop=value;}
+function dialogueScrollClamp(value,max){return Math.max(0,Math.min(max,value));}
+function dialogueReleaseSpeed(samples,now){
+ if(samples.length<2||now-samples.at(-1).t>dialogueScrollPhysics.releaseAge)return 0;
+ const last=samples.at(-1),first=samples.find(s=>last.t-s.t<=dialogueScrollPhysics.window)||samples[0],dt=last.t-first.t;
+ if(dt<8)return 0;
+ return Math.max(-dialogueScrollPhysics.maxSpeed,Math.min(dialogueScrollPhysics.maxSpeed,(last.p-first.p)/dt));
+}
+function dialogueInertiaStep(pos,speed,dt,max){
+ const decay=Math.exp(-dt/dialogueScrollPhysics.decay),raw=pos+speed*dialogueScrollPhysics.decay*(1-decay),next=dialogueScrollClamp(raw,max);
+ return {pos:next,speed:raw!==next?0:speed*decay};
+}
 function installDialogueScrolling(body,timeline){
- let gesture=null;
+ let gesture=null,coast=null,frame=0,suppressUntil=0;
+ const now=()=>performance.now();
  function zoneFor(target){
   const carousel=target.closest('.ae-pose-carousel');
   if(carousel)return {zone:'pose',strip:carousel.querySelector('.ae-pose-strip')};
@@ -1137,43 +1154,82 @@ function installDialogueScrolling(body,timeline){
   if(input)return {zone:'text',input};
   return {zone:'card'};
  }
- function finish(){gesture?.strip?.removeAttribute('data-ae-panning');gesture=null;}
- function route(owner,g,dx,dy){
-  if(owner==='pose'&&g.strip)g.strip.scrollLeft-=dx;
-  else if(owner==='timeline')timeline.scrollLeft-=dx;
-  else if(owner==='text')g.input.scrollTop-=dy;
-  else if(owner==='body')body.scrollTop-=dy;
+ function targetFor(owner,g){
+  return owner==='pose'?g.strip:owner==='timeline'?timeline:owner==='text'?g.input:owner==='body'?body:null;
  }
+ function releaseStrip(g){g?.strip?.removeAttribute('data-ae-panning');}
+ function stop(){
+  if(frame)cancelAnimationFrame(frame);frame=0;
+  if(gesture?.target)dialogueScrollWrite(gesture.target,gesture.axis,gesture.pos);
+  releaseStrip(gesture);releaseStrip(coast);gesture=null;coast=null;
+ }
+ function draw(t){
+  frame=0;
+  if(!timeline.isConnected||!body.isConnected){stop();return;}
+  if(gesture?.target){dialogueScrollWrite(gesture.target,gesture.axis,gesture.pos);return;}
+  if(!coast)return;
+  const c=coast,dt=Math.min(48,Math.max(0,t-c.t));c.t=t;
+  const next=dialogueInertiaStep(c.pos,c.speed,dt,dialogueScrollLimit(c.target,c.axis));c.pos=next.pos;c.speed=next.speed;
+  dialogueScrollWrite(c.target,c.axis,c.pos);
+  if(Math.abs(c.speed)<dialogueScrollPhysics.minSpeed){releaseStrip(c);coast=null;return;}
+  frame=requestAnimationFrame(draw);
+ }
+ function schedule(){if(!frame)frame=requestAnimationFrame(draw);}
+ function finish(ev,allowInertia){
+  if(!gesture)return;
+  const g=gesture;gesture=null;
+  if(frame)cancelAnimationFrame(frame);frame=0;
+  if(!g.axis){releaseStrip(g);return;}
+  suppressUntil=now()+300;
+  if(g.target)dialogueScrollWrite(g.target,g.axis,g.pos);
+  const speed=allowInertia?dialogueReleaseSpeed(g.samples,now()):0;
+  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if(!g.target||reduced||Math.abs(speed)<dialogueScrollPhysics.minSpeed){releaseStrip(g);return;}
+  coast={target:g.target,axis:g.axis,pos:g.pos,speed,t:now(),strip:g.strip};schedule();
+ }
+ // Touching anywhere in the editor immediately stops the previous glide.
+ body.addEventListener('touchstart',()=>{stop();suppressUntil=0;},{capture:true,passive:true});
+ body.addEventListener('pointerdown',ev=>{if(ev.pointerType!=='touch'){stop();suppressUntil=0;}},{capture:true,passive:true});
  timeline.addEventListener('touchstart',ev=>{
-  finish();
   if(ev.touches.length!==1||ev.target.closest('input,select,.ae-dialog-handle,.ae-pose-controls'))return;
   const t=ev.touches[0],g=zoneFor(ev.target);
-  gesture={...g,id:t.identifier,x:t.clientX,y:t.clientY,axis:null,owner:null,overflow:dialogueTextOverflows(g.input)};
+  gesture={...g,id:t.identifier,x:t.clientX,y:t.clientY,axis:null,owner:null,overflow:dialogueTextOverflows(g.input),samples:[],start:now()};
  },{passive:true});
  timeline.addEventListener('touchmove',ev=>{
-  if(!gesture||ev.touches.length!==1||timeline.hasAttribute('data-dragging'))return;
-  const t=ev.touches[0];if(t.identifier!==gesture.id)return;
-  const dx=t.clientX-gesture.x,dy=t.clientY-gesture.y;
-  if(!gesture.axis){
-   if(Math.hypot(dx,dy)<7)return;
-   gesture.axis=dialogueScrollAxis(dx,dy);
-   gesture.owner=dialogueGestureOwner(gesture.zone,gesture.axis,gesture.overflow);
-   if(gesture.owner==='pose')gesture.strip?.setAttribute('data-ae-panning','');
+  if(!gesture||timeline.hasAttribute('data-dragging'))return;
+  if(ev.touches.length!==1){finish(ev,false);return;}
+  const t=ev.touches[0],g=gesture;if(t.identifier!==g.id)return;
+  let dx=t.clientX-g.x,dy=t.clientY-g.y;const time=now();
+  if(!g.axis){
+   const distance=Math.hypot(dx,dy);if(distance<5)return;
+   g.axis=dialogueScrollAxis(dx,dy);g.owner=dialogueGestureOwner(g.zone,g.axis,g.overflow);g.target=targetFor(g.owner,g);
+   if(g.target){g.pos=dialogueScrollRead(g.target,g.axis);g.samples.push({t:g.start,p:g.pos});}
+   if(g.owner==='pose')g.strip?.setAttribute('data-ae-panning','');
+   // Consume only the dead zone, without a sudden jump on axis lock.
+   const fraction=Math.max(0,1-5/distance);dx*=fraction;dy*=fraction;
   }
   if(ev.cancelable)ev.preventDefault();
-  route(gesture.owner,gesture,dx,dy);
-  gesture.x=t.clientX;gesture.y=t.clientY;
+  if(g.target){
+   g.pos=dialogueScrollClamp(g.pos-(g.axis==='x'?dx:dy),dialogueScrollLimit(g.target,g.axis));
+   g.samples.push({t:time,p:g.pos});
+   while(g.samples.length>2&&time-g.samples[0].t>dialogueScrollPhysics.window)g.samples.shift();
+   schedule();
+  }
+  g.x=t.clientX;g.y=t.clientY;
  },{passive:false});
- for(const type of ['touchend','touchcancel'])timeline.addEventListener(type,finish,{passive:true});
- // Wheel/trackpad obey the same isolation, including the end of long text.
+ timeline.addEventListener('touchend',ev=>finish(ev,true),{passive:true});
+ timeline.addEventListener('touchcancel',ev=>finish(ev,false),{passive:true});
+ timeline.addEventListener('click',ev=>{if(now()<suppressUntil){ev.preventDefault();ev.stopImmediatePropagation();}},{capture:true});
+ // Native wheel/trackpad already provide momentum; don't add a second coast.
  timeline.addEventListener('wheel',ev=>{
-  if(ev.ctrlKey||ev.target.closest('input,select'))return;
+  if(ev.ctrlKey||ev.target.closest('input,select'))return;stop();
   const g=zoneFor(ev.target),factor=ev.deltaMode===1?16:ev.deltaMode===2?body.clientHeight:1;
   let dx=ev.deltaX*factor,dy=ev.deltaY*factor;
   if(ev.shiftKey&&!dx){dx=dy;dy=0;}
-  const axis=dialogueScrollAxis(dx,dy);
-  if(g.zone==='pose'){ev.preventDefault();if(g.strip)g.strip.scrollLeft+=axis==='x'?dx:dy;return;}
-  ev.preventDefault();route(dialogueGestureOwner(g.zone,axis,dialogueTextOverflows(g.input)),g,-dx,-dy);
+  const axis=dialogueScrollAxis(dx,dy);ev.preventDefault();
+  if(g.zone==='pose'){if(g.strip)g.strip.scrollLeft+=axis==='x'?dx:dy;return;}
+  const owner=dialogueGestureOwner(g.zone,axis,dialogueTextOverflows(g.input)),target=targetFor(owner,g);
+  if(target)dialogueScrollWrite(target,axis,dialogueScrollRead(target,axis)+(axis==='x'?dx:dy));
  },{passive:false});
 }
 function dialogueDrag(timeline,box,handle,i,onMove){
