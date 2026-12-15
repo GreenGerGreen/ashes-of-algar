@@ -305,3 +305,6 @@
 #stage.algar-alt-baked-labels .title,#stage.algar-alt-baked-labels .subtitle,#stage.algar-alt-baked-labels .menuBtn{color:transparent!important;text-shadow:none!important;background:transparent;border:0}
 #stage.algar-alt-baked-labels .menuBtn:hover{background:#ffffff10}
 #stage.algar-alternative #alt-menu-controls summary{cursor:pointer;color:#dbe4e6}
+
+/* BETA 3.57 — one reveal for the complete opening scene, including localized signage. */
+#prologue[data-algar-opening-pending] #p-world{opacity:0!important}
