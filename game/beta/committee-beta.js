@@ -502,8 +502,7 @@ const replyThread=document.createElement('div');replyThread.className='ae-reply-
 function choiceDiamonds(parent){const d=document.createElement('span');d.className='ae-frame-diamonds';d.setAttribute('aria-hidden','true');for(let i=0;i<4;i++)d.append(document.createElement('i'));parent.append(d);return d;}
 choiceDiamonds(dialog);
 function previousChoiceLine(s){const row=s.rows[s.index];if(row?.noPrevious||s.index<1)return null;const p=s.rows[s.index-1];return p&&p.rowType!=='choices'&&p.text?.trim()?p:null;}
-function snapshotChoiceContext(s){
- const previous=previousChoiceLine(s);if(!previous||s.presentation==='history'&&dialog.classList.contains('dh-history'))return null;
+function snapshotChoiceContext(s,previous=previousChoiceLine(s)){if(!previous||s.presentation==='history'&&dialog.classList.contains('dh-history'))return null;
  const cs=getComputedStyle(dialog),bounds=dialog.getBoundingClientRect();
  return {row:previous,bounds,voice:cs.getPropertyValue('--voice').trim()||'#d3ad79',label:s.chars.get(previous.speaker)?.name||previous.speaker};
 }
@@ -515,6 +514,10 @@ function priorChoiceMotionFrames(from,to){
  // Uniform width-based scaling keeps glyphs and corner diamonds proportional.
  const scale=to.width>0?Math.max(.5,Math.min(2,from.width/to.width)):1;
  return [{transformOrigin:'0 0',transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')',opacity:1},{transformOrigin:'0 0',transform:'translate(0,0) scale(1)',opacity:.78}];
+}
+function markChoiceExchange(spoken){
+ if(spoken.length===2&&spoken[0].speaker!==spoken[1].speaker){spoken[0].choiceSpoken=true;spoken[1].choiceResponse=true;}
+ return spoken;
 }
 function placePriorReply(s,context,animate=false){
  if(!context||dialog.classList.contains('dh-history'))return;
@@ -565,7 +568,7 @@ function openGuardReplyChoice(s){
    const first=make(option.speaker||'irel',option.text);first.pose=choiceSpokenPose(current,option,first.pose);const spoken=[first];
    if(quarrel){const cfg=moodConfig(responder);const variant=moodOutcomePick(cfg.quarrelOutcomes??moodDefaultQuarrelOutcomes(responder),m.value,record.quarrelRoll,cfg.quarrelWeight);spoken.push(make(responder,variant?.reply?.trim()||quarrelText(responder)));s.rows.splice(s.index+1);s.choiceTarget=variant?.target||cfg.quarrelTarget||JSON.stringify(['finish']);}
    else{const variant=m?moodOutcomePick(option.outcomes,m.value,record.roll,option.outcomeWeight):null;const reply=variant?.reply?.trim()||option.reply;const target=variant?variant.target:option.target;if(reply?.trim())spoken.push(make(responder,reply));if(target){s.rows.splice(s.index+1);s.choiceTarget=target;}}
-   s.rows.splice(s.index+1,0,...spoken);s.roster=editorRoster(s.rows);s.groups=editorGroupRows(s.rows);editorAdvanceDialogue();
+   s.rows.splice(s.index+1,0,...markChoiceExchange(spoken));s.roster=editorRoster(s.rows);s.groups=editorGroupRows(s.rows);editorAdvanceDialogue();
   });groups.get(option.speaker||'irel').append(button);
  }
  dialog.classList.add('ae-answering');dialog.classList.toggle('ae-linked-choice',!!previous);guardChoicePanel.hidden=false;
@@ -580,7 +583,7 @@ function editorDialogueLine(){
  const focusFrame=editorPosition(row,s,common),focusX=focusFrame.left+focusFrame.w/2;
  for(const entry of roster){const a=s.actors.get(entry.speaker)||editorMakeActor(s,entry.speaker),f=editorPaintActor(a,entry,s,common,entry.speaker===row.speaker,focusX);if(entry.speaker===row.speaker){s.frame=f;dialog.dataset.side=f.left+f.w/2<50?'left':'right';}}
  s.previousResize?.();s.updateFloorGuide?.();renderMood(s,row);
- next.style.pointerEvents=s.layout?'none':'auto';next.disabled=!!s.layout||!!s.guardChoiceWaiting;if(s.guardChoiceWaiting)next.hidden=true;dialog.classList.remove('p-reveal');if(motion&&!s.layout&&!s.guardChoiceWaiting){void dialog.offsetWidth;dialog.classList.add('p-reveal');restoreDialoguePulse();}
+ next.style.pointerEvents=s.layout?'none':'auto';next.disabled=!!s.layout||!!s.guardChoiceWaiting;if(s.guardChoiceWaiting)next.hidden=true;dialog.classList.remove('p-reveal');if(motion&&!s.layout&&!s.guardChoiceWaiting&&!row.choiceResponse){void dialog.offsetWidth;dialog.classList.add('p-reveal');restoreDialoguePulse();}
 }
 function editorDialogueStart(rows,origin=null,layout=null,settings={}){
  if(!prologueActive||busy||editorDialogue||!Array.isArray(rows)||!rows.length)return false;
@@ -591,15 +594,25 @@ function editorDialogueStart(rows,origin=null,layout=null,settings={}){
  root.classList.add('ae-dialogue-running');editorActor.hidden=false;editorActor.style.display='block';
  const hideControls=()=>{if(editorDialogue!==s)return;for(const el of root.children){if(el.matches('#p-world,#p-dialogue,#ae-dialogue-actor,#p-blink,[data-ae-layout]'))continue;if(!s.controls.has(el))s.controls.set(el,[el.style.getPropertyValue('display'),el.style.getPropertyPriority('display')]);if(el.style.getPropertyValue('display')!=='none'||el.style.getPropertyPriority('display')!=='important')el.style.setProperty('display','none','important');}};
  hideControls();s.observer=new MutationObserver(hideControls);s.observer.observe(root,{childList:true});
- s.resize=()=>{editorDialogueLine();if(s.guardChoiceWaiting)placePriorReply(s,s.choiceContext);};window.addEventListener('resize',s.resize);editorDialogueLine();
+ s.resize=()=>{editorDialogueLine();if(s.guardChoiceWaiting||s.responseContext)placePriorReply(s,s.guardChoiceWaiting?s.choiceContext:s.responseContext);};window.addEventListener('resize',s.resize);editorDialogueLine();
  if(layout){if(!layout.common)editorPreviousPose(s);editorLayout();}return true;
 }
 document.addEventListener('click',ev=>{if(!editorDialogue||root.classList.contains('algar-editor-active')||dialog.classList.contains('dh-history')||ev.target.closest?.('#guard-reply-choice'))return;if(!dialog.contains(ev.target)){if(!ev.target.closest('[data-ae-layout]')){ev.preventDefault();ev.stopImmediatePropagation();}return;}if(editorDialogue.layout){ev.preventDefault();ev.stopImmediatePropagation();return;}ev.preventDefault();ev.stopImmediatePropagation();editorAdvanceDialogue();},true);
 function editorAdvanceDialogue(){
  const s=editorDialogue;if(!s||s.layout||s.finishing||s.guardChoiceWaiting)return;
  if(s.rows[s.index]?.choices?.some(o=>o.text?.trim())){openGuardReplyChoice(s);return;}
- window.algarBetaSyncDialogueHistory?.();editorCompleteLine(s);
- if(++s.index<s.rows.length){editorDialogueLine();return;}
+ const outgoing=s.rows[s.index],incoming=s.rows[s.index+1],linked=!!(outgoing?.choiceSpoken&&incoming?.choiceResponse&&outgoing.speaker!==incoming.speaker);
+ // The consumed choice is an empty control row, not a history line.
+ if(outgoing?.rowType!=='choices')window.algarBetaSyncDialogueHistory?.();
+ const responseContext=linked?snapshotChoiceContext(s,outgoing):null;
+ if(s.responseContext){closeGuardReplyChoice();s.responseContext=null;}
+ editorCompleteLine(s);
+ if(++s.index<s.rows.length){
+  if(responseContext){s.responseContext=responseContext;dialog.classList.add('ae-linked-choice');}
+  editorDialogueLine();
+  if(responseContext){placePriorReply(s,responseContext,true);if(editorMotionEnabled())choiceEntranceAnimation=dialog.animate([{translate:'0 4cqw',opacity:0},{translate:'0 0',opacity:1}],choiceMotionTiming);}
+  return;
+ }
  if(!editorMotionEnabled()||!s.actors.size){editorDialogueEnd(true);return;}
  s.finishing=true;next.disabled=true;next.style.pointerEvents='none';
  for(const actor of [...s.actors.values()])editorDismissActor(s,actor);
