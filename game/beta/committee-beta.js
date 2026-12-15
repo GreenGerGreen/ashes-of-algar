@@ -348,7 +348,7 @@ function editorVisibleRoster(s,row,common){
  if(common){const latest=new Map();for(let i=0;i<=s.index;i++)latest.set(s.rows[i].speaker,s.rows[i]);return s.roster.map(first=>latest.get(first.speaker)||first);}
  if(s.layout)return [row];
  s.last.set(row.speaker,row);
- return s.roster.filter(first=>s.last.has(first.speaker)).map(first=>s.last.get(first.speaker));
+ return s.roster.filter(first=>s.last.has(first.speaker)&&!s.last.get(first.speaker).nativeRemote).map(first=>s.last.get(first.speaker));
 }
 // A checked line dismisses only its own speaker when the player advances.
 function editorCompleteLine(s){
@@ -493,7 +493,7 @@ function separateChoiceRows(rows){
   const {choices,noPrevious,...speech}=r;
   if(speech.text?.trim())out.push(speech);
   const speaker=choices[0]?.speaker||'irel',prior=[...out].reverse().find(x=>x.speaker===speaker);
-  out.push({...((prior||{})),rowType:'choices',speaker,text:'',pose:choices[0]?.pose||prior?.pose||'',side:prior?.side||(speaker===r.speaker?r.side:r.side==='left'?'right':'left'),thought:false,hideAfter:false,noPrevious:!!noPrevious,choices:choices.map(o=>({...o}))});
+  out.push({...((prior||{})),rowType:'choices',speaker,text:'',...(r.nativeSlot!=null?{nativeSlot:r.nativeSlot}:{}),pose:choices[0]?.pose||prior?.pose||'',side:prior?.side||(speaker===r.speaker?r.side:r.side==='left'?'right':'left'),thought:false,hideAfter:false,noPrevious:!!noPrevious,choices:choices.map(o=>({...o}))});
  }
  return out;
 }
@@ -567,7 +567,7 @@ function openGuardReplyChoice(s){
    const selectionOrigin={bounds:button.getBoundingClientRect(),historyBounds:window.algarBetaCaptureChoiceHistory?.()};
    s.guardChoiceWaiting=false;s.choiceRow=null;closeGuardReplyChoice();s.moodJustExplained=!(s.preview?s.tutorialSeen:s.sandbox?interactionTestTutorialSeen:moodTutorialSeen);if(s.preview)s.tutorialSeen=true;else if(s.sandbox)interactionTestTutorialSeen=true;else moodTutorialSeen=true;
    const current=s.rows[s.index];s.rows[s.index]={...current,choices:[]};
-   const make=(speaker,text)=>{const prior=[...s.rows.slice(0,s.index+1)].reverse().find(r=>r.speaker===speaker)||{};const {choices,rowType,noPrevious,...rest}=prior;return {...rest,speaker,text,pose:prior.pose||'',side:prior.side||(speaker===current.speaker?current.side:current.side==='left'?'right':'left'),thought:false,hideAfter:false};};
+   const make=(speaker,text)=>{const prior=[...s.rows.slice(0,s.index+1)].reverse().find(r=>r.speaker===speaker)||{};const {choices,rowType,noPrevious,...rest}=prior;return {...rest,speaker,text,...(current.nativeSlot!=null?{nativeSlot:current.nativeSlot}:{}),pose:prior.pose||'',side:prior.side||(speaker===current.speaker?current.side:current.side==='left'?'right':'left'),thought:false,hideAfter:false};};
    const responder=option.responder||previous?.speaker||current.speaker;let quarrel=false,m=null,record=null;
    if(responder&&responder!=='irel'){record=moodChoiceRecord(s,moodChoiceKey(s,current,option,responder));const delta=Number(option.moodDelta)||0;m=moodApply(moodGet(s.moodStore,responder),delta>0&&record.rewarded?0:delta,option.angry);if(delta>0)record.rewarded=true;s.moodStore.set(responder,m);s.moodWho=responder;s.moodRevealed=true;quarrel=m.quarrel;}
    const first=make(option.speaker||'irel',option.text);first.pose=choiceSpokenPose(current,option,first.pose);const spoken=[first];
@@ -591,7 +591,7 @@ function openGuardReplyChoice(s){
 }
 
 function editorDialogueLine(){
- const s=editorDialogue;if(!s||s.finishing)return;if(!s.layout&&!s.guardChoiceWaiting&&s.rows[s.index]?.rowType==='choices'&&s.rows[s.index].choices?.some(o=>o.text?.trim())){openGuardReplyChoice(s);return;}const row=s.guardChoiceWaiting&&s.choiceRow?s.choiceRow:s.rows[s.index],common=!!s.layout?.common;dialog.hidden=false;
+ const s=editorDialogue;if(!s||s.finishing)return;if(!s.layout&&s.beforeLine&&s.preparedIndex!==s.index){s.preparedIndex=s.index;s.beforeLine(s,s.rows[s.index]);}if(!s.layout&&!s.guardChoiceWaiting&&s.rows[s.index]?.rowType==='choices'&&s.rows[s.index].choices?.some(o=>o.text?.trim())){openGuardReplyChoice(s);return;}const row=s.guardChoiceWaiting&&s.choiceRow?s.choiceRow:s.rows[s.index],common=!!s.layout?.common;dialog.hidden=false;
  {dialog.dataset.speaker=row.speaker;dialog.dataset.side=row.side;dialog.style.transform='';editorWindow(row);dialog.classList.toggle('thought-mode',!!row.thought);dialog.classList.remove('p-final');name.textContent=s.chars.get(row.speaker)?.name||row.speaker;line.textContent=row.text;next.hidden=false;}
  const roster=editorVisibleRoster(s,row,common);
  const focusFrame=editorPosition(row,s,common),focusX=focusFrame.left+focusFrame.w/2;
@@ -604,7 +604,7 @@ function editorDialogueStart(rows,origin=null,layout=null,settings={}){
  const rr=betaRoot.getBoundingClientRect(),or=origin?.getBoundingClientRect(),target=or&&rr.width&&rr.height?{left:(or.left-rr.left)/rr.width*100,right:(or.right-rr.left)/rr.width*100,top:(or.top-rr.top)/rr.height*100,bottom:(or.bottom-rr.top)/rr.height*100}:null;
  const sandbox=isInteractionTest(customRoom),sessionMood=sandbox?interactionTestMood:moodState,sessionMemory=sandbox?interactionTestMemory:moodChoiceMemory;
  rows=layout?rows:separateChoiceRows(rows).filter(dialogueRowPlayable);if(!rows.length)return false;
- const s=editorDialogue={sandbox,rows:rows.map(r=>({...r})),index:0,target,layout,preview:!!settings.preview,moodStore:settings.preview?new Map([...sessionMood].map(([id,m])=>[id,{...m}])):sessionMood,hasChoices:rows.some(r=>r.choices?.some(o=>o.text?.trim())),moodWho:'',moodMemory:settings.preview?new Map([...sessionMemory].map(([key,r])=>[key,{...r}])):sessionMemory,moodScope:settings.moodScope||window.algarBetaDialogueScope?.()||'',presentation:settings.presentation==='history'?'history':'classic',scale:editorBound(settings.scale,25,175,100),x:editorBound(settings.x,-100,100,0),y:editorBound(settings.y,-100,100,0),roster:editorRoster(layout&&!layout.common&&Array.isArray(settings.rosterRows)?settings.rosterRows:rows),groups:editorGroupRows(layout&&!layout.common&&Array.isArray(settings.rosterRows)?settings.rosterRows:rows),last:new Map(),actors:new Map(),chars:new Map((window.algarBetaEditorBridge?.characters()||[]).map(c=>[c.id,c])),oldTransform:dialog.style.transform,navHidden:nav.hidden,dialogHidden:dialog.hidden,oldName:name.textContent,oldLine:line.textContent,side:dialog.dataset.side,speaker:dialog.dataset.speaker,nextHidden:next.hidden,nextDisabled:next.disabled,nextPointer:next.style.pointerEvents,classes:dialog.className,onEnd:settings.onEnd,controls:new Map()};
+ const s=editorDialogue={sandbox,rows:rows.map(r=>({...r})),index:0,target,layout,preview:!!settings.preview,moodStore:settings.preview?new Map([...sessionMood].map(([id,m])=>[id,{...m}])):sessionMood,hasChoices:rows.some(r=>r.choices?.some(o=>o.text?.trim())),moodWho:'',moodMemory:settings.preview?new Map([...sessionMemory].map(([key,r])=>[key,{...r}])):sessionMemory,moodScope:settings.moodScope||window.algarBetaDialogueScope?.()||'',presentation:settings.presentation==='history'?'history':'classic',scale:editorBound(settings.scale,25,175,100),x:editorBound(settings.x,-100,100,0),y:editorBound(settings.y,-100,100,0),roster:editorRoster(layout&&!layout.common&&Array.isArray(settings.rosterRows)?settings.rosterRows:[...rows,...(settings.extraRoster||[])]),groups:editorGroupRows(layout&&!layout.common&&Array.isArray(settings.rosterRows)?settings.rosterRows:[...rows,...(settings.extraRoster||[])]),last:new Map(),actors:new Map(),chars:new Map((window.algarBetaEditorBridge?.characters()||[]).map(c=>[c.id,c])),oldTransform:dialog.style.transform,navHidden:nav.hidden,dialogHidden:dialog.hidden,oldName:name.textContent,oldLine:line.textContent,side:dialog.dataset.side,speaker:dialog.dataset.speaker,nextHidden:next.hidden,nextDisabled:next.disabled,nextPointer:next.style.pointerEvents,classes:dialog.className,onEnd:settings.onEnd,beforeLine:settings.beforeLine,controls:new Map()};
  root.classList.add('ae-dialogue-running');editorActor.hidden=false;editorActor.style.display='block';
  const hideControls=()=>{if(editorDialogue!==s)return;for(const el of root.children){if(el.matches('#p-world,#p-dialogue,#ae-dialogue-actor,#p-blink,[data-ae-layout]'))continue;if(!s.controls.has(el))s.controls.set(el,[el.style.getPropertyValue('display'),el.style.getPropertyPriority('display')]);if(el.style.getPropertyValue('display')!=='none'||el.style.getPropertyPriority('display')!=='important')el.style.setProperty('display','none','important');}};
  hideControls();s.observer=new MutationObserver(hideControls);s.observer.observe(root,{childList:true});
