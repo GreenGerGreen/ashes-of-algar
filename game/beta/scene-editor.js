@@ -40,7 +40,7 @@ function sanitize(raw){
    const shape=normalizeArrowShape(p.arrowShape);if(shape)q.arrowShape=shape;if(typeof p.route==='string'&&p.route.length<100)q.route=p.route;
    if(['original','arrow','eye','hand','chat','diamond'].includes(p.icon))q.icon=p.icon;
    if(types.some(([k])=>k===p.kind))q.kind=p.kind;if(['once','invert'].includes(p.swipeMode))q.swipeMode=p.swipeMode;if(['up','down'].includes(p.swipeDirection))q.swipeDirection=p.swipeDirection;if(['light','cut','metal','crystal','none','relay','soft','mechanical','pulse','chime'].includes(p.sound))q.sound=p.sound;if(Array.isArray(p.lines))q.lines=p.lines.slice(0,200).filter(x=>x&&typeof x.text==='string').map(x=>({speaker:String(x.speaker||'irel').slice(0,80),text:x.text.slice(0,4000),pose:String(x.pose||'').slice(0,200),side:x.side==='left'?'left':'right',thought:!!x.thought,hideAfter:!!x.hideAfter,actorX:Number.isFinite(x.actorX)?clamp(x.actorX,0,100):null,actorY:Number.isFinite(x.actorY)?clamp(x.actorY,0,100):null,actorFloor:Number.isFinite(x.actorFloor)?clamp(x.actorFloor,0,100):null,actorSize:Number.isFinite(x.actorSize)?clamp(x.actorSize,10,200):null,windowX:Number.isFinite(x.windowX)?clamp(x.windowX,-50,50):0,windowY:Number.isFinite(x.windowY)?clamp(x.windowY,-50,50):0,windowScale:Number.isFinite(x.windowScale)?clamp(x.windowScale,50,140):100,actorOffsetY:Number.isFinite(x.actorOffsetY)?clamp(x.actorOffsetY,-100,100):null,...(Array.isArray(x.choices)?{choices:x.choices.slice(0,12).filter(o=>o&&typeof o.text==='string').map(o=>({text:o.text.slice(0,1000),reply:String(o.reply||'').slice(0,4000),speaker:String(o.speaker||'irel').slice(0,80),responder:String(o.responder||'').slice(0,80),target:typeof o.target==='string'?o.target.slice(0,500):'',...(Number.isFinite(o.moodDelta)?{moodDelta:clamp(o.moodDelta,-100,100)}:{}),...(typeof o.angry==='boolean'?{angry:o.angry}:{}),...(typeof o.pose==='string'?{pose:o.pose.slice(0,200)}:{}),...(Array.isArray(o.outcomes)?{outcomes:cleanMoodOutcomes(o.outcomes)}:{}),...(Number.isFinite(o.outcomeWeight)?{outcomeWeight:clamp(o.outcomeWeight,1,1000)}:{})}))}:{})}));if(p.permanent===true){q.permanent=true;q.deleted=true;}if(typeof p.powerOn==='boolean')q.powerOn=p.powerOn;if(typeof p.caption==='boolean')q.caption=p.caption;if(typeof p.action==='string')q.action=p.action.slice(0,200);
-   if(typeof p.label==='string')q.label=p.label.slice(0,100);if(typeof p.dialogueName==='string')q.dialogueName=p.dialogueName.trim().slice(0,100);if(typeof p.dialogueAfter==='string'&&p.dialogueAfter.length<=200&&p.dialogueAfter.length)q.dialogueAfter=p.dialogueAfter;if(p.guardFull===true)q.guardFull=true;if(typeof p.guardSourceScene==='string'&&p.guardSourceScene.length<=200)q.guardSourceScene=p.guardSourceScene;if(typeof p.guardSourceId==='string'&&p.guardSourceId.length<=200)q.guardSourceId=p.guardSourceId;if(['classic','history'].includes(p.dialoguePresentation))q.dialoguePresentation=p.dialoguePresentation;if(Number.isFinite(p.dialogueScale))q.dialogueScale=clamp(p.dialogueScale,25,175);if(Number.isFinite(p.dialogueX))q.dialogueX=clamp(p.dialogueX,-100,100);if(Number.isFinite(p.dialogueY))q.dialogueY=clamp(p.dialogueY,-100,100);if(Number.isFinite(p.dialogueFloor)&&Array.isArray(q.lines)){const legacyFloor=clamp(p.dialogueFloor,0,100);if(legacyFloor!==100)for(const row of q.lines){const offset=Number.isFinite(row.actorOffsetY)?row.actorOffsetY:Number.isFinite(row.actorFloor)?row.actorFloor-100:Number.isFinite(row.actorY)?row.actorY+(row.actorSize??110)/2-100:0;row.actorOffsetY=clamp(legacyFloor+offset-100,-100,0);row.actorY=null;row.actorFloor=null;}}if(typeof p.dialogueRef==='string'&&/^dialogue-[a-z0-9-]{1,80}$/.test(p.dialogueRef))q.dialogueRef=p.dialogueRef;
+   if(typeof p.label==='string')q.label=p.label.slice(0,100);if(typeof p.dialogueName==='string')q.dialogueName=p.dialogueName.trim().slice(0,100);if(typeof p.dialogueAfter==='string'&&p.dialogueAfter.length<=200&&p.dialogueAfter.length)q.dialogueAfter=p.dialogueAfter;if(p.dialogueAfter==='@scene-entry'&&typeof p.dialogueEntryScene==='string'&&p.dialogueEntryScene.length<=150)q.dialogueEntryScene=p.dialogueEntryScene;if(p.dialogueAfter==='@scene-entry'&&p.dialogueEntryPinned===true)q.dialogueEntryPinned=true;if(Number.isFinite(p.dialogueOrder))q.dialogueOrder=clamp(Math.round(p.dialogueOrder),0,10000);if(p.guardFull===true)q.guardFull=true;if(typeof p.guardSourceScene==='string'&&p.guardSourceScene.length<=200)q.guardSourceScene=p.guardSourceScene;if(typeof p.guardSourceId==='string'&&p.guardSourceId.length<=200)q.guardSourceId=p.guardSourceId;if(['classic','history'].includes(p.dialoguePresentation))q.dialoguePresentation=p.dialoguePresentation;if(Number.isFinite(p.dialogueScale))q.dialogueScale=clamp(p.dialogueScale,25,175);if(Number.isFinite(p.dialogueX))q.dialogueX=clamp(p.dialogueX,-100,100);if(Number.isFinite(p.dialogueY))q.dialogueY=clamp(p.dialogueY,-100,100);if(Number.isFinite(p.dialogueFloor)&&Array.isArray(q.lines)){const legacyFloor=clamp(p.dialogueFloor,0,100);if(legacyFloor!==100)for(const row of q.lines){const offset=Number.isFinite(row.actorOffsetY)?row.actorOffsetY:Number.isFinite(row.actorFloor)?row.actorFloor-100:Number.isFinite(row.actorY)?row.actorY+(row.actorSize??110)/2-100:0;row.actorOffsetY=clamp(legacyFloor+offset-100,-100,0);row.actorY=null;row.actorFloor=null;}}if(typeof p.dialogueRef==='string'&&/^dialogue-[a-z0-9-]{1,80}$/.test(p.dialogueRef))q.dialogueRef=p.dialogueRef;
    if(Number.isFinite(p.moodStart))q.moodStart=clamp(p.moodStart,0,100);if(typeof p.quarrelText==='string')q.quarrelText=p.quarrelText.slice(0,4000);if(typeof p.quarrelTarget==='string')q.quarrelTarget=p.quarrelTarget.slice(0,500);if(Array.isArray(p.quarrelOutcomes))q.quarrelOutcomes=cleanMoodOutcomes(p.quarrelOutcomes);if(Number.isFinite(p.quarrelWeight))q.quarrelWeight=clamp(p.quarrelWeight,1,1000);
     if(transitionTypes.some(([id])=>id===p.transitionType))q.transitionType=p.transitionType;
    if(Number.isFinite(p.transitionDuration))q.transitionDuration=clamp(p.transitionDuration,200,1800);
@@ -581,14 +581,17 @@ function attachNamedDialogue(k,id){
 function ensureNamedDialogue(k,name=''){
  const r=rec(true),p=r.elements[k]||(r.elements[k]={});const existing=linkedDialogue(p,r);
  if(existing){if(name.trim())existing.dialogueName=name.trim().slice(0,100);dirty=true;persist();return p.dialogueRef;}
- const id=makeDialogue(name||p.dialogueName||p.label||'',p.lines||[]);if(Number.isFinite(p.dialogueScale))r.elements[id].dialogueScale=p.dialogueScale;if(p.dialoguePresentation==='history')r.elements[id].dialoguePresentation='history';for(const k of ['dialogueX','dialogueY'])if(Number.isFinite(p[k]))r.elements[id][k]=p[k];if(p.dialogueAfter){r.elements[id].dialogueAfter=p.dialogueAfter;delete p.dialogueAfter;}for(const q of Object.values(r.elements))if(q.dialogueAfter===k)q.dialogueAfter=id;attachNamedDialogue(k,id);return id;
+ const id=makeDialogue(name||p.dialogueName||p.label||'',p.lines||[]);if(Number.isFinite(p.dialogueScale))r.elements[id].dialogueScale=p.dialogueScale;if(p.dialoguePresentation==='history')r.elements[id].dialoguePresentation='history';for(const k of ['dialogueX','dialogueY'])if(Number.isFinite(p[k]))r.elements[id][k]=p[k];for(const field of ['dialogueAfter','dialogueEntryScene','dialogueEntryPinned','dialogueOrder'])if(own(p,field)){r.elements[id][field]=p[field];delete p[field];}for(const q of Object.values(r.elements))if(q.dialogueAfter===k)q.dialogueAfter=id;attachNamedDialogue(k,id);return id;
 }
 // A chain is stored in the destination record, with stable predecessor IDs.
+const SCENE_ENTRY='@scene-entry';
+const orderOf=p=>Number.isFinite(p?.dialogueOrder)?p.dialogueOrder:100000;
+const orderedEntries=entries=>entries.sort((a,b)=>orderOf(a.record)-orderOf(b.record));
 function chainEntries(r=rec()){
- return Object.entries(r?.elements||{}).filter(([id,p])=>!p.deleted&&(isDialogueId(id)||(!p.dialogueRef&&(p.kind==='eye'||p.kind==='chat'||Array.isArray(p.lines))))).map(([id,p])=>({id,record:p,thought:!isDialogueId(id)&&(p.kind==='eye'||(p.lines?.length>0&&p.lines.every(x=>x.thought))),name:p.dialogueName||p.label||(!isDialogueId(id)&&find(id)?title(find(id)):id)}));
+ return orderedEntries(Object.entries(r?.elements||{}).filter(([id,p])=>!p.deleted&&(isDialogueId(id)||(!p.dialogueRef&&(p.kind==='eye'||p.kind==='chat'||Array.isArray(p.lines))))).map(([id,p])=>({id,record:p,thought:p.kind==='eye'||!!(p.lines?.length&&p.lines.every(x=>x.thought)),name:p.dialogueName||p.label||(!isDialogueId(id)&&find(id)?title(find(id)):id)})));
 }
 function chainError(entries,id,after){
- if(!after)return '';
+ if(!after||after===SCENE_ENTRY)return '';
  if(after===id)return 'Диалог не может запускать сам себя.';
  if(entries.some(x=>x.id!==id&&x.record.dialogueAfter===after))return 'После этого блока уже назначено продолжение. Сначала измените его связь.';
  const links=new Map(entries.map(x=>[x.id,x.record.dialogueAfter]));links.set(id,after);
@@ -606,18 +609,54 @@ function chainNativeSources(){
  return result;
 }
 function renderChainChoice(parent,id,p){
- // Native scripted guard dialogues keep their original story conditions.
+ // Native scripted steps retain their original progression.
  if(guardStoryPhase(id)||nativeEditParts(id))return;
- const wrap=document.createElement('label'),select=document.createElement('select'),hint=document.createElement('small');
- wrap.append(document.createTextNode('Запуск диалога / мысли'));
+ const wrap=document.createElement('div'),select=document.createElement('select'),hint=document.createElement('small'),label=document.createElement('label'),row=document.createElement('div'),pin=document.createElement('button');
+ label.textContent='Запуск диалога / мысли';label.append(select);row.className='ae-entry-trigger';pin.type='button';pin.className='ae-entry-pin';
+ pin.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3 21 8M18 5l-5 5 1 4-2 2-4-4-4 4m4-4-4-4 2-2 4 1 5-5M4 20l5-5"/></svg>';
  const entries=chainEntries(),choices=[...entries.filter(x=>x.id!==id&&x.record.lines?.some(r=>r.text.trim())).map(x=>({id:x.id,name:(x.thought?'Мысли: ':'Диалог: ')+x.name})),...chainNativeSources()];
- select.add(new Option('Обычный запуск (по кнопке)',''));
+ select.add(new Option('Обычный запуск (по кнопке)',''));select.add(new Option('После перехода на эту сцену',SCENE_ENTRY));
  for(const x of choices)select.add(new Option('После: '+x.name,x.id));
- if(p.dialogueAfter&&!choices.some(x=>x.id===p.dialogueAfter))select.add(new Option('Связь недоступна: '+p.dialogueAfter,p.dialogueAfter));
+ if(p.dialogueAfter&&p.dialogueAfter!==SCENE_ENTRY&&!choices.some(x=>x.id===p.dialogueAfter))select.add(new Option('Связь недоступна: '+p.dialogueAfter,p.dialogueAfter));
  select.value=p.dialogueAfter||'';
- const info=()=>{hint.textContent=select.value?'Автоматически после последней реплики выбранного блока. Кнопка этого блока скрыта в игре, но доступна в редакторе.':'Существующие условия запуска не меняются.';};info();
- select.onchange=()=>{const value=select.value,error=chainError(chainEntries(),id,value);if(error){select.value=p.dialogueAfter||'';hint.textContent=error;return;}snapshot();if(value)p.dialogueAfter=value;else delete p.dialogueAfter;dirty=true;persist();refresh(false);info();};
- wrap.append(select,hint);parent.append(wrap);
+ const info=()=>{const isEntry=select.value===SCENE_ENTRY;pin.hidden=!isEntry;pin.setAttribute('aria-pressed',String(isEntry&&!!p.dialogueEntryPinned));pin.title=pin.getAttribute('aria-pressed')==='true'?'Открепить: показывать только один раз за прохождение':'Закрепить: показывать при каждом входе на сцену';pin.setAttribute('aria-label',pin.title);
+ hint.textContent=isEntry?(p.dialogueEntryPinned?'Закреплено: при каждом новом входе на эту сцену.':'Один раз за прохождение, при первом входе на эту сцену.')+' Кнопка скрыта в игре.':select.value?'Автоматически после последней реплики выбранного блока. Кнопка этого блока скрыта в игре, но доступна в редакторе.':'Существующие условия запуска не меняются.';};
+ const save=()=>{dirty=true;persist();refresh(false);info();};
+ select.onchange=()=>{const value=select.value,error=chainError(chainEntries(),id,value);if(error){select.value=p.dialogueAfter||'';hint.textContent=error;return;}snapshot();if(value)p.dialogueAfter=value;else delete p.dialogueAfter;if(value===SCENE_ENTRY)p.dialogueEntryScene=entrySceneIdentity();else{delete p.dialogueEntryScene;delete p.dialogueEntryPinned;}save();};
+ pin.onclick=()=>{if(select.value!==SCENE_ENTRY)return;snapshot();p.dialogueEntryPinned=!p.dialogueEntryPinned;p.dialogueEntryScene=entrySceneIdentity();save();};
+ row.append(label,pin);wrap.append(row,hint);parent.append(wrap);info();
+}
+// A visit is a physical scene, not a render, a speaker change or a dialogue mode.
+function entrySceneIdentity(){return bridge()?.entrySceneKey?.()||'';}
+let entryVisit=null;const entrySeen=new Set();
+function entryCandidates(identity,scope,records=data){
+ const result=[];
+ for(const [owner,r] of Object.entries(records)){
+  if(owner.startsWith('@')||isTestScene(owner)!==isTestScene(identity))continue;
+  for(const entry of chainEntries(r)){
+   const p=entry.record;
+   if(p.dialogueAfter===SCENE_ENTRY&&(p.dialogueEntryScene===identity||!p.dialogueEntryScene&&owner===scope)&&p.lines?.some(row=>row.text.trim()))result.push({...entry,owner,onceKey:JSON.stringify([identity,owner,entry.id])});
+  }
+ }
+ return result.sort((a,b)=>orderOf(a.record)-orderOf(b.record)||Number(b.owner===scope)-Number(a.owner===scope));
+}
+function entryAllowed(scope){return entryVisit?.identity===entrySceneIdentity()&&entryVisit?.runningScope===scope;}
+function tickEntryDialogues(){
+ if(root.hidden){entryVisit=null;entrySeen.clear();return;}
+ if(!bridge()||bridge()?.dialoguePreviewActive?.())return;
+ const identity=entrySceneIdentity();if(!identity)return;
+ if(entryVisit?.identity!==identity)entryVisit={identity,queue:null,runningScope:null};
+ const visit=entryVisit;
+ if(active||!dialogueWindow.hidden||state().busy||transitionRunning||!document.getElementById('p-dialogue')?.hidden)return;
+ if(visit.queue===null)visit.queue=entryCandidates(identity,chainScope()).filter(x=>x.record.dialogueEntryPinned||!entrySeen.has(x.onceKey));
+ visit.runningScope=null;
+ while(visit.queue.length){
+  const job=visit.queue.shift(),r=data[job.owner],entry=chainEntries(r).find(x=>x.id===job.id);
+  if(!entry||entry.record.dialogueAfter!==SCENE_ENTRY||entry.record.dialogueEntryScene!==identity&&!!entry.record.dialogueEntryScene||!entry.record.dialogueEntryPinned&&entrySeen.has(job.onceKey))continue;
+  visit.runningScope=job.owner;
+  if(launchChainEntry(entry,r,job.owner)){entrySeen.add(job.onceKey);return;}
+  visit.runningScope=null;
+ }
 }
 function chainScope(){return checkpointKey()||sceneKey();}
 window.algarBetaDialogueScope=chainScope;
@@ -630,7 +669,7 @@ function launchChainEntry(entry,r,scope,visited=new Set()){
  return !!bridge()?.customDialogue?.(rows,origin,null,{scale:p.dialogueScale??100,x:p.dialogueX??0,y:p.dialogueY??0,presentation:p.dialoguePresentation==='history'?'history':'classic',moodScope:scope+'|'+entry.id,onEnd:(completed,target)=>{if(completed){if(target)window.algarBetaRunChoice(target,scope,nextVisited);else queueMicrotask(()=>continueChain(entry.id,scope,nextVisited));}}});
 }
 function continueChain(id,scope=chainScope(),visited=new Set([id])){
- if(active||root.hidden||!dialogueWindow.hidden||state().busy||bridge()?.dialoguePreviewActive?.()||chainScope()!==scope)return false;
+ if(active||root.hidden||!dialogueWindow.hidden||state().busy||bridge()?.dialoguePreviewActive?.()||(chainScope()!==scope&&!entryAllowed(scope)))return false;
  const r=data[scope],entries=chainEntries(r),next=entries.find(x=>x.record.dialogueAfter===id&&!visited.has(x.id)&&x.record.lines?.some(row=>row.text.trim()));
  return next?launchChainEntry(next,r,scope,visited):false;
 }
@@ -641,9 +680,9 @@ window.algarBetaRunChoice=(target,scope,visited=new Set())=>queueMicrotask(()=>{
  if(!Array.isArray(parts))return;
  const [kind,id]=parts;
  if(kind==='finish')return;
- if(kind==='scene'){const travel=()=>routeTravel(id);if(!(window.algarBetaMoodTravel?window.algarBetaMoodTravel(travel):travel()))unconfigured();return;}
+ if(kind==='scene'){if(entryAllowed(scope)&&entryVisit.queue)entryVisit.queue.length=0;const travel=()=>routeTravel(id);if(!(window.algarBetaMoodTravel?window.algarBetaMoodTravel(travel):travel()))unconfigured();return;}
  if(kind==='dialogue'){const r=data[scope],entry=chainEntries(r).find(x=>x.id===id);if(!launchChainEntry(entry,r,scope,visited))unconfigured();return;}
- if(kind==='action'){const el=find(id);if(el?.isConnected&&!el.hidden){el.click();}else unconfigured();}
+ if(kind==='action'){if(entryAllowed(scope)&&entryVisit.queue)entryVisit.queue.length=0;const el=find(id);if(el?.isConnected&&!el.hidden){el.click();}else unconfigured();}
 });
 const moodRecordKey=()=>inTestScene()?'@dialogue:mood:interaction-test':'@dialogue:mood';
 window.algarBetaMoodConfig=id=>data[moodRecordKey()]?.elements?.['mood:'+id]||{};
@@ -713,6 +752,7 @@ function renderReplyChoices(box,row,chars,editKey,edit){
  const add=document.createElement('button');add.type='button';add.textContent='+ Добавить вариант ответа';add.onclick=()=>{if(options.length>=12)return;options.push({text:'',reply:'',speaker:'irel',responder:row.speaker,target:'',moodDelta:0,angry:false});save();draw();};wrap.append(add);box.append(wrap);draw();if(options.length)wrap.open=true;
 }
 function titleForChoice(el){return el.getAttribute('aria-label')||el.title||key(el);}
+const entryStyle=document.createElement('style');entryStyle.textContent='#ae-dialogue-window .ae-entry-trigger{display:flex;align-items:end;gap:8px}#ae-dialogue-window .ae-entry-trigger label{flex:1;min-width:0}#ae-dialogue-window .ae-entry-pin{flex:0 0 36px;height:36px;padding:4px;display:grid;place-items:center}#ae-dialogue-window .ae-entry-pin[hidden]{display:none!important}#ae-dialogue-window .ae-entry-pin[aria-pressed=true]{color:#f5d69c!important;background:#584322!important;border-color:#f5d69c!important;box-shadow:0 0 7px #d4ad6b66}#ae-dialogue-window .ae-entry-order-list{display:flex;flex-direction:column;gap:5px}#ae-dialogue-window .ae-entry-order-row{display:flex;align-items:stretch;gap:6px;min-width:0}#ae-dialogue-window .ae-entry-order-name{flex:1;min-width:0;text-align:left;white-space:normal;overflow-wrap:anywhere}#ae-dialogue-window .ae-entry-order-controls{display:flex;gap:4px;flex-shrink:0}#ae-dialogue-window .ae-entry-order-controls button{min-width:32px;font-size:19px;padding:4px 7px}';document.head.append(entryStyle);
 const choiceEditorStyle=document.createElement('style');choiceEditorStyle.textContent='#ae-dialogue-window .ae-reply-choices{margin:8px 0;padding:6px;border:1px solid #a48f6d;border-radius:6px}#ae-dialogue-window .ae-reply-choices summary{cursor:pointer;font-weight:600}#ae-dialogue-window .ae-reply-option{border-top:1px solid #a48f6d;padding:8px 0;margin-top:8px}#ae-dialogue-window .ae-reply-option textarea,#ae-dialogue-window .ae-reply-option select{width:100%;box-sizing:border-box;color:#000!important;background:#fff!important}';document.head.append(choiceEditorStyle);
 function renderDialogueName(parent,record,onSave){
  const label=document.createElement('label'),input=document.createElement('input');label.append(document.createTextNode('Название диалога'));input.type='text';input.maxLength=100;input.placeholder='Введите название диалога';input.value=record?.dialogueName||'';input.onchange=()=>{const v=input.value.trim();if(v)onSave(v);};label.append(input);parent.append(label);
@@ -768,20 +808,31 @@ function renderNativePresentation(parent){
 function openSceneDialogues(){
  dialogueWindow.hidden=false;dialogueWindow.replaceChildren();const head=document.createElement('header');head.textContent='Диалоги сцены';const close=document.createElement('button');close.textContent='Закрыть';close.onclick=()=>{dialogueWindow.hidden=true;};head.append(close);dialogueWindow.append(head);const body=document.createElement('div');body.className='ae-dialogue-body';dialogueWindow.append(body);
  if(bridge()?.guardStoryAvailable?.()){for(const phase of ['first','repeat']){const story=bridge().guardStory(phase),b=document.createElement('button');b.textContent='Сюжет: '+(guardStorySaved(phase,story.language)?.dialogueName||story.title)+' ('+(guardStorySaved(phase,story.language)?.guardFull?guardStorySaved(phase,story.language).lines.length:story.rows.length)+')';b.onclick=()=>openGuardStory(phase);body.append(b);}}
- // Migrate only already configured user dialogues. Native scripted actions without
- // user-authored text are never turned into empty custom interactions.
+ // One ordered list for authored dialogue blocks and thought buttons.
+ const pending=[];
  for(const el of elements()){
-  if(!(el instanceof HTMLButtonElement)||guardStoryNative(el))continue;const k=key(el),p=item(k),kind=p?.kind&&p.kind!=='original'?p.kind:nativeKind(el);
+  if(!(el instanceof HTMLButtonElement)||guardStoryNative(el))continue;
+  const k=key(el),p=item(k),kind=p?.kind&&p.kind!=='original'?p.kind:nativeKind(el);
   if(p?.deleted||!['chat','eye'].includes(kind))continue;
   if(kind==='chat'&&p?.lines?.length&&!linkedDialogue(p)){ensureNamedDialogue(k,p.dialogueName||p.label||title(el));continue;}
   if(kind==='chat'&&linkedDialogue(p))continue;
-  const b=document.createElement('button');b.textContent=(kind==='eye'?'Мысли: ':'Кнопка: ')+(p?.dialogueName||p?.label||title(el))+' ('+(p?.lines?.length||0)+')';
-  b.onclick=()=>{selected=k;thoughtsOnly=kind==='eye';if(kind==='chat')openDialogue(ensureNamedDialogue(k,p?.dialogueName||p?.label||title(el)));else openDialogue(k);};body.append(b);
+  pending.push({id:k,record:p||{},thought:kind==='eye',kind,name:p?.dialogueName||p?.label||title(el)});
  }
- for(const entry of dialogueCatalog()){
-  const b=document.createElement('button');b.textContent=entry.name+' ('+(entry.record.lines?.length||0)+') · '+(entry.record.dialogueAfter?'Автоматическое продолжение':dialogueButtons(entry.id).length?'Кнопка взаимодействия':'Без запуска');
-  b.onclick=()=>{thoughtsOnly=false;openDialogue(entry.id);};body.append(b);
+ const heading=document.createElement('strong');heading.textContent='Порядок диалогов и мыслей';body.append(heading);
+ const note=document.createElement('small');note.textContent='Автоматические блоки при входе идут сверху вниз. Диалоги по кнопкам и связанные продолжения сохраняют свои условия запуска.';body.append(note);
+ const list=document.createElement('div');list.className='ae-entry-order-list';body.append(list);
+ const entries=orderedEntries([...chainEntries(),...pending.filter(p=>!chainEntries().some(e=>e.id===p.id))]);
+ const move=(i,direction)=>{const j=i+direction;if(j<0||j>=entries.length)return;const scroll=body.scrollTop;snapshot();[entries[i],entries[j]]=[entries[j],entries[i]];const r=rec(true);entries.forEach((entry,index)=>{const p=r.elements[entry.id]||(r.elements[entry.id]={});p.dialogueOrder=index;});dirty=true;persist();openSceneDialogues();dialogueWindow.querySelector('.ae-dialogue-body').scrollTop=scroll;};
+ for(const [i,entry] of entries.entries()){
+  const p=entry.record,row=document.createElement('div'),b=document.createElement('button'),controls=document.createElement('div');
+  row.className='ae-entry-order-row';controls.className='ae-entry-order-controls';
+  const trigger=p.dialogueAfter===SCENE_ENTRY?(p.dialogueEntryPinned?'📌 При каждом входе':'При первом входе'):p.dialogueAfter?'После другого блока':isDialogueId(entry.id)&&!dialogueButtons(entry.id).length?'Без запуска':'По кнопке';
+  b.className='ae-entry-order-name';b.textContent=(i+1)+'. '+(entry.thought?'Мысли: ':'')+entry.name+' ('+(p.lines?.length||0)+') · '+trigger;
+  b.onclick=()=>{selected=entry.id;thoughtsOnly=entry.thought;const el=find(entry.id),kind=entry.kind||p.kind||(el&&nativeKind(el));if(!isDialogueId(entry.id)&&kind==='chat')openDialogue(ensureNamedDialogue(entry.id,entry.name));else openDialogue(entry.id);};
+  for(const [symbol,delta,label] of [['↑',-1,'Выше'],['↓',1,'Ниже']]){const arrow=document.createElement('button');arrow.type='button';arrow.textContent=symbol;arrow.title=label;arrow.setAttribute('aria-label',label+' · '+entry.name);arrow.disabled=i+delta<0||i+delta>=entries.length;arrow.onclick=()=>move(i,delta);controls.append(arrow);}
+  row.append(b,controls);list.append(row);
  }
+ if(!entries.length)list.textContent='Пока нет диалогов и мыслей';
  const addDialog=document.createElement('button');addDialog.textContent='+ Новый диалог';addDialog.onclick=()=>{snapshot();const id=makeDialogue();dirty=true;persist();thoughtsOnly=false;openDialogue(id);};body.append(addDialog);
  const addThought=document.createElement('button');addThought.textContent='+ Новая мысль';addThought.onclick=()=>{if(add(false,'eye')){thoughtsOnly=true;openDialogue(selected);}};body.append(addThought);
  renderNativePresentation(body);appendDialogueTrigger(body);const info=document.createElement('p');info.textContent='Название диалога не является подписью под кнопкой. Сюжетные разговоры охраны сохраняют свои исходные условия запуска.';body.append(info);
@@ -886,7 +937,7 @@ function renderFields(){
 function select(k){selected=k;refresh(false);renderFields();}
 function mode(on){
  if(!on){dialogueWindow.hidden=true;newButtonKey='';}active=on;root.classList.toggle('algar-editor-active',on);panel.hidden=!on;syncGrid();toggle.textContent='⚙ Редактор';toggle.style.visibility=on?'hidden':'';
- if(on){lastSignature='';refresh();if(panel.style.left)positionPanel(parseFloat(panel.style.left),parseFloat(panel.style.top));}else{selected='';drag=pinch=null;touches.clear();refresh(false);if(dirty)persist();}
+ if(on){lastSignature='';refresh();if(panel.style.left)positionPanel(parseFloat(panel.style.left),parseFloat(panel.style.top));}else{selected='';drag=pinch=null;touches.clear();refresh(false);if(dirty)persist();schedule();}
 }
 const artLayer=document.createElement('div');artLayer.id='ae-art-layers';artLayer.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden';document.getElementById('p-world').append(artLayer);let artSignature='';
 function renderArtLayers(k,r){const layers=layersFor(r);const sig=JSON.stringify([k,activeGraphicsPack(),layers]);if(sig===artSignature)return;artSignature=sig;artLayer.replaceChildren();for(const l of layers){const im=document.createElement('img');im.src=l.src;im.style.cssText='position:absolute;object-fit:contain;transform:translate(-50%,-50%);left:'+l.x+'%;top:'+l.y+'%;width:'+l.size+'%;opacity:'+l.opacity/100;artLayer.append(im);}}
@@ -1068,7 +1119,7 @@ async function runTransition(t,action,preview=false){
   await Promise.all([animatePart(shade,[{opacity:1},{opacity:0}],exit),animatePart(fx,outFx,exit)]);
   return ok;
  }catch(err){console.warn('Scene transition',err);return false;}
- finally{for(const a of animations)a.cancel();layer.remove();document.removeEventListener('keydown',keyGuard,true);transitionRunning=false;}
+ finally{for(const a of animations)a.cancel();layer.remove();document.removeEventListener('keydown',keyGuard,true);transitionRunning=false;schedule();}
 }
 // Determine availability before creating a transition overlay or capturing a frame.
 function arrowAvailability(route,source){
@@ -1195,9 +1246,9 @@ let customSwipe=null;
 root.addEventListener('pointerdown',ev=>{if(active)return;const e=ev.target.closest('button');if(!e||e.id==='p-switch'||item(key(e))?.kind!=='switch')return;customSwipe={e,id:ev.pointerId,x:ev.clientX,y:ev.clientY};try{e.setPointerCapture(ev.pointerId);}catch{}ev.preventDefault();},true);
 root.addEventListener('pointerup',ev=>{const p=customSwipe;if(!p||p.id!==ev.pointerId)return;customSwipe=null;const dx=ev.clientX-p.x,dy=ev.clientY-p.y,dir=window.algarBetaSliderDirection(p.e)||'up';if(Math.abs(dy)>=Math.min(34,Math.max(14,p.e.getBoundingClientRect().height*.3))&&Math.abs(dy)>=Math.abs(dx)*1.18&&(dir==='up'?dy<0:dy>0)){p.e.dataset.aeSwipeActivated='1';try{p.e.click();window.algarBetaSliderActivated(p.e);p.e.dataset.swipeDirection=window.algarBetaSliderDirection(p.e)||'up';}finally{delete p.e.dataset.aeSwipeActivated;}}ev.preventDefault();},true);
 root.addEventListener('pointercancel',()=>{customSwipe=null;},true);
-window.addEventListener('algar:dialogue-end',()=>{lastSignature='';refresh();});
+window.addEventListener('algar:dialogue-end',()=>{lastSignature='';refresh();schedule();});
 window.addEventListener('algar:scene-catalog-change',()=>{for(const el of root.querySelectorAll('[data-ae-scene-blocked]'))el.removeAttribute('data-ae-scene-blocked');lastSignature='';refresh();});
-function schedule(){if(frame||document.hidden)return;frame=requestAnimationFrame(()=>{frame=0;const s=state();const mapButton=document.getElementById('committee-map-button');if(mapButton&&!mapButton.hidden){const m=mapButton.getBoundingClientRect(),r=root.getBoundingClientRect();toggle.style.top=(m.bottom-r.top+5)+'px';}else toggle.style.top='9%';const hide=!!s.busy||root.hidden||!document.getElementById('committee-map')?.hidden&&!!document.getElementById('committee-map');if(toggle.hidden!==hide)toggle.hidden=hide;if(root.hidden||s.busy){if(active)mode(false);}refresh();});}
+function schedule(){if(frame||document.hidden)return;frame=requestAnimationFrame(()=>{frame=0;const s=state();const mapButton=document.getElementById('committee-map-button');if(mapButton&&!mapButton.hidden){const m=mapButton.getBoundingClientRect(),r=root.getBoundingClientRect();toggle.style.top=(m.bottom-r.top+5)+'px';}else toggle.style.top='9%';const hide=!!s.busy||root.hidden||!document.getElementById('committee-map')?.hidden&&!!document.getElementById('committee-map');if(toggle.hidden!==hide)toggle.hidden=hide;if(root.hidden||s.busy){if(active)mode(false);}refresh();tickEntryDialogues();});}
 new MutationObserver(records=>{if(records.some(r=>!(r.type==='childList'&&[...r.addedNodes,...r.removedNodes].length>0&&[...r.addedNodes,...r.removedNodes].every(n=>n instanceof Element&&n.hasAttribute('data-ae-anchor-probe')))&&!(r.type==='attributes'&&r.oldValue===r.target.getAttribute(r.attributeName))&&!panel.contains(r.target)&&!dialogueWindow.contains(r.target)&&r.target!==toggle&&r.target!==light&&!(r.target instanceof Element&&r.target.closest('.ae-icon-override'))))schedule();}).observe(root,{childList:true,subtree:true,attributes:true,attributeOldValue:true,attributeFilter:['src','hidden','data-side','data-area']});
 window.algarBetaEditorWalkSpeed=()=>1;
 // Apply saved transforms before the first painted frame of the initial guard scene.

@@ -726,6 +726,7 @@ window.algarBetaEditorBridge={
  if(['eye','chat','hand'].includes(kind))return {className:'p-look',html:'<span class="look-mark" aria-hidden="true"><span class="look-diamond">'+pointSvg(kind)+'</span></span>'};
  return null;
  },
+ entrySceneKey:()=>customRoom||(scene>0?'native:'+scene+(scene===2&&!corridorOccupied?':empty':''):''),
  scene:()=>({id:customRoom||String(scene)+(committeeCurrent?':'+committeeCurrent:''),mode, busy, room:committeeCurrent, dialogue:dialog.dataset.side||''}),
  routes:()=>Object.keys(committeePins).filter(id=>!vestibuleAliases.has(id)).map(id=>({id,group:'ККМН-2',label:committeeName(id),state:committeePinState(id)})),
  travel:id=>{if(!prologueActive||busy||!Object.hasOwn(committeePins,id))return false;if(id===committeeCurrent)return true;if(id==='office'&&betaDirectorOpened){betaKnock();return true;}committeeTravel(id);return true;}
