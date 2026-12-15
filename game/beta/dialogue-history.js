@@ -284,7 +284,7 @@
  // controls. Keep the actual game controls available when the last native
  // line waits for a separate interaction (light switch, chair, etc.).
  document.addEventListener('click',ev=>{
-  if(!historyActive()||!root.contains(ev.target))return;
+  if(!historyActive()||!root.contains(ev.target)||root.classList.contains('algar-editor-active')||ev.target.closest?.('#ae-dialogue-window,#algar-editor-panel,#algar-editor-toggle,#guard-reply-choice'))return;
   if(ev.target.closest('#p-back,#p-journal-button,#p-journal-modal,#p-note-modal,#algar-editor-toggle,#algar-editor-panel,#ae-dialogue-window,[data-ae-layout]'))return;
   if(!editorDialogue&&next.hidden&&!dialog.contains(ev.target))return;
   ev.preventDefault();ev.stopImmediatePropagation();
