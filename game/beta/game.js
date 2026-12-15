@@ -304,8 +304,8 @@ const hallSceneArt=(()=>{
  const layer=document.createElement('div');layer.id='algar-hall-scene-art';layer.hidden=true;layer.setAttribute('aria-hidden','true');
  layer.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:0;display:none';
  const sign=document.createElement('div');sign.id='algar-hall-plaque';
- sign.style.cssText='position:absolute;left:50%;top:47.33%;width:4.6%;height:2.7%;transform:translate(-50%,-50%);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:.035cqw;line-height:1.04;font-family:Georgia,serif;font-weight:400;color:#322014;text-shadow:0 -.019cqw .006cqw #211208c0,0 .025cqw .009cqw #f4d39ab0;opacity:.98;pointer-events:none';
- const lines=[.39,.23,.47].map(size=>{const el=document.createElement('span');el.style.cssText='font-size:'+size+'cqw;white-space:nowrap;letter-spacing:-.009cqw;';sign.append(el);return el;});
+ sign.style.cssText='position:absolute;left:50%;top:47.33%;width:4.6%;height:2.7%;transform:translate(-50%,-50%);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:.035cqw;line-height:1.04;font-family:Georgia,serif;font-weight:400;color:#604020;text-shadow:0 -.012cqw .009cqw #42271199,0 .016cqw .011cqw #f4d39a78;opacity:.91;pointer-events:none';
+ const lines=[.35,.21,.43].map(size=>{const el=document.createElement('span');el.style.cssText='font-size:'+size+'cqw;white-space:nowrap;letter-spacing:-.009cqw;';sign.append(el);return el;});
  const words={ru:['ККМН-2','Королевский комитет магического надзора','КОМНАТА ДОПРОСА'],en:['RCMO-2','Royal Committee of Magical Oversight','INTERROGATION ROOM'],es:['CRVM-2','Comité Real de Vigilancia Mágica','SALA DE INTERROGATORIOS']};
  layer.append(sign);world.insertBefore(layer,arrival);
  function hide(){layer.hidden=true;layer.style.display='none';}
@@ -316,7 +316,7 @@ const hallSceneArt=(()=>{
   if(root.hidden||(!testHall&&(scene!==1||!m||state?.id?.startsWith('custom:')))){hide();return;}
   // Avoid drawing text while the old scene image is still decoding.
   if(!view.complete||view.naturalWidth!==3840||view.naturalHeight!==2160){hide();return;}
-  const w=words[m?.[2]]||words[lang]||words.ru;lines.forEach((el,i)=>el.textContent=w[i]);
+  const w=words[m?.[2]]||words[lang]||words.ru;lines.forEach((el,i)=>{if(el.dataset.plaqueText===w[i])return;el.dataset.plaqueText=w[i];el.replaceChildren(...Array.from(w[i],(ch,j)=>{const glyph=document.createElement('span');glyph.textContent=ch;glyph.style.opacity=[1,.72,.92,.54,.85,1,.65][(j*3+i*2)%7];return glyph;}));});
   layer.style.transform=view.style.transform;layer.style.transformOrigin=view.style.transformOrigin||'0 0';layer.hidden=false;layer.style.display='block';
  }
  bg.addEventListener('load',sync);
