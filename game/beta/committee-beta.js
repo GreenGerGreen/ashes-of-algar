@@ -329,9 +329,12 @@ function editorRevealActor(actor,s){
  actor.node.classList.remove('ae-entering');
 }
 function editorActorMask(actor){
- const el=actor.node,img=actor.image,quiet=el.classList.contains('ae-listening');
+ const el=actor.node,img=actor.image,quiet=el.classList.contains('ae-listening'),projected=actor.row?.rowType==='call';
  let mask='none';
- if(quiet){
+ if(projected){
+  // Mask the existing alpha silhouette only; no opaque portrait background.
+  mask='linear-gradient(to bottom,rgba(0,0,0,.80) 0%,rgba(0,0,0,.72) 42%,rgba(0,0,0,.55) 78%,rgba(0,0,0,.12) 100%)';
+ }else if(quiet){
   const w=el.clientWidth,h=el.clientHeight;
   const fraction=w&&h&&img.naturalWidth&&img.naturalHeight?Math.min(1,h*img.naturalWidth/(w*img.naturalHeight)):1;
   const outer=Math.max(0,(1-fraction)*50);
@@ -342,7 +345,7 @@ function editorActorMask(actor){
  el.style.maskImage='none';el.style.webkitMaskImage='none';
  el.style.filter='none';
  img.style.maskImage=mask;img.style.webkitMaskImage=mask;
- img.style.filter=quiet?'saturate(.3)':'none';img.style.transition=el.classList.contains('ae-no-motion')?'none':'filter .22s ease';
+ img.style.filter=projected?'grayscale(1) sepia(1) saturate(2.5) hue-rotate(115deg) brightness(1.14) drop-shadow(0 0 .30cqw #56e9c9aa)':quiet?'saturate(.3)':'none';img.style.transition=el.classList.contains('ae-no-motion')?'none':'filter .22s ease';
 }
 function editorPaintActor(actor,row,session,common,active,opponentX){
  const f=editorPosition(row,session,common),first=!actor.row;
@@ -358,7 +361,7 @@ function editorPaintActor(actor,row,session,common,active,opponentX){
  if(actor.exiting){clearTimeout(actor.exitTimer);actor.exiting=false;el.classList.remove('ae-exiting');}
  el.dataset.outer=editorActorOuter(row,session,f,active?null:opponentX);
  el.classList.toggle('ae-no-motion',!animate);
- el.classList.toggle('ae-listening',quiet);
+ el.classList.toggle('ae-listening',quiet);el.classList.toggle('ae-call-projection',row.rowType==='call');
  if(first&&animate)el.classList.add('ae-entering');
  if(changed||!actor.src||!actor.poseGhost)actor.image.onload=()=>{if(editorDialogue===session){editorAlignArt(actor,actor.row,true);editorActorMask(actor);editorRevealActor(actor,session);}};
  editorSetImage(actor,row,session);
