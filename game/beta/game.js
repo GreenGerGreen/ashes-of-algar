@@ -113,7 +113,7 @@ function showGuardRepeat(){show(guardRefusalIndex);mode='guard-repeat';line.text
 // Full-size artwork is loaded only for the current scene or pose.
 function later(ms,t){return new Promise(resolve=>setTimeout(()=>resolve(t===token&&prologueActive),ms))}
 function animate(el,frames,options){const a=el.animate(frames,options);anims.add(a);a.finished.catch(()=>{}).finally(()=>anims.delete(a));return a}
-function stopEffects(){for(const a of anims)a.cancel();anims.clear();for(const el of [world,bg,blink])for(const a of el.getAnimations())a.cancel();for(const s of activeSources){try{s.stop()}catch{}}activeSources.clear();for(const a of fallback){a.pause();a.currentTime=0}world.style.transform='';bg.style.transform='';arrival.style.transform='';arrival.style.opacity='0';arrival.style.visibility='hidden';arrival.removeAttribute('src');world.classList.remove('walking');blink.style.opacity='1';blink.style.visibility='hidden';blink.classList.remove('closed');blink.style.setProperty('--shut','0');chairBtn.classList.remove('p-pressed');if(motion&&!chairBtn.hidden)chairBtn.classList.add('p-pulse')}
+function stopEffects(){root.removeAttribute('data-algar-opening-pending');for(const a of anims)a.cancel();anims.clear();for(const el of [world,bg,blink])for(const a of el.getAnimations())a.cancel();for(const s of activeSources){try{s.stop()}catch{}}activeSources.clear();for(const a of fallback){a.pause();a.currentTime=0}world.style.transform='';bg.style.transform='';arrival.style.transform='';arrival.style.opacity='0';arrival.style.visibility='hidden';arrival.removeAttribute('src');world.classList.remove('walking');blink.style.opacity='1';blink.style.visibility='hidden';blink.classList.remove('closed');blink.style.setProperty('--shut','0');chairBtn.classList.remove('p-pressed');if(motion&&!chairBtn.hidden)chairBtn.classList.add('p-pulse')}
 function prepareSound(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw Error('audio');if(!actx){actx=new AC();stepBuffers=heelUris.map(u=>{return fetch(u).then(r=>{if(!r.ok)throw Error('Sound '+r.status);return r.arrayBuffer()}).then(b=>actx.decodeAudioData(b)).catch(()=>null)});}actx.resume().catch(()=>{});}catch{}if(!fallback.length)fallback=heelUris.map(u=>new Audio(u))}
 function playHeel(n){const k=n%heelUris.length,t=token;const alt=()=>{if(!prologueActive||t!==token)return;const a=fallback[k];if(!a)return;a.volume=Math.max(0,Math.min(1,volume/100));a.currentTime=0;a.play().catch(()=>{})};if(!actx||actx.state!=='running'||!stepBuffers[k]){alt();return;}stepBuffers[k].then(b=>{if(t!==token||!prologueActive||document.hidden)return;if(!b){alt();return;}let s=actx.createBufferSource(),g=actx.createGain();s.buffer=b;g.gain.value=Math.max(0,Math.min(1,volume/100));s.connect(g);g.connect(actx.destination);activeSources.add(s);s.onended=()=>activeSources.delete(s);s.start()}).catch(alt)}
 const discoveryAudio=new Audio("assets/sounds/discovery.mp3");discoveryAudio.preload="auto";
@@ -283,7 +283,7 @@ const guardSceneArt=(()=>{
   const match=/^assets\/(alternate\/)?locations\/guard-corridor-(?:ru|en|es)\.webp(?:\?.*)?$/.exec(src);
   // Never paint a baked guard patch over user-supplied backgrounds or custom scenes.
   const state=window.algarBetaEditorBridge?.scene?.();
-  if(root.hidden||scene!==2||!corridorOccupied||state?.id?.startsWith('custom:')||!match){hide();return;}
+  if(root.hidden||scene!==2||!corridorOccupied||state?.id?.startsWith('custom:')||!match||!sceneImageReady(view)){hide();return;}
   const pack=match[1]?'alternative':'original',w=words[lang]||words.ru;
   sig1.textContent=w[0];sig2.textContent=w[1];sig3.textContent=w[2];
   if(loaded!==pack){hide();prepare(pack).then(ok=>{if(ok)sync();});return;}
@@ -292,12 +292,32 @@ const guardSceneArt=(()=>{
   layer.hidden=false;layer.style.display='block';
  }
  actor.addEventListener('load',sync);
+ bg.addEventListener('load',sync);
  new MutationObserver(sync).observe(bg,{attributes:true,attributeFilter:['src','style','hidden']});
  new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['hidden','data-ae-background-cover']});
  window.addEventListener('algar:background-rendered',sync);
  window.addEventListener('algar:graphics-mode-change',sync);
  return {prepare,sync,hide};
 })();
+// A separately drawn localized sign must never show against a missing or stale image.
+function sceneImageReady(view){
+ if(!view||view.hidden||!view.complete||!view.naturalWidth||!view.naturalHeight)return false;
+ return !!view.getAttribute('src')&&!!view.currentSrc&&view.currentSrc===view.src;
+}
+function activeSceneImage(){return root.hasAttribute('data-ae-background-cover')?document.getElementById('ae-replacement-background'):bg;}
+async function revealOpeningScene(t){
+ const store=window.algarBetaBackgrounds;
+ await store?.waitForScene?.();
+ if(t!==token||!prologueActive)return false;
+ const view=activeSceneImage();
+ if(view?.decode){let timeout;try{await Promise.race([view.decode(),new Promise(resolve=>{timeout=setTimeout(resolve,8000);})]);}catch{}finally{clearTimeout(timeout);}}
+ if(t!==token||!prologueActive)return false;
+ guardSceneArt.sync();hallSceneArt.sync();
+ // Reveal the whole world (background, signs, patches and decorations) in a single compositor animation.
+ root.removeAttribute('data-algar-opening-pending');
+ if(motion&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)animate(world,[{opacity:0},{opacity:1}],{duration:620,easing:'ease-in-out',fill:'backwards'});
+ return true;
+}
 // Author-approved wide hall: the entire painted scene is a single 4K background.
 // Only the localized inscription is a separate layer. Custom backgrounds are untouched.
 const hallSceneArt=(()=>{
@@ -315,7 +335,7 @@ const hallSceneArt=(()=>{
   // Test rooms use their own painted signs, never the story plaque.
   if(root.hidden||scene!==1||!m||state?.id?.startsWith('custom:')){hide();return;}
   // Avoid drawing text while the old scene image is still decoding.
-  if(!view.complete||view.naturalWidth!==3840||view.naturalHeight!==2160){hide();return;}
+  if(!sceneImageReady(view)||view.naturalWidth!==3840||view.naturalHeight!==2160){hide();return;}
   const w=words[m?.[2]]||words[lang]||words.ru;lines.forEach((el,i)=>{if(el.dataset.plaqueText===w[i])return;el.dataset.plaqueText=w[i];el.replaceChildren(...Array.from(w[i],(ch,j)=>{const glyph=document.createElement('span');glyph.textContent=ch;glyph.style.opacity=[1,.72,.92,.54,.85,1,.65][(j*3+i*2)%7];return glyph;}));});
   layer.style.transform=view.style.transform;layer.style.transformOrigin=view.style.transformOrigin||'0 0';layer.hidden=false;layer.style.display='block';
  }
@@ -361,8 +381,8 @@ async function nearWalk(t,offset=0){setScene(2);await window.algarBetaBackground
 function walkFromHall(){if(mode!=='hall'||busy)return;++token;stopEffects();cleanNav();setScene(2);showGuard();}
 async function start({checkpoint=false}={}){if(prologueActive)return;prologueActive=true;const t=++token;idx=-1;scene=0;pose=0;busy=true;mode='walking';chairSeated=false;repeatLightCount=0;lastLightLine=-1;guardDenied=false;noteDiscovered=false;noteRead=false;corridorOccupied=true;journalEntries=[];journalButton.hidden=true;noteModal.hidden=true;journalModal.hidden=true;journalToast.hidden=true;clearTimeout(journalNoticeTimer);stopEffects();prepareSound();started=true;scoreSet('hall');if(frame)cancelAnimationFrame(frame);frame=0;
 // Direct jumps must reveal the stage synchronously, before the caller sets its own scene.
-if(!checkpoint)await Promise.all([window.algarAlternateAssets?.preloadBackground(sceneLanguages[lang][2]),window.algarBetaBackgrounds?.ready,guardSceneArt.prepare(window.algarBetaBackgrounds?.activePack?.())]);if(t!==token||!prologueActive)return;stage.classList.add('prologue-active');releaseMenuGraphics();root.hidden=false;root.focus({preventScroll:true});cleanNav();lightSwitch.classList.remove('p-pressed','p-pulse');lightSwitch.setAttribute('aria-pressed','false');lightSwitch.setAttribute('aria-label',({ru:'Включить свет',en:'Turn on the light',es:'Encender la luz'})[lang]);chairBtn.hidden=true;back.textContent=labels[lang].menu;next.setAttribute('aria-label',labels[lang].next);door.setAttribute('aria-label',labels[lang].door);if(checkpoint){busy=false;return;}
-setScene(2);await nearWalk(t);}
+if(!checkpoint)await Promise.all([window.algarAlternateAssets?.preloadBackground(sceneLanguages[lang][2]),window.algarBetaBackgrounds?.ready,guardSceneArt.prepare(window.algarBetaBackgrounds?.activePack?.())]);if(t!==token||!prologueActive)return;if(!checkpoint)root.setAttribute('data-algar-opening-pending','');stage.classList.add('prologue-active');releaseMenuGraphics();root.hidden=false;root.focus({preventScroll:true});cleanNav();lightSwitch.classList.remove('p-pressed','p-pulse');lightSwitch.setAttribute('aria-pressed','false');lightSwitch.setAttribute('aria-label',({ru:'Включить свет',en:'Turn on the light',es:'Encender la luz'})[lang]);chairBtn.hidden=true;back.textContent=labels[lang].menu;next.setAttribute('aria-label',labels[lang].next);door.setAttribute('aria-label',labels[lang].door);if(checkpoint){busy=false;return;}
+setScene(2);if(await revealOpeningScene(t))await nearWalk(t);}
 function go(){if(!prologueActive||busy||!journalModal.hidden)return;if(mode==='guard-repeat'){stopEffects();setScene(2);showGuard();return}if(mode==='note-reaction'){showGuard();showJournalNotice();return}if(mode==='hall-line'){showHall();return}if(mode==='katrin'){if(++katrinPage<katrinDialogue.length)renderKatrinLine();else showAdmin();return}if(mode==='admin-line'){showAdmin();return}if(mode==='guard-look'){if(++inspectionPage<inspectWords[lang][inspectionKey+'Text'].length){renderInspection()}else{inspectionKey=null;showGuard()}return}if(mode==='light'){dialog.hidden=true;return}if(mode!=='story'||idx<0||idx===script.length-1)return;if(idx===guardRefusalIndex){guardDenied=true;stopEffects();setScene(2);showGuard();return}show(idx+1)}
 function updateChairUI(){chairBtn.querySelector('.chair-tag').textContent=labels[lang].chairSit;chairBtn.dataset.state=chairSeated?'seated':'empty';chairBtn.setAttribute('aria-pressed',String(chairSeated));chairBtn.setAttribute('aria-label',labels[lang].chairAria);chairBtn.hidden=!((scene===9||scene===11)&&prologueActive&&!chairSeated);chairBtn.classList.remove('p-pressed');chairBtn.classList.toggle('p-pulse',motion&&!chairBtn.hidden);}
 function playChairSound(outward=true){
