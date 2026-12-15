@@ -328,12 +328,29 @@ function editorRevealActor(actor,s){
  void actor.node.offsetWidth;
  actor.node.classList.remove('ae-entering');
 }
+// Call masks use the unscaled source-image coordinates, not stage coordinates.
+function callMaskValues(row={}){
+ const limit=(v,min,max,fallback)=>Number.isFinite(v)?Math.max(min,Math.min(max,v)):fallback;
+ return {callMaskX:limit(row.callMaskX,0,100,50),callMaskY:limit(row.callMaskY,0,100,28),callMaskRadius:limit(row.callMaskRadius,5,100,38),callMaskSoftness:limit(row.callMaskSoftness,5,100,55)};
+}
+function callMaskGeometry(row,img,bottom=false){
+ const v=callMaskValues(row),w=img.clientWidth,h=img.clientHeight,iw=img.naturalWidth,ih=img.naturalHeight;
+ if(!w||!h||!iw||!ih)return null;
+ const scale=Math.min(w/iw,h/ih),width=iw*scale,height=ih*scale,left=(w-width)/2,top=bottom?h-height:(h-height)/2;
+ return {x:left+width*v.callMaskX/100,y:top+height*v.callMaskY/100,r:Math.min(width,height)*v.callMaskRadius/100,softness:v.callMaskSoftness};
+}
+function callMaskGradient(row,img,bottom=false){
+ const g=callMaskGeometry(row,img,bottom);
+ if(!g)return 'radial-gradient(circle closest-side at 50% 28%,rgba(0,0,0,.8) 0%,transparent 100%)';
+ return 'radial-gradient(circle '+g.r+'px at '+g.x+'px '+g.y+'px,rgba(0,0,0,.82) 0%,rgba(0,0,0,.82) '+(100-g.softness)+'%,transparent 100%)';
+}
+window.algarCallMask={values:callMaskValues,geometry:callMaskGeometry,gradient:callMaskGradient};
 function editorActorMask(actor){
  const el=actor.node,img=actor.image,quiet=el.classList.contains('ae-listening'),projected=actor.row?.rowType==='call';
  let mask='none';
  if(projected){
   // Mask the existing alpha silhouette only; no opaque portrait background.
-  mask='linear-gradient(to bottom,rgba(0,0,0,.80) 0%,rgba(0,0,0,.72) 42%,rgba(0,0,0,.55) 78%,rgba(0,0,0,.12) 100%)';
+  mask=callMaskGradient(actor.row,img,true);
  }else if(quiet){
   const w=el.clientWidth,h=el.clientHeight;
   const fraction=w&&h&&img.naturalWidth&&img.naturalHeight?Math.min(1,h*img.naturalWidth/(w*img.naturalHeight)):1;
