@@ -556,8 +556,8 @@ const guardChoiceStyle=document.createElement('style');guardChoiceStyle.textCont
 `;document.head.append(guardChoiceStyle);
 function closeGuardReplyChoice(){choiceEntranceAnimation?.cancel();choiceEntranceAnimation=null;priorReplyFrame.hidden=true;replyThread.hidden=true;priorReplyFrame.getAnimations?.().forEach(a=>a.cancel());replyThread.getAnimations?.().forEach(a=>a.cancel());guardChoicePanel.getAnimations?.().forEach(a=>a.cancel());dialog.classList.remove('ae-linked-choice');guardChoicePanel.hidden=true;guardChoicePanel.replaceChildren();if(guardChoicePanel.parentElement!==dialog)dialog.append(guardChoicePanel);dialog.classList.remove('ae-answering');}
 // BETA 3.19 — relationship mood is independent for every interlocutor.
-const moodState=new Map();let moodTutorialSeen=false,moodKeep=0;
-const interactionTestMood=new Map(),interactionTestMemory=new Map();let interactionTestTutorialSeen=false;
+const moodState=new Map();let moodKeep=0;
+const interactionTestMood=new Map(),interactionTestMemory=new Map();
 const isInteractionTest=id=>/^custom:interaction-test(?:-\d+)?$/.test(id||'');
 const moodDefaults={alan:50,katrin:35,kelt:70,el:50};
 // BETA 3.20 — authored, weighted consequences; the visible mood is not a guarantee.
@@ -593,38 +593,87 @@ function moodApply(state,delta,angry){
  return {value:quarrel?Math.min(value,20):value,angry:quarrel?0:count,quarrel};
 }
 window.algarBetaMoodTravel=fn=>{moodKeep++;try{return fn();}finally{moodKeep--;}};
-const moodPriorStart=start;start=function(...args){if(!prologueActive&&!moodKeep){moodState.clear();moodChoiceMemory.clear();moodTutorialSeen=false;}return moodPriorStart.apply(this,args);};
-const moodPanel=document.createElement('section');moodPanel.id='algar-mood-panel';moodPanel.dataset.aeLayout='mood';moodPanel.hidden=true;
-const moodHeading=document.createElement('div'),moodName=document.createElement('span'),moodLabel=document.createElement('span');moodHeading.className='mood-heading';moodHeading.append(moodName,moodLabel);
-const moodTrack=document.createElement('div');moodTrack.className='mood-track';moodTrack.setAttribute('role','meter');moodTrack.setAttribute('aria-valuemin','0');moodTrack.setAttribute('aria-valuemax','100');const moodPointer=document.createElement('span');moodPointer.className='mood-pointer';moodTrack.append(moodPointer);
-const moodMarks=document.createElement('div');moodMarks.className='mood-marks';for(let i=0;i<3;i++){const mark=document.createElement('span');moodMarks.append(mark);}
-const moodHint=document.createElement('p');moodHint.className='mood-hint';moodHint.hidden=true;moodPanel.append(moodHeading,moodTrack,moodMarks,moodHint);root.append(moodPanel);
+const moodPriorStart=start;start=function(...args){if(!prologueActive&&!moodKeep){moodState.clear();moodChoiceMemory.clear();}return moodPriorStart.apply(this,args);};
+const moodPanel=document.createElement('section');
+moodPanel.id='algar-mood-panel';moodPanel.hidden=true;
+const moodName=document.createElement('strong'),moodCaption=document.createElement('small'),moodLabel=document.createElement('span');
+const moodTrack=document.createElement('div'),moodPointer=document.createElement('i');
+moodTrack.setAttribute('role','meter');moodTrack.setAttribute('aria-valuemin','0');moodTrack.setAttribute('aria-valuemax','100');
+moodTrack.append(moodPointer);moodPanel.append(moodName,moodTrack,moodCaption,moodLabel);
+// Same stacking level as the actors, earlier in paint order.
+betaRoot.insertBefore(moodPanel,editorActor);
 const moodStyle=document.createElement('style');moodStyle.textContent=`
-#stage #prologue #algar-mood-panel[hidden],#stage #prologue #algar-mood-panel .mood-hint[hidden]{display:none!important}
-#stage #prologue #algar-mood-panel:not([hidden]){position:absolute;z-index:10007;top:3%;left:35%;width:30%;padding:.55cqw 1cqw .65cqw;box-sizing:border-box;border:1px solid #a48f6d;border-radius:.45cqw;background:linear-gradient(145deg,#22272ef2,#141a20f2);box-shadow:0 .25cqw 1cqw #0009;color:#f2e5cc;pointer-events:none}
-#algar-mood-panel .mood-heading{display:flex;justify-content:space-between;align-items:center;gap:.45cqw;font:600 clamp(10px,1.05cqw,20px)/1.3 system-ui}
-#algar-mood-panel .mood-heading span:last-child{font-weight:400;color:#d9c7aa}
-#algar-mood-panel .mood-track{position:relative;margin:.65cqw .4cqw .5cqw;height:max(4px,.45cqw);border-radius:8px;background:linear-gradient(90deg,#a84f4f,#b38a58 30%,#aea78b 50%,#729d99 73%,#529b76);box-shadow:0 0 .4cqw #0008}
-#algar-mood-panel .mood-pointer{position:absolute;left:50%;top:50%;width:max(8px,.83cqw);height:max(8px,.83cqw);background:#f4d6a0;border:1px solid #735a36;transform:translate(-50%,-50%) rotate(45deg);transition:left .38s ease;box-shadow:0 0 .45cqw #f2c77c}
-#algar-mood-panel .mood-marks{display:flex;justify-content:center;gap:.65cqw;padding:.15cqw 0}
-#algar-mood-panel .mood-marks span{width:max(5px,.46cqw);height:max(5px,.46cqw);transform:rotate(45deg);border:1px solid #b5a17e;background:#2c3035;box-sizing:border-box}
-#algar-mood-panel .mood-marks span.on{background:#c96b66;border-color:#ffc1ab;box-shadow:0 0 .35cqw #c96b66}
-#algar-mood-panel .mood-hint{margin:.5cqw 0 0;text-align:center;font:400 clamp(10px,.95cqw,18px)/1.35 system-ui;color:#e5d7c0}
-@media(max-width:600px){#stage #prologue #algar-mood-panel:not([hidden]){left:25%;width:50%;padding:5px 8px;top:2%}}
-@media(prefers-reduced-motion:reduce){#algar-mood-panel .mood-pointer{transition:none}}
+#algar-mood-panel[hidden]{display:none!important}
+#algar-mood-panel{
+ position:absolute;z-index:4;top:7%;width:11.6%;height:51%;box-sizing:border-box;
+ display:flex;flex-direction:column;align-items:center;text-align:center;pointer-events:none;
+ padding:1cqw .38cqw;gap:.32cqw;color:#ffebc3;text-shadow:0 1px 3px #000;
+ font:500 clamp(9px,1.04cqw,26px)/1.16 Georgia,serif;
+ background:linear-gradient(to right,#0e111be6,#10131fb8 66%,transparent);
+}
+#algar-mood-panel[data-side=left]{left:var(--back-inset)}
+#algar-mood-panel[data-side=right]{right:var(--back-inset);background:linear-gradient(to left,#0e111be6,#10131fb8 66%,transparent)}
+#algar-mood-panel strong{font-size:1.13em;overflow-wrap:anywhere;max-width:100%}
+#algar-mood-panel small{color:#ead8ba;font:400 .86em/1.2 system-ui}
+#algar-mood-panel span{font-weight:bold;max-width:100%;overflow-wrap:anywhere}
+#algar-mood-panel [role=meter]{position:relative;flex:1;min-height:2cqw;width:clamp(5px,.56cqw,16px);margin:.74cqw 0;border-radius:1cqw;
+ background:linear-gradient(to bottom,#ed3d40,#e78040 25%,#efcf86 50%,#8bcba1 72%,#24c783);
+ box-shadow:0 0 0 1px #e4c18588,0 0 .65cqw #000}
+#algar-mood-panel i{position:absolute;top:50%;left:50%;width:clamp(8px,.94cqw,25px);aspect-ratio:1;transform:translate(-50%,-50%) rotate(45deg);background:#fff1c8;border:1px solid #6b461c;box-shadow:0 0 .45cqw #ffdb91}
 `;document.head.append(moodStyle);
 function moodLocal(ru,en,es){return ({ru,en,es})[lang]||ru;}
-function moodLabelFor(m){return m.quarrel?moodLocal('Ссора','Quarrel','Discusión'):m.value<30?moodLocal('Раздражён','Annoyed','Molesto'):m.value<45?moodLocal('Насторожен','Wary','Receloso'):m.value<65?moodLocal('Нейтрально','Neutral','Neutral'):m.value<85?moodLocal('Расположен','Receptive','Receptivo'):moodLocal('Дружелюбно','Friendly','Amistoso');}
-function renderMood(s,row){
- if(!s||s.layout||row?.thought||s.guardChoiceWaiting||!s.moodRevealed){moodPanel.hidden=true;return;}
+function moodLabelFor(m){
+ if(m.quarrel)return moodLocal('Ссора','Quarrel','Pelea');
+ if(m.value<15)return moodLocal('Агрессия','Aggression','Agresividad');
+ if(m.value<30)return moodLocal('Враждебность','Hostility','Hostilidad');
+ if(m.value<45)return moodLocal('Недоверие','Distrust','Desconfianza');
+ if(m.value<60)return moodLocal('Нейтральное','Neutral','Neutral');
+ if(m.value<75)return moodLocal('Симпатия','Warmth','Simpatía');
+ if(m.value<90)return moodLocal('Доверие','Trust','Confianza');
+ return moodLocal('Дружба · поможет без отказа','Friendship · always helps','Amistad · siempre ayuda');
+}
+let moodSlide=null,moodOwner=null,moodLeaving=false;
+function moveMood(out){
+ const start=getComputedStyle(moodPanel).transform;
+ moodSlide?.cancel();moodSlide=null;moodLeaving=out;
+ const edge='translateX('+(moodPanel.dataset.side==='right'?1:-1)*(moodPanel.offsetWidth+Number(moodPanel.dataset.inset)*betaRoot.clientWidth/100+3)+'px)';
+ if(!editorMotionEnabled()||!moodPanel.animate){moodPanel.hidden=out;return;}
+ const from=start==='none'&&!out?edge:start;
+ const slide=moodSlide=moodPanel.animate([{transform:from},{transform:out?edge:'translateX(0)'}],choiceMotionTiming);
+ slide.onfinish=()=>{if(slide!==moodSlide)return;moodSlide=null;moodPanel.hidden=out;};
+}
+function hideMood(s,immediate=false){
+ s.moodWho='';s.moodThrough=null;
+ if(moodOwner!==s)return;
+ if(immediate){moodSlide?.cancel();moodSlide=null;moodPanel.hidden=true;moodOwner=null;}
+ else if(!moodLeaving&&!moodPanel.hidden)moveMood(true);
+}
+function renderMood(s){
  const who=s.moodWho;
- if(!who||!s.moodStore.has(who)){moodPanel.hidden=true;return;}
+ if(!who||s.layout){hideMood(s);return;}
+ const frame=s.actors.get(who)?.frame||editorPosition(choiceSpeakerRow(s.rows,s.index,who),s);
+ const side=frame.flip?'right':'left';
+ const enter=moodPanel.hidden||moodOwner!==s||moodLeaving||moodPanel.dataset.side!==side;
+ if(enter&&(moodOwner!==s||moodPanel.dataset.side!==side)){moodSlide?.cancel();moodSlide=null;}
+ moodOwner=s;moodPanel.dataset.side=side;
+ const center=frame.left+frame.w/2;
+ const inset=Math.max(0,(frame.flip?100-center:center)-frame.w*.23-11.6);
+ moodPanel.dataset.inset=String(inset);
+ moodPanel.style.setProperty('--back-inset',inset+'%');
  const m=moodGet(s.moodStore,who);
- moodName.textContent=s.chars.get(who)?.name||who;moodLabel.textContent=moodLabelFor(m);moodTrack.setAttribute('aria-label',moodName.textContent);moodTrack.setAttribute('aria-valuenow',String(m.value));moodTrack.setAttribute('aria-valuetext',moodLabel.textContent);moodPointer.style.left=m.value+'%';
- [...moodMarks.children].forEach((el,i)=>el.classList.toggle('on',i<(m.quarrel?3:m.angry)));
- moodHint.hidden=!s.moodJustExplained;
- moodHint.textContent=moodLocal('Слова меняют настроение, но реакция не всегда предсказуема. Три злых ответа приводят к ссоре.','Words affect mood, but reactions are not always predictable. Three hostile answers cause a quarrel.','Las palabras cambian el ánimo, pero la reacción no siempre es predecible. Tres respuestas hostiles provocan una discusión.');
+ moodName.textContent=s.chars.get(who)?.name||who;
+ moodCaption.textContent=moodLocal('Отношение к вам','Attitude toward you','Actitud hacia ti');
+ moodLabel.textContent=moodLabelFor(m);
+ moodTrack.setAttribute('aria-label',moodName.textContent+' · '+moodCaption.textContent);
+ moodTrack.setAttribute('aria-valuenow',String(m.value));moodTrack.setAttribute('aria-valuetext',moodLabel.textContent);
+ moodPointer.style.transition=!enter&&editorMotionEnabled()?'top .38s ease':'none';
+ moodPointer.style.top=m.value+'%';
  moodPanel.hidden=false;
+ if(enter)moveMood(false);
+}
+function choiceMoodTarget(option,current,previous){
+ const id=option.responder||previous?.speaker||current.speaker;
+ return id&&id!=='irel'?id:'';
 }
 function quarrelText(id){const cfg=moodConfig(id);if(cfg.quarrelText?.trim())return cfg.quarrelText;return id==='alan'?moodLocal('Каор, довольно. Я не собираюсь продолжать этот разговор.','Kaor, enough. I’m not continuing this conversation.','Kaor, basta. No voy a seguir con esta conversación.'):moodLocal('Достаточно. На этом наш разговор окончен.','Enough. This conversation is over.','Basta. Esta conversación ha terminado.');}
 function defaultGuardChoices(){return (guardChoiceOptions[lang]||guardChoiceOptions.ru).map(([text,reply],i)=>({text,reply,speaker:'irel',responder:'alan',target:'',moodDelta:[-20,0,15][i],angry:i===0,outcomes:guardDefaultOutcomes(i)}));}
@@ -714,27 +763,38 @@ function openGuardReplyChoice(s){
  if(s!==editorDialogue||s.guardChoiceWaiting)return;
  const options=(s.rows[s.index].choices||[]).filter(o=>o.text?.trim());if(!options.length)return;
  const context=snapshotChoiceContext(s);
- s.guardChoiceWaiting=true;s.moodRevealed=false;s.moodJustExplained=false;moodPanel.hidden=true;next.hidden=true;next.disabled=true;
+ s.guardChoiceWaiting=true;s.moodThrough=null;next.hidden=true;next.disabled=true;
  const current=s.rows[s.index],previous=previousChoiceLine(s),speakerRow=id=>choiceSpeakerRow(s.rows,s.index,id);
  const speakers=[...new Set(options.map(o=>o.speaker||'irel'))];
+ const targets=options.map(o=>choiceMoodTarget(o,current,previous));
+ s.moodWho=targets.includes(previous?.speaker)?previous.speaker:targets.find(Boolean)||'';
  s.choiceRow=speakerRow(current.speaker||speakers[0]);s.roster=editorRoster([...s.rows,...speakers.map(speakerRow)]);s.groups=editorGroupRows([...s.rows,...speakers.map(speakerRow)]);
  const title=previous?({ru:'Что ответить?',en:'What do you say?',es:'¿Qué respondes?'})[lang]:({ru:'Что сказать?',en:'What to say?',es:'¿Qué decir?'})[lang];guardChoicePanel.setAttribute('aria-label',title);guardChoicePanel.replaceChildren();const groups=new Map();
  for(const id of speakers){const group=document.createElement('section'),heading=document.createElement('h3');group.className='ae-choice-group';group.dataset.speaker=id;group.dataset.side=speakerRow(id).side;heading.textContent=(s.presentation==='history'||speakers.length>1?(s.chars.get(id)?.name||id)+' · ':'')+title;group.append(heading);choiceDiamonds(group);guardChoicePanel.append(group);groups.set(id,group);}
  for(const option of options){
   const button=document.createElement('button');button.type='button';button.textContent=option.text;
+  const inspect=()=>{if(editorDialogue!==s||!s.guardChoiceWaiting)return;
+   const who=choiceMoodTarget(option,current,previous);
+   if(who!==s.moodWho){s.moodWho=who;renderMood(s);}
+  };
+  button.addEventListener('focus',inspect);
+  button.addEventListener('pointerenter',ev=>{if(ev.pointerType==='mouse')inspect();});
   button.addEventListener('click',ev=>{
    ev.stopPropagation();if(editorDialogue!==s||!s.guardChoiceWaiting)return;
    const selectionOrigin={bounds:button.getBoundingClientRect(),historyBounds:window.algarBetaCaptureChoiceHistory?.()};
-   s.guardChoiceWaiting=false;s.choiceRow=null;closeGuardReplyChoice();s.moodJustExplained=!(s.preview?s.tutorialSeen:s.sandbox?interactionTestTutorialSeen:moodTutorialSeen);if(s.preview)s.tutorialSeen=true;else if(s.sandbox)interactionTestTutorialSeen=true;else moodTutorialSeen=true;
+   s.guardChoiceWaiting=false;s.choiceRow=null;closeGuardReplyChoice();
    const current=s.rows[s.index];s.rows[s.index]={...current,choices:[]};
    const make=(speaker,text)=>{const prior=[...s.rows.slice(0,s.index+1)].reverse().find(r=>r.speaker===speaker)||{};const {choices,rowType,noPrevious,...rest}=prior;return {...rest,speaker,text,...(current.nativeSlot!=null?{nativeSlot:current.nativeSlot}:{}),pose:prior.pose||'',side:prior.side||(speaker===current.speaker?current.side:current.side==='left'?'right':'left'),thought:false,hideAfter:false};};
-   const responder=option.responder||previous?.speaker||current.speaker;let quarrel=false,m=null,record=null;
-   if(responder&&responder!=='irel'){record=moodChoiceRecord(s,moodChoiceKey(s,current,option,responder));const delta=Number(option.moodDelta)||0;m=moodApply(moodGet(s.moodStore,responder),delta>0&&record.rewarded?0:delta,option.angry);if(delta>0)record.rewarded=true;s.moodStore.set(responder,m);s.moodWho=responder;s.moodRevealed=true;quarrel=m.quarrel;}
+   const responder=option.responder||previous?.speaker||current.speaker;s.moodWho=choiceMoodTarget(option,current,previous);let quarrel=false,m=null,record=null;
+   if(responder&&responder!=='irel'){record=moodChoiceRecord(s,moodChoiceKey(s,current,option,responder));const delta=Number(option.moodDelta)||0;m=moodApply(moodGet(s.moodStore,responder),delta>0&&record.rewarded?0:delta,option.angry);if(delta>0)record.rewarded=true;s.moodStore.set(responder,m);quarrel=m.quarrel;}
    const first=make(option.speaker||'irel',option.text);first.pose=choiceSpokenPose(current,option,first.pose);const spoken=[first];
    if(quarrel){const cfg=moodConfig(responder);const variant=moodOutcomePick(cfg.quarrelOutcomes??moodDefaultQuarrelOutcomes(responder),m.value,record.quarrelRoll,cfg.quarrelWeight);spoken.push(make(responder,variant?.reply?.trim()||quarrelText(responder)));s.rows.splice(s.index+1);s.choiceTarget=variant?.target||cfg.quarrelTarget||JSON.stringify(['finish']);}
    else{const variant=m?moodOutcomePick(option.outcomes,m.value,record.roll,option.outcomeWeight):null;const reply=variant?.reply?.trim()||option.reply;const target=variant?variant.target:option.target;if(reply?.trim())spoken.push(make(responder,reply));if(target){s.rows.splice(s.index+1);s.choiceTarget=target;}}
    const silentReaction=applyChoiceReactionPose(spoken,option,responder,make);
    markChoiceExchange(spoken);
+   // A scripted answer can also be the next ordinary line in the conversation.
+   const following=s.rows[s.index+1];
+   s.moodThrough=spoken[1]||(following?.speaker===responder&&following.rowType!=='choices'&&!following.thought?following:first);
    s.directChoiceOrigin=spoken[0].choiceSpoken?selectionOrigin:null;
    s.rows.splice(s.index+1,0,...spoken);
    const actorRows=silentReaction?[...s.rows,silentReaction]:s.rows;
@@ -778,6 +838,7 @@ function editorAdvanceDialogue(){
  if(s.rows[s.index]?.choices?.some(o=>o.text?.trim())){openGuardReplyChoice(s);return;}
  const outgoing=s.rows[s.index],incoming=s.rows[s.index+1],linked=!!(outgoing?.choiceSpoken&&incoming?.choiceResponse&&outgoing.speaker!==incoming.speaker);
  // The consumed choice is an empty control row, not a history line.
+ if(outgoing===s.moodThrough)hideMood(s);
  if(outgoing?.rowType!=='choices')window.algarBetaSyncDialogueHistory?.();
  const responseContext=linked?snapshotChoiceContext(s,outgoing):null;
  if(responseContext&&s.directChoiceOrigin)responseContext.bounds=s.directChoiceOrigin.bounds;
@@ -790,13 +851,14 @@ function editorAdvanceDialogue(){
   if(linked&&s.directChoiceOrigin){window.algarBetaSyncDialogueHistory?.();s.directChoiceOrigin=null;}
   return;
  }
- if(!editorMotionEnabled()||!s.actors.size){editorDialogueEnd(true);return;}
+ if(!editorMotionEnabled()||(!s.actors.size&&moodPanel.hidden)){editorDialogueEnd(true);return;}
  s.finishing=true;next.disabled=true;next.style.pointerEvents='none';
  for(const actor of [...s.actors.values()])editorDismissActor(s,actor);
- s.finishTimer=setTimeout(()=>{if(editorDialogue===s)editorDialogueEnd(true);},editorActorDuration+30);
+ const exitDuration=moodOwner===s&&moodLeaving&&!moodPanel.hidden?Math.max(editorActorDuration,choiceMotionTiming.duration):editorActorDuration;
+ s.finishTimer=setTimeout(()=>{if(editorDialogue===s)editorDialogueEnd(true);},exitDuration+30);
 }
 function editorDialogueEnd(completed=false){
- const s=editorDialogue;if(!s)return;closeGuardReplyChoice();moodPanel.hidden=true;editorDialogue=null;clearTimeout(s.finishTimer);for(const actor of s.actors.values()){endProjection(actor);clearTimeout(actor.exitTimer);}s.observer?.disconnect();window.removeEventListener('resize',s.resize);s.cleanup?.();
+ const s=editorDialogue;if(!s)return;closeGuardReplyChoice();hideMood(s,true);editorDialogue=null;clearTimeout(s.finishTimer);for(const actor of s.actors.values()){endProjection(actor);clearTimeout(actor.exitTimer);}s.observer?.disconnect();window.removeEventListener('resize',s.resize);s.cleanup?.();
  for(const [el,[value,priority]] of s.controls)el.style.setProperty('display',value,priority);
  root.classList.remove('ae-dialogue-running');for(const img of editorActor.querySelectorAll('img')){img.onerror=null;img.onload=null;img.removeAttribute('src');}editorActor.replaceChildren();editorActor.hidden=true;editorActor.style.display='none';
  nav.hidden=s.navHidden;dialog.hidden=s.dialogHidden;name.textContent=s.oldName;line.textContent=s.oldLine;dialog.dataset.side=s.side||'';dialog.dataset.speaker=s.speaker||'';next.hidden=s.nextHidden;next.disabled=s.nextDisabled;next.style.pointerEvents=s.nextPointer;dialog.className=s.classes;dialog.style.transform=s.oldTransform;for(const k of ['--ae-window-x','--ae-window-y','--ae-window-scale'])dialog.style.removeProperty(k);
@@ -856,7 +918,7 @@ const editorJump=window.algarStoryJump;
 window.algarStoryJump=function(target){if(target.startsWith('floor:')&&vestibuleAliases.has(target.slice(6)))target='floor:vestibule';if(window.algarSceneCatalog?.archived('story:'+target))throw Error('Сцена в корзине');editorCheckpoint=null;const result=editorJump(target);editorCheckpoint='story:'+target;editorCheckpointSignature=editorStateSignature();return result;};
 let customRoom=null,customSnapshot=null;
 function exitCustomRoom(){if(!customRoom)return;const s=customSnapshot;customRoom=null;customSnapshot=null;cleanNav();for(const [el,hidden,display] of s.nodes){el.hidden=hidden;el.style.display=display;}bg.setAttribute('src',s.src);bg.style.cssText=s.bgStyle;nav.replaceChildren(...s.nav);nav.hidden=s.navHidden;mode=s.mode;committeeCurrent=s.room;busy=s.busy;editorCheckpoint=s.checkpoint;editorCheckpointSignature=editorStateSignature();}
-function enterCustomRoom(id,record){if(!record||!prologueActive||busy)return false;if(isInteractionTest(id)&&!isInteractionTest(customRoom)){interactionTestMood.clear();interactionTestMemory.clear();interactionTestTutorialSeen=false;}if(!customRoom){customSnapshot={src:bg.getAttribute('src'),bgStyle:bg.style.cssText,nav:Array.from(nav.children).filter(e=>!e.dataset.aeExtra),navHidden:nav.hidden,mode,room:committeeCurrent,busy,checkpoint:editorCheckpoint,nodes:[...betaRoot.children,...root.children].filter(e=>![bg,nav,betaRoot].includes(e)&&!e.id.startsWith('algar-')&&!e.id.startsWith('ae-')).map(e=>[e,e.hidden,e.style.display])};}cleanNav();for(const [el] of customSnapshot.nodes)el.hidden=true;customRoom=id;mode='custom-editor';busy=false;bg.hidden=false;bg.style.transform='none';bg.style.display=record.background?'':'none';if(record.background)bg.src=record.background;nav.hidden=false;committeeCaption.hidden=false;committeeCaption.textContent=record.name;if(isInteractionTest(id)){back.hidden=false;back.textContent=labels[lang].menu;hallSceneArt.sync();window.algarBetaBackgrounds?.refresh?.();}return true;}
+function enterCustomRoom(id,record){if(!record||!prologueActive||busy)return false;if(isInteractionTest(id)&&!isInteractionTest(customRoom)){interactionTestMood.clear();interactionTestMemory.clear();}if(!customRoom){customSnapshot={src:bg.getAttribute('src'),bgStyle:bg.style.cssText,nav:Array.from(nav.children).filter(e=>!e.dataset.aeExtra),navHidden:nav.hidden,mode,room:committeeCurrent,busy,checkpoint:editorCheckpoint,nodes:[...betaRoot.children,...root.children].filter(e=>![bg,nav,betaRoot].includes(e)&&!e.id.startsWith('algar-')&&!e.id.startsWith('ae-')).map(e=>[e,e.hidden,e.style.display])};}cleanNav();for(const [el] of customSnapshot.nodes)el.hidden=true;customRoom=id;mode='custom-editor';busy=false;bg.hidden=false;bg.style.transform='none';bg.style.display=record.background?'':'none';if(record.background)bg.src=record.background;nav.hidden=false;committeeCaption.hidden=false;committeeCaption.textContent=record.name;if(isInteractionTest(id)){back.hidden=false;back.textContent=labels[lang].menu;hallSceneArt.sync();window.algarBetaBackgrounds?.refresh?.();}return true;}
 function editorCheckpointKey(){if(customRoom)return customRoom;if(editorCheckpoint&&editorCheckpointSignature!==editorStateSignature())editorCheckpoint=null;return editorCheckpoint;}
 // Story dialogue text overrides are independent of the one-shot story flags.
 const guardStoryNames={first:'Первый разговор с охраной',repeat:'Повторный отказ охраны'};
@@ -896,7 +958,7 @@ function playGuardStory(phase,lastOnly=false){
  return started;
 }
 const guardDialoguePriorGo=go;go=function(){if(editorDialogue){editorAdvanceDialogue();return;}return guardDialoguePriorGo();};
-const guardDialoguePriorLeave=leave;leave=function(...args){const s=editorDialogue;if(s){s.onEnd=null;s.layout=null;editorDialogueEnd(false);}if(customRoom)exitCustomRoom();interactionTestMood.clear();interactionTestMemory.clear();interactionTestTutorialSeen=false;return guardDialoguePriorLeave.apply(this,args);};
+const guardDialoguePriorLeave=leave;leave=function(...args){const s=editorDialogue;if(s){s.onEnd=null;s.layout=null;editorDialogueEnd(false);}if(customRoom)exitCustomRoom();interactionTestMood.clear();interactionTestMemory.clear();return guardDialoguePriorLeave.apply(this,args);};
 function guardStoryText(phase,index,fallback){const value=window.algarBetaGuardLine?.(phase,lang,index);return typeof value==='string'?value:fallback;}
 const originalGuardShow=show;
 show=function(i){originalGuardShow(i);if(prologueActive&&mode==='story'&&i>=0&&i<=guardRefusalIndex&&script[i]?.[0]===3&&window.algarBetaGuardDialogue?.('first',lang)?.lines?.length===guardRefusalIndex+1)line.textContent=guardStoryText('first',i,line.textContent);};
