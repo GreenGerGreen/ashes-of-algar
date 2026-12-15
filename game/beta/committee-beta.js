@@ -547,6 +547,10 @@ function editorLayout(){
  const title=document.createElement('strong');title.textContent=common?'Общий масштаб и положение · все участники':'Расположение персонажа и окна';bar.append(title);
  const btn=(text,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;bar.append(b);return b;};
  const listeners=[];const drag=(el,move,begin)=>{let d=null;const down=e=>{if(e.target.closest('button,input,select'))return;e.preventDefault();e.stopPropagation();d={id:e.pointerId,x:e.clientX,y:e.clientY,...begin()};el.setPointerCapture(e.pointerId);};const moving=e=>{if(d?.id!==e.pointerId)return;move(d,e);};const up=e=>{if(d?.id===e.pointerId)d=null;};const old=el.style.pointerEvents,oldTouch=el.style.touchAction;el.style.pointerEvents='auto';el.style.touchAction='none';for(const [event,fn] of [['pointerdown',down],['pointermove',moving],['pointerup',up],['pointercancel',up]])el.addEventListener(event,fn);listeners.push(()=>{el.style.pointerEvents=old;el.style.touchAction=oldTouch;for(const [event,fn] of [['pointerdown',down],['pointermove',moving],['pointerup',up],['pointercancel',up]])el.removeEventListener(event,fn);});};
+ // The same shared baseline is visible in both individual and group layout.
+ const guide=document.createElement('div');guide.dataset.aeLayout='';guide.style.cssText='position:absolute;left:0;right:0;height:0;border-top:2px solid #ff655d;pointer-events:none;z-index:10000';
+ const guideLabel=document.createElement('span');guideLabel.style.cssText='position:absolute;right:2%;bottom:4px;background:#8b342f;color:#fff;padding:3px 7px;border-radius:4px;font:12px system-ui';guide.append(guideLabel);root.append(guide);
+ s.updateFloorGuide=()=>{const floor=100+s.y;guide.style.top=Math.max(.2,Math.min(99.8,floor))+'%';guide.style.borderTopStyle=floor<0||floor>100?'dashed':'solid';guideLabel.textContent='Общая нижняя линия · '+Math.round(floor)+'%'+(floor<0||floor>100?' (за сценой)':'');};s.updateFloorGuide();listeners.push(()=>{guide.remove();s.updateFloorGuide=null;});
  if(common){
   const label=document.createElement('label'),input=document.createElement('input'),out=document.createElement('output');
   label.textContent='Масштаб всех героев ';input.type='range';input.min=25;input.max=175;input.step=1;input.value=s.scale;input.setAttribute('aria-label','Масштаб всех героев');out.textContent=input.value+'%';
@@ -554,9 +558,6 @@ function editorLayout(){
   label.append(input,out);bar.append(label);
   btn('100%',()=>{s.scale=100;input.value=100;out.textContent='100%';editorDialogueLine();});
   const hint=document.createElement('span');hint.textContent='Перетащи героев вместе';bar.append(hint);
-  const guide=document.createElement('div');guide.dataset.aeLayout='';guide.style.cssText='position:absolute;left:0;right:0;height:0;border-top:2px solid #ff655d;pointer-events:none;z-index:10000';
-  const guideLabel=document.createElement('span');guideLabel.style.cssText='position:absolute;right:2%;bottom:4px;background:#8b342f;color:#fff;padding:3px 7px;border-radius:4px;font:12px system-ui';guide.append(guideLabel);root.append(guide);
-  s.updateFloorGuide=()=>{const floor=100+s.y;guide.style.top=Math.max(0,Math.min(99.8,floor))+'%';guideLabel.textContent='Общая нижняя линия · '+Math.round(floor)+'%'+(floor<0||floor>100?' (за сценой)':'');};s.updateFloorGuide();listeners.push(()=>{guide.remove();s.updateFloorGuide=null;});
   btn('Выровнять всех по линии',()=>{for(const r of s.rows){r.actorY=null;r.actorFloor=null;r.actorOffsetY=0;}s.alignFloor=true;editorDialogueLine();});
   drag(editorActor,(d,e)=>{const r=betaRoot.getBoundingClientRect();if(!r.width||!r.height)return;s.x=editorBound(d.gx+(e.clientX-d.x)*100/r.width,-100,100,0);s.y=editorBound(d.gy+(e.clientY-d.y)*100/r.height,-100,100,0);editorDialogueLine();},()=>({gx:s.x,gy:s.y}));
   btn('Сбросить положение',()=>{s.x=0;s.y=0;editorDialogueLine();});
@@ -567,10 +568,16 @@ function editorLayout(){
   const grid=window.algarCharacterManager?.heightGrid,standard=grid?.sceneSize??110;
   const slider=(text,min,max,initial,update)=>{const label=document.createElement('label'),input=document.createElement('input'),out=document.createElement('output');label.textContent=text+' ';input.type='range';input.min=min;input.max=max;input.value=initial;input.setAttribute('aria-label',text);out.textContent=input.value+'%';input.oninput=()=>{out.textContent=input.value+'%';update(Number(input.value));editorDialogueLine();};label.append(input,out);bar.append(label);return {input,out};};
   const size=slider('Размер героя',10,200,row.actorSize??standard,v=>row.actorSize=v),win=slider('Размер окна',50,140,row.windowScale??100,v=>row.windowScale=v);
+  const actor=s.actors.get(row.speaker);
+  const readOffset=()=>editorBound((editorPosition(row,s).floor-100-s.y)/(s.scale/100),-100,100,0);
+  const setOffset=v=>{row.actorY=null;row.actorFloor=null;row.actorOffsetY=editorBound(v,-100,100,0);};
+  const offset=slider('Смещение от нижней линии',-100,100,readOffset(),setOffset);offset.input.step='.1';
+  const syncOffset=()=>{const v=Math.round(readOffset()*10)/10;offset.input.value=v;offset.out.textContent=(v>0?'+':'')+v+'%';};
+  const priorGuide=s.updateFloorGuide;s.updateFloorGuide=()=>{priorGuide?.();syncOffset();};syncOffset();
+  btn('На общую линию',()=>{setOffset(0);editorDialogueLine();});
   btn('По ростомеру',()=>{row.actorX=null;row.actorY=null;row.actorFloor=null;row.actorOffsetY=0;row.actorSize=null;size.input.value=standard;size.out.textContent=standard+'%';editorDialogueLine();});
   btn('Сбросить окно',()=>{row.windowX=0;row.windowY=0;row.windowScale=100;win.input.value=100;win.out.textContent='100%';editorDialogueLine();});
-  const actor=s.actors.get(row.speaker);
-  if(actor)drag(actor.node,(d,e)=>{const r=betaRoot.getBoundingClientRect();if(!r.width||!r.height)return;const k=s.scale/100;row.actorX=editorBound(d.cx+(e.clientX-d.x)*100/r.width/k,0,100,50);row.actorY=null;row.actorFloor=null;row.actorOffsetY=editorBound(d.offset+(e.clientY-d.y)*100/r.height/k,-100,100,0);editorDialogueLine();},()=>({cx:50+(actor.frame.left+actor.frame.w/2-s.x-50)/(s.scale/100),offset:(actor.frame.floor-100-s.y)/(s.scale/100)}));
+  if(actor)drag(actor.node,(d,e)=>{const r=betaRoot.getBoundingClientRect();if(!r.width||!r.height)return;const k=s.scale/100;row.actorX=editorBound(d.cx+(e.clientX-d.x)*100/r.width/k,0,100,50);setOffset(d.offset+(e.clientY-d.y)*100/r.height/k);editorDialogueLine();},()=>({cx:50+(actor.frame.left+actor.frame.w/2-s.x-50)/(s.scale/100),offset:readOffset()}));
   drag(dialog,(d,e)=>{row.windowX=editorBound(d.wx+(e.clientX-d.x)*100/Math.max(1,d.w),-50,50,0);row.windowY=editorBound(d.wy+(e.clientY-d.y)*100/Math.max(1,d.h),-50,50,0);editorDialogueLine();},()=>({wx:row.windowX||0,wy:row.windowY||0,w:betaRoot.clientWidth*.77,h:betaRoot.clientHeight*.22}));
  }
  btn('Сохранить',()=>{try{s.layout.onSave(common?{scale:s.scale,x:s.x,y:s.y,alignFloor:!!s.alignFloor}:row);}finally{editorDialogueEnd();}});btn('Отмена',()=>editorDialogueEnd());root.append(bar);
