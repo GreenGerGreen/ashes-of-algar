@@ -252,15 +252,47 @@ function editorAlignArt(actor,row,loaded=false){
  const r=betaRoot.getBoundingClientRect();
  actor.art.style.transform=m.dialogueTransform(row.speaker,actor.loadedSrc,f.w*r.width/100,f.size*r.height/100,loaded?actor.image:null);
 }
+let crystalVoiceBuffer;
+function prepareCrystalVoice(){
+ prepareSound();
+ if(!actx)return;
+ crystalVoiceBuffer??=fetch('assets/sounds/crystal-voice.mp3')
+  .then(r=>{if(!r.ok)throw Error('Crystal voice');return r.arrayBuffer();})
+  .then(bytes=>actx.decodeAudioData(bytes))
+  .catch(()=>{crystalVoiceBuffer=null;return null;});
+}
+function stopCrystalVoice(actor){
+ if(!actor.crystalVoice)return;
+ try{actor.crystalVoice.stop();}catch{}
+ actor.crystalVoice=null;
+}
+async function playCrystalVoice(actor,session,generation){
+ if(actor.voiceGeneration===generation||session.layout||actor.loadedSrc!==castPose('alan',20))return;
+ actor.voiceGeneration=generation;
+ const buffer=await crystalVoiceBuffer;
+ if(!buffer||editorDialogue!==session||session.finishing||actor.exiting||
+    actor.poseGeneration!==generation||!actor.node.isConnected||actor.node.hidden||volume<=0)return;
+ const voice=actx.createBufferSource(),gain=actx.createGain();
+ voice.buffer=buffer;gain.gain.value=Math.min(1,volume/100);
+ voice.connect(gain);gain.connect(actx.destination);
+ actor.crystalVoice=voice;activeSources.add(voice);
+ voice.onended=()=>{
+  activeSources.delete(voice);voice.disconnect();gain.disconnect();
+  if(actor.crystalVoice===voice)actor.crystalVoice=null;
+ };
+ voice.start();
+}
 function editorSetImage(actor,row,session){
  const options=editorPose(row,session),first=options[0],img=actor.image;
  if(!first){actor.node.hidden=true;return;}
  actor.node.hidden=false;
  if(actor.src===first.src&&actor.loadedSrc&&img.getAttribute('src')===actor.loadedUrl){editorAlignArt(actor,row,true);return;}
+ stopCrystalVoice(actor);
+ if(!session.layout&&first.src===castPose('alan',20))prepareCrystalVoice();
  actor.src=first.src;let index=0;const generation=(actor.poseGeneration||0)+1;actor.poseGeneration=generation;
  const ghost=actor.poseGhost;
  const paint=()=>{const option=options[index];if(!option){actor.node.hidden=true;actor.loadedSrc='';img.removeAttribute('src');ghost?.remove();actor.poseGhost=null;return;}actor.loadedSrc=option.src;actor.loadedUrl=option.url;editorAlignArt(actor,row,false);img.src=option.url;};
- const loaded=img.onload;img.onload=()=>{if(editorDialogue!==session||actor.poseGeneration!==generation)return;loaded?.();if(ghost&&actor.poseGhost===ghost){actor.poseGhost=null;img.style.opacity='1';try{img.animate([{opacity:0},{opacity:1}],{duration:editorActorDuration,easing:'ease-in-out'});const fade=ghost.animate([{opacity:1},{opacity:0}],{duration:editorActorDuration,easing:'ease-in-out',fill:'forwards'});fade.onfinish=()=>ghost.remove();fade.oncancel=()=>ghost.remove();}catch{ghost.remove();}}};
+ const loaded=img.onload;img.onload=()=>{if(editorDialogue!==session||actor.poseGeneration!==generation)return;loaded?.();playCrystalVoice(actor,session,generation);if(ghost&&actor.poseGhost===ghost){actor.poseGhost=null;img.style.opacity='1';try{img.animate([{opacity:0},{opacity:1}],{duration:editorActorDuration,easing:'ease-in-out'});const fade=ghost.animate([{opacity:1},{opacity:0}],{duration:editorActorDuration,easing:'ease-in-out',fill:'forwards'});fade.onfinish=()=>ghost.remove();fade.oncancel=()=>ghost.remove();}catch{ghost.remove();}}};
  img.onerror=()=>{if(editorDialogue!==session||actor.poseGeneration!==generation)return;index++;paint();};paint();
  if(ghost){img.style.opacity='0';if(img.complete&&img.naturalWidth)queueMicrotask(()=>{if(actor.poseGhost===ghost&&actor.poseGeneration===generation)img.onload?.();});}
 }
@@ -280,7 +312,7 @@ function editorActorOuter(row,s,f,opponentX){
  return list.length?(center<list[0].x?'left':'right'):(row.side==='right'?'right':'left');
 }
 function editorRemoveActor(s,actor){
- clearTimeout(actor.exitTimer);actor.poseGhost?.remove();actor.image.onerror=null;actor.image.onload=null;actor.image.removeAttribute('src');actor.node.remove();
+ stopCrystalVoice(actor);clearTimeout(actor.exitTimer);actor.poseGhost?.remove();actor.image.onerror=null;actor.image.onload=null;actor.image.removeAttribute('src');actor.node.remove();
  if(s.actors.get(actor.node.dataset.speaker)===actor)s.actors.delete(actor.node.dataset.speaker);
 }
 function editorDismissActor(s,actor){
@@ -635,7 +667,7 @@ function editorAdvanceDialogue(){
  s.finishTimer=setTimeout(()=>{if(editorDialogue===s)editorDialogueEnd(true);},editorActorDuration+30);
 }
 function editorDialogueEnd(completed=false){
- const s=editorDialogue;if(!s)return;closeGuardReplyChoice();moodPanel.hidden=true;editorDialogue=null;clearTimeout(s.finishTimer);for(const actor of s.actors.values())clearTimeout(actor.exitTimer);s.observer?.disconnect();window.removeEventListener('resize',s.resize);s.cleanup?.();
+ const s=editorDialogue;if(!s)return;closeGuardReplyChoice();moodPanel.hidden=true;editorDialogue=null;clearTimeout(s.finishTimer);for(const actor of s.actors.values()){stopCrystalVoice(actor);clearTimeout(actor.exitTimer);}s.observer?.disconnect();window.removeEventListener('resize',s.resize);s.cleanup?.();
  for(const [el,[value,priority]] of s.controls)el.style.setProperty('display',value,priority);
  root.classList.remove('ae-dialogue-running');for(const img of editorActor.querySelectorAll('img')){img.onerror=null;img.onload=null;img.removeAttribute('src');}editorActor.replaceChildren();editorActor.hidden=true;editorActor.style.display='none';
  nav.hidden=s.navHidden;dialog.hidden=s.dialogHidden;name.textContent=s.oldName;line.textContent=s.oldLine;dialog.dataset.side=s.side||'';dialog.dataset.speaker=s.speaker||'';next.hidden=s.nextHidden;next.disabled=s.nextDisabled;next.style.pointerEvents=s.nextPointer;dialog.className=s.classes;dialog.style.transform=s.oldTransform;for(const k of ['--ae-window-x','--ae-window-y','--ae-window-scale'])dialog.style.removeProperty(k);
