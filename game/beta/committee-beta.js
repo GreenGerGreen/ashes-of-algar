@@ -664,8 +664,9 @@ const moodName=document.createElement('strong'),moodCaption=document.createEleme
 const moodTrack=document.createElement('div'),moodPointer=document.createElement('i');
 moodTrack.setAttribute('role','meter');moodTrack.setAttribute('aria-valuemin','0');moodTrack.setAttribute('aria-valuemax','100');
 moodTrack.append(moodPointer);moodPanel.append(moodName,moodTrack,moodCaption,moodLabel);
-// Paint above the portrait layer, below the dialogue controls.
-betaRoot.insertBefore(moodPanel,dialog);
+// Stay inside p-world: the dialogue is a sibling of p-world, not its child.
+// A higher local stacking level puts the meter above the portraits.
+betaRoot.append(moodPanel);
 const moodStyle=document.createElement('style');moodStyle.textContent=`
 #algar-mood-panel[hidden]{display:none!important}
 #algar-mood-panel{
@@ -872,7 +873,7 @@ function openGuardReplyChoice(s){
    const current=s.rows[s.index];s.rows[s.index]={...current,choices:[]};
    const make=(speaker,text)=>{const prior=[...s.rows.slice(0,s.index+1)].reverse().find(r=>r.speaker===speaker)||{};const {choices,rowType,noPrevious,...rest}=prior;return {...rest,speaker,text,...(current.nativeSlot!=null?{nativeSlot:current.nativeSlot}:{}),pose:prior.pose||'',side:prior.side||(speaker===current.speaker?current.side:current.side==='left'?'right':'left'),thought:false,hideAfter:false};};
    const responder=option.responder||previous?.speaker||current.speaker;s.moodWho=choiceMoodTarget(option,current,previous);let quarrel=false,m=null,record=null;
-   if(responder&&responder!=='irel'){const before=moodGet(s.moodStore,responder);record=moodChoiceRecord(s,moodChoiceKey(s,current,option,responder));const delta=Number(option.moodDelta)||0;m=moodApply(before,delta>0&&record.rewarded?0:delta,option.angry);if(delta>0)record.rewarded=true;s.moodStore.set(responder,m);quarrel=m.quarrel;animateMoodChange(s,before,m);}
+   if(responder&&responder!=='irel'){const before=moodGet(s.moodStore,responder);record=moodChoiceRecord(s,moodChoiceKey(s,current,option,responder));const delta=Number(option.moodDelta)||0;m=moodApply(before,delta>0&&record.rewarded?0:delta,option.angry);if(delta>0)record.rewarded=true;s.moodStore.set(responder,m);quarrel=m.quarrel;try{animateMoodChange(s,before,m);}catch(error){console.warn('Mood feedback',error);}}
    const first=make(option.speaker||'irel',option.text);first.pose=choiceSpokenPose(current,option,first.pose);const spoken=[first];
    if(quarrel){const cfg=moodConfig(responder);const variant=moodOutcomePick(cfg.quarrelOutcomes??moodDefaultQuarrelOutcomes(responder),m.value,record.quarrelRoll,cfg.quarrelWeight);spoken.push(make(responder,variant?.reply?.trim()||quarrelText(responder)));s.rows.splice(s.index+1);s.choiceTarget=variant?.target||cfg.quarrelTarget||JSON.stringify(['finish']);}
    else{const variant=m?moodOutcomePick(option.outcomes,m.value,record.roll,option.outcomeWeight):null;const reply=variant?.reply?.trim()||option.reply;const target=variant?variant.target:option.target;if(reply?.trim())spoken.push(make(responder,reply));if(target){s.rows.splice(s.index+1);s.choiceTarget=target;}}
