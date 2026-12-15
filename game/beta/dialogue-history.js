@@ -64,10 +64,18 @@
  const localized=(ru,en,es)=>({ru,en,es})[lang]??ru;
  const nativeRow=(slot,speaker,text,thought=false,side='right',sceneId=null)=>({slot:String(slot),sceneId,speaker,text:String(text??''),thought,side,pose:'',hideAfter:false});
  const simple=(speaker,text,thought=false,side='right',sceneId=null)=>[nativeRow('0',speaker,text,thought,side,sceneId)];
+ function nativeBeat(id,slot){
+  const n=Number(slot);
+  if(id==='katrin'){const [k,i]=prologueKatrinBeats[n]||[13,1],handover=katrinDialogue[n]?.[5]==='handover';return [{speaker:'katrin',side:'left',pose:castPose('katrin',k),actorX:handover?36.75:25},{speaker:'irel',side:'right',pose:castPose('irel',i),actorX:handover?63.25:75}];}
+  if(id==='beta-office'){const [i,k]=prologueOfficeBeats[n]||[1,2];return [{speaker:'irel',side:'left',pose:castPose('irel',i)},{speaker:'kelt',side:'right',pose:castPose('kelt',k)}];}
+  if(id==='interrogation-story'){const [i,e]=roomBeats[n-guardRefusalIndex-2]||[1,1];return [i?{speaker:'irel',side:'left',pose:castPose('irel',i)}:null,e?{speaker:'el',side:'right',pose:castPose('el',e)}:null].filter(Boolean);}
+  return [];
+ }
+ function nativeDefaultRow(id,row){const beat=nativeBeat(id,row.slot).find(x=>x.speaker===row.speaker);return beat?{...row,pose:beat.pose,side:beat.side,...(beat.actorX!=null?{actorX:beat.actorX}:{})}:row;}
  function nativeRows(id){
-  if(id==='interrogation-story')return script.flatMap((r,i)=>r[0]!==3&&r[1]?[nativeRow(i,r[1],localized(r[3],r[4],r[5]),false,r[1]==='el'?'right':'left',r[0])]:[]);
-  if(id==='katrin')return katrinDialogue.map((r,i)=>nativeRow(i,r[0],localized(r[2],r[3],r[4]),false,r[0]==='irel'?'right':'left',14));
-  if(id==='beta-office')return ALGAR_KELT_DIALOGUES.map((r,i)=>nativeRow(i,r[0],localized(r[3],r[4],r[5]),false,r[0]==='irel'?'left':'right',17));
+  if(id==='interrogation-story')return script.flatMap((r,i)=>r[0]!==3&&r[1]?[nativeDefaultRow(id,nativeRow(i,r[1],localized(r[3],r[4],r[5]),false,r[1]==='el'?'right':'left',r[0]))]:[]);
+  if(id==='katrin')return katrinDialogue.map((r,i)=>nativeDefaultRow(id,nativeRow(i,r[0],localized(r[2],r[3],r[4]),false,r[0]==='katrin'?'left':'right',14)));
+  if(id==='beta-office')return ALGAR_KELT_DIALOGUES.map((r,i)=>nativeDefaultRow(id,nativeRow(i,r[0],localized(r[3],r[4],r[5]),false,r[0]==='irel'?'left':'right',17)));
   if(id==='beta-knock')return simple('kelt',localized('Войдите!','Come in!','¡Adelante!'),false,'right',16);
   if(id==='beta-after-office')return simple('irel',localized('С Вэраном я уже поговорила. Придётся искать другой путь.','I’ve already spoken to Veran. I’ll have to find another way.','Ya he hablado con Veran. Tendré que buscar otro camino.'),true,'right',16);
   if(id==='light')return lightLines[lang].map((t,i)=>nativeRow(i,'el',t,false,'right',8));
@@ -90,10 +98,51 @@
   return record.lines.length===1&&row.speaker===original.speaker&&!!row.thought===!!original.thought&&row.side===original.side&&!row.pose&&!row.hideAfter&&!row.choices?.some(o=>o.text?.trim())&&![row.actorX,row.actorY,row.actorFloor,row.actorSize].some(Number.isFinite)&&!row.actorOffsetY&&!row.windowX&&!row.windowY&&(row.windowScale==null||row.windowScale===100)&&(record.dialogueScale==null||record.dialogueScale===100)&&!record.dialogueX&&!record.dialogueY;
  }
  let nativeDepth=0,nativeSerial=0;
+ // An edited continuous native conversation is played as one editor session.
+ // Keep the original numbered checkpoints for camera/scene changes and completion.
+ function groupedRowsForStart(record,source,slot){
+  const first=source[0]?.slot,valid=new Set(source.map(r=>r.slot));let inherited=first;
+  const rows=(record.lines||[]).map(r=>{if(valid.has(r.nativeSlot))inherited=r.nativeSlot;return {...r,nativeSlot:inherited};});
+  if(slot===first)return rows.filter(dialogueRowPlayable);
+  return rows.filter(r=>Number(r.nativeSlot)>=Number(slot)&&dialogueRowPlayable(r));
+ }
+ function applyNativeConversation(id,slot,record){
+  const source=nativeRows(id),stamp=++nativeSerial,t=token,oldMode=mode,scope=window.algarBetaDialogueScope?.();
+  const rows=groupedRowsForStart(record,source,slot),bySlot=new Map(source.map(r=>[r.slot,r]));
+  const extraRoster=[...new Map(source.flatMap(r=>nativeBeat(id,r.slot)).map(r=>[r.speaker,r])).values()];
+  const finish=(target,last)=>{
+   if(t!==token||!prologueActive)return;
+   let kind='';try{kind=JSON.parse(target||'[]')[0];}catch{}
+   if(kind&&kind!=='finish'){window.algarBetaRunChoice?.(target,scope);return;}
+   if(id==='katrin'){katrinPage=katrinDialogue.length-1;betaDirectorAccess=true;betaProp.hidden=true;showAdmin();window.algarBetaDialogueCompleted?.('native:katrin');return;}
+   if(id==='beta-office'){betaKeltPage=ALGAR_KELT_DIALOGUES.length-1;betaOfficeEnd();window.algarBetaDialogueCompleted?.('native:beta-office');return;}
+   if(id==='interrogation-story'){
+    nativeDepth++;try{show(script.length-1);}finally{nativeDepth--;}
+    if(last?.text?.trim()){line.textContent=last.text;dialog.dataset.speaker=last.speaker;dialog.dataset.side=last.side;name.textContent=window.algarBetaEditorBridge?.characters().find(c=>c.id===last.speaker)?.name||last.speaker;dialog.classList.toggle('thought-mode',!!last.thought);}
+    else dialog.hidden=true;
+    window.algarBetaDialogueCompleted?.('native:interrogation-story');
+   }
+  };
+  queueMicrotask(()=>{
+   if(stamp!==nativeSerial||t!==token||!prologueActive||root.hidden||dialog.hidden||editorDialogue||mode!==oldMode||nativeId()!==id||nativeSlot(id)!==slot||root.classList.contains('algar-editor-active'))return;
+   if(!rows.length){finish('',null);return;}
+   root.classList.add('ae-native-edit-play');
+   const started=editorDialogueStart(rows,null,null,{scale:record.dialogueScale??100,x:record.dialogueX??0,y:record.dialogueY??0,presentation:record.dialoguePresentation==='history'?'history':'classic',moodScope:'native:'+id,extraRoster,beforeLine:(s,row)=>{
+    const original=bySlot.get(row.nativeSlot)||source[0],n=Number(original.slot);
+    if(id==='katrin')katrinPage=n;else if(id==='beta-office')betaKeltPage=n;else{idx=n;if(scene!==original.sceneId)setScene(original.sceneId);}
+    const beat=nativeBeat(id,original.slot);
+    for(const entry of beat){if(entry.speaker===row.speaker){if(!row.pose)row.pose=entry.pose;if(row.actorX==null&&entry.actorX!=null)row.actorX=entry.actorX;continue;}const old=s.last.get(entry.speaker);s.last.set(entry.speaker,{...old,...entry,text:'',thought:false,hideAfter:false});}
+    if(id==='katrin'&&original.speaker==='kelt'&&katrinDialogue[n]?.[5]==='reply'&&row.speaker==='kelt'&&!row.pose)row.nativeRemote=true;
+    if(id==='interrogation-story')for(const entry of extraRoster)if(entry.speaker!==row.speaker&&!beat.some(x=>x.speaker===entry.speaker)){s.last.delete(entry.speaker);editorDismissActor(s,s.actors.get(entry.speaker));}
+   },onEnd:(completed,target)=>{root.classList.remove('ae-native-edit-play');if(completed)finish(target,editorDialogue?.rows?.at(-1)||rows.at(-1));}});
+   if(!started){root.classList.remove('ae-native-edit-play');finish('',rows.at(-1));}
+  });
+ }
  function applyNative(){
   if(!prologueActive||root.hidden||dialog.hidden||editorDialogue)return;
   const id=nativeId(),slot=nativeSlot(id),original=nativeRows(id).find(r=>r.slot===slot);
   if(!original)return;
+  const group=window.algarBetaNativeConversationGroup?.(id);if(group){applyNativeConversation(id,slot,group);return;}
   const record=window.algarBetaNativeDialogueOverride?.(id,slot);
   if(!record||!Array.isArray(record.lines))return;
   const rows=record.lines.filter(r=>dialogueRowPlayable(r)),stamp=++nativeSerial,t=token,oldMode=mode,oldScene=scene,scope=window.algarBetaDialogueScope?.(),waitsForAction=next.hidden;
