@@ -252,13 +252,14 @@ function editorAlignArt(actor,row,loaded=false){
  const r=betaRoot.getBoundingClientRect();
  actor.art.style.transform=m.dialogueTransform(row.speaker,actor.loadedSrc,f.w*r.width/100,f.size*r.height/100,loaded?actor.image:null);
 }
-let crystalVoiceBuffer;
+let crystalVoiceBuffer,crystalVoiceSample;
 function prepareCrystalVoice(){
  prepareSound();
  if(!actx)return;
  crystalVoiceBuffer??=fetch('assets/sounds/crystal-voice.mp3')
   .then(r=>{if(!r.ok)throw Error('Crystal voice');return r.arrayBuffer();})
   .then(bytes=>actx.decodeAudioData(bytes))
+  .then(buffer=>crystalVoiceSample=buffer)
   .catch(()=>{crystalVoiceBuffer=null;return null;});
 }
 function stopCrystalVoice(actor){
@@ -289,17 +290,35 @@ function makeCallRevealFrames(){
  }
  return frames;
 }
-function endProjection(actor){
+// Use the ringing part of the same chord. The pitch settles as the call fades.
+function playCallExit(){
+ if(!crystalVoiceSample||!actx||volume<=0)return;
+ const voice=actx.createBufferSource(),gain=actx.createGain(),now=actx.currentTime;
+ voice.buffer=crystalVoiceSample;
+ voice.playbackRate.setValueAtTime(1,now);
+ voice.playbackRate.linearRampToValueAtTime(.84,now+.68);
+ const peak=.84*Math.min(1,volume/100);
+ gain.gain.setValueAtTime(0,now);
+ gain.gain.linearRampToValueAtTime(peak,now+.065);
+ gain.gain.exponentialRampToValueAtTime(peak*.018,now+1.12);
+ gain.gain.linearRampToValueAtTime(0,now+1.24);
+ voice.connect(gain);gain.connect(actx.destination);activeSources.add(voice);
+ voice.onended=()=>{activeSources.delete(voice);voice.disconnect();gain.disconnect();};
+ voice.start(now,.39);voice.stop(now+1.25);
+}
+function endProjection(actor,closing=false){
+ const ring=closing&&actor.projectionKind==='call';
  actor.projectionKind='';
  actor.reveal?.cancel();actor.reveal=null;
  stopCrystalVoice(actor);
+ if(ring)playCallExit();
 }
 function syncProjection(actor,session){
  const img=actor.image;
  if(session.layout||session.finishing||actor.exiting||editorDialogue!==session)return;
  const kind=actor.node.hidden?'':actor.row?.rowType==='call'?'call':actor.loadedSrc===castPose('alan',20)?'list':'';
  if(actor.projectionKind===kind)return;
- endProjection(actor);
+ endProjection(actor,!actor.node.hidden);
  if(!kind||!img.complete||!img.naturalWidth||img.getAttribute('src')!==actor.loadedUrl)return;
  actor.projectionKind=kind;
  if(kind==='call'&&editorMotionEnabled()&&actor.art.animate){
@@ -357,8 +376,8 @@ function editorRemoveActor(s,actor){
 }
 function editorDismissActor(s,actor){
  if(!actor||actor.exiting)return;
+ endProjection(actor,!s.layout);
  if(!editorMotionEnabled()||actor.node.hidden||actor.node.classList.contains('ae-entering')){editorRemoveActor(s,actor);return;}
- endProjection(actor);
  actor.exiting=true;actor.node.classList.add('ae-exiting');
  actor.exitTimer=setTimeout(()=>{if(editorDialogue===s&&actor.exiting)editorRemoveActor(s,actor);},editorActorDuration+20);
 }
@@ -858,7 +877,7 @@ function editorAdvanceDialogue(){
  s.finishTimer=setTimeout(()=>{if(editorDialogue===s)editorDialogueEnd(true);},exitDuration+30);
 }
 function editorDialogueEnd(completed=false){
- const s=editorDialogue;if(!s)return;closeGuardReplyChoice();hideMood(s,true);editorDialogue=null;clearTimeout(s.finishTimer);for(const actor of s.actors.values()){endProjection(actor);clearTimeout(actor.exitTimer);}s.observer?.disconnect();window.removeEventListener('resize',s.resize);s.cleanup?.();
+ const s=editorDialogue;if(!s)return;closeGuardReplyChoice();hideMood(s,true);editorDialogue=null;clearTimeout(s.finishTimer);for(const actor of s.actors.values()){endProjection(actor,completed&&!s.layout);clearTimeout(actor.exitTimer);}s.observer?.disconnect();window.removeEventListener('resize',s.resize);s.cleanup?.();
  for(const [el,[value,priority]] of s.controls)el.style.setProperty('display',value,priority);
  root.classList.remove('ae-dialogue-running');for(const img of editorActor.querySelectorAll('img')){img.onerror=null;img.onload=null;img.removeAttribute('src');}editorActor.replaceChildren();editorActor.hidden=true;editorActor.style.display='none';
  nav.hidden=s.navHidden;dialog.hidden=s.dialogHidden;name.textContent=s.oldName;line.textContent=s.oldLine;dialog.dataset.side=s.side||'';dialog.dataset.speaker=s.speaker||'';next.hidden=s.nextHidden;next.disabled=s.nextDisabled;next.style.pointerEvents=s.nextPointer;dialog.className=s.classes;dialog.style.transform=s.oldTransform;for(const k of ['--ae-window-x','--ae-window-y','--ae-window-scale'])dialog.style.removeProperty(k);
