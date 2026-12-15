@@ -217,6 +217,7 @@ function comparisonControls(stage,chars,id){
  paint();return controls;
 }
 function open(container,characters){host=container;provider=characters;host.hidden=false;draw();store()?.ready.then(()=>{if(host===container&&!host.hidden&&host.querySelector('#algar-character-manager'))draw();}).catch(()=>{});}
+const canonPath=id=>'assets/canon/'+id+'.jpeg?v=325';
 function showCanon(current){
  const id=current.id,profile=window.algarCanon?.profiles?.[id],r=record(id);
  const box=el('dialog'),top=el('div'),body=el('div'),form=el('div');
@@ -229,7 +230,7 @@ function showCanon(current){
  form.style.cssText='flex:1 1 310px;min-width:0';
  const link=(text,path)=>{const a=el('a','',text);a.href=path;a.target='_blank';a.rel='noopener';a.style.color='#65420b';return a;};
  if(profile){
-  const a=link('','assets/canon/'+id+'.jpeg'),img=el('img');img.src=a.href;img.alt='Открыть оригинал · '+current.name;
+  const a=link('',canonPath(id)),img=el('img');img.src=a.href;img.alt='Открыть оригинал · '+current.name;
   a.style.cssText='flex:1 1 330px;min-width:0';img.style.cssText='width:100%;height:auto;display:block';a.append(img,document.createTextNode('Открыть оригинал'));body.append(a);
   form.append(el('strong','',profile[0]),el('p','',profile[1]),el('p','',profile[2]));
  }
@@ -269,6 +270,16 @@ function draw(){
  const addPose=(name,standard=false)=>{const id=current.id,active=pack();if(!name?.trim())return;store()?.pick(async file=>{try{const src=PREFIX+crypto.randomUUID();await store().set(src,file);const r=record(id);r.poses.push(src);r.labels[src]=name.trim().slice(0,100);if(standard){r.reference||=Object.create(null);r.reference[active]=src;if(id==='irel'){r.reference.original=src;r.irelReset=true;}}if(!save())return;window.dispatchEvent(new Event('algar:character-library-change'));if(host&&!host.hidden&&host.querySelector('#algar-character-manager')){selected=id;selectedPose=src;draw();}}catch(e){alert(e.message||'Не удалось добавить изображение');}});};
  const title=el('div','acm-title');title.append(el('strong','',current.name),button('+ Добавить позу / эмоцию',()=>addPose(prompt('Подпись позы / эмоции'))),button('Загрузить стандартную',()=>addPose('Стандартная',true)));title.append(button('Канон и заметки',()=>showCanon(current)));card.append(title);
  const poses=el('div','acm-poses');for(const src of current.poses){const b=button(label(current.id,src),()=>{const scroll=poses.scrollTop;selectedPose=src;draw();host.querySelector('.acm-poses').scrollTop=scroll;});if(src===current.poses[0]){b.title='Первая поза — эталон для сравнения';b.textContent='☆ '+b.textContent;}b.setAttribute('aria-pressed',String(src===selectedPose));poses.append(b);}card.append(poses);
+ if(!selectedPose && window.algarCanon?.profiles?.[current.id]){
+  // Reference sheets belong in the manager, never on the dialogue stage.
+  const preview=button('',()=>showCanon(current)),img=el('img');
+  img.alt='Канон · '+current.name;
+  img.src=canonPath(current.id);
+  img.style.cssText='display:block;max-width:100%;max-height:58dvh;margin:auto';
+  preview.append(img);
+  card.append(preview);
+  return;
+ }
  if(!selectedPose){card.append(el('p','acm-empty','Загрузите изображение персонажа с прозрачным фоном.'));return;}
  const id=current.id,src=selectedPose,activePack=pack(),settings=cleanCalibration(calibration(id,src));
  const allPoses=[...new Set(current.poses.filter(validPose))];if(!allPoses.includes(src))allPoses.push(src);
