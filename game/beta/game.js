@@ -304,8 +304,8 @@ const hallSceneArt=(()=>{
  const layer=document.createElement('div');layer.id='algar-hall-scene-art';layer.hidden=true;layer.setAttribute('aria-hidden','true');
  layer.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:0;display:none';
  const sign=document.createElement('div');sign.id='algar-hall-plaque';
- sign.style.cssText='position:absolute;left:50%;top:47.33%;width:4.2%;height:2.5%;transform:translate(-50%,-50%);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:.027cqw;line-height:1.02;font-family:Georgia,serif;font-weight:400;color:#442c1c;text-shadow:0 0 .013cqw #41291940,0 -.014cqw .011cqw #1d120a96,0 .017cqw .012cqw #efc07d73;opacity:.85;pointer-events:none';
- const lines=[.30,.19,.40].map(size=>{const el=document.createElement('span');el.style.cssText='font-size:'+size+'cqw;white-space:nowrap;';sign.append(el);return el;});
+ sign.style.cssText='position:absolute;left:50%;top:47.33%;width:4.6%;height:2.7%;transform:translate(-50%,-50%);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:.035cqw;line-height:1.04;font-family:Georgia,serif;font-weight:400;color:#322014;text-shadow:0 -.019cqw .006cqw #211208c0,0 .025cqw .009cqw #f4d39ab0;opacity:.98;pointer-events:none';
+ const lines=[.39,.23,.47].map(size=>{const el=document.createElement('span');el.style.cssText='font-size:'+size+'cqw;white-space:nowrap;letter-spacing:-.009cqw;';sign.append(el);return el;});
  const words={ru:['ККМН-2','Королевский комитет магического надзора','КОМНАТА ДОПРОСА'],en:['RCMO-2','Royal Committee of Magical Oversight','INTERROGATION ROOM'],es:['CRVM-2','Comité Real de Vigilancia Mágica','SALA DE INTERROGATORIOS']};
  layer.append(sign);world.insertBefore(layer,arrival);
  function hide(){layer.hidden=true;layer.style.display='none';}
