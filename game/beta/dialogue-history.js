@@ -117,6 +117,27 @@
  }
  function nativeWrap(fn){return function(...args){nativeDepth++;try{return fn.apply(this,args);}finally{if(--nativeDepth===0)applyNative();}};}
  show=nativeWrap(show);renderKatrinLine=nativeWrap(renderKatrinLine);betaRenderOffice=nativeWrap(betaRenderOffice);renderInspection=nativeWrap(renderInspection);hallLine=nativeWrap(hallLine);adminPlaceholder=nativeWrap(adminPlaceholder);openKatrin=nativeWrap(openKatrin);committeeTravel=nativeWrap(committeeTravel);committeeNoArt=nativeWrap(committeeNoArt);closeNote=nativeWrap(closeNote);lightReaction=nativeWrap(lightReaction);showSeatedOpening=nativeWrap(showSeatedOpening);betaLine=nativeWrap(betaLine);
+ // A continuous inspection is one session, even after reordering or adding
+ // thoughts. The notebook keeps its distinct read/not-read alternatives.
+ const priorInspection=guardLook;
+ guardLook=function(key,...args){
+  const id='inspection:'+key,record=window.algarBetaNativeInspectionGroup?.(id);
+  if(!record||!['alan','crest'].includes(key))return priorInspection.call(this,key,...args);
+  if(!prologueActive||mode!=='guard'||busy||editorDialogue||(key==='crest'&&!guardDenied))return;
+  const scope=window.algarBetaDialogueScope?.(),origin=nav.querySelector('[data-look="'+key+'"]'),bounds=origin?.getBoundingClientRect(),t=token;
+  nativeDepth++;try{priorInspection.call(this,key,...args);}finally{nativeDepth--;}
+  if(mode!=='guard-look'||inspectionKey!==key)return;
+  const rows=(record.lines||[]).filter(r=>typeof r.text==='string'&&r.text.trim()).map((r,i)=>({...r,thought:true,pose:r.pose||castPose(r.speaker,key==='alan'?([16,13][i]||13):([1,12,16][i]||16))}));
+  const finish=target=>{if(!prologueActive||t!==token)return;inspectionKey=null;showGuard();if(target)window.algarBetaRunChoice?.(target,scope);else window.algarBetaDialogueCompleted?.('native:'+id);};
+  queueMicrotask(()=>{
+   if(!prologueActive||t!==token||mode!=='guard-look'||inspectionKey!==key||editorDialogue)return;
+   if(root.classList.contains('algar-editor-active')){if(rows[0])line.textContent=rows[0].text;return;}
+   if(!rows.length){finish('');return;}
+   root.classList.add('ae-native-edit-play');
+   const started=editorDialogueStart(rows,bounds?{getBoundingClientRect:()=>bounds}:null,null,{scale:record.dialogueScale??100,x:record.dialogueX??0,y:record.dialogueY??0,presentation:record.dialoguePresentation==='history'?'history':'classic',moodScope:'native:'+id,onEnd:(completed,target)=>{root.classList.remove('ae-native-edit-play');if(completed)finish(target);}});
+   if(!started){root.classList.remove('ae-native-edit-play');finish('');}
+  });
+ };
  window.addEventListener('algar:dialogue-end',()=>root.classList.remove('ae-native-edit-play'));
  // Only completed native blocks returning to the free scene can start a
  // custom continuation. Do not fire on inspection preview or intermediate lines.
