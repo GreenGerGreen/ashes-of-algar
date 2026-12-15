@@ -332,7 +332,7 @@ function editorPreviousPose(session){
  art.style.cssText='position:absolute;inset:0;transform-origin:center bottom;pointer-events:none;';image.alt='';image.decoding='async';image.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;';art.append(image);ghost.append(art);editorActor.append(ghost);
  const paint=()=>{const f=editorPosition(previous,session,false),r=betaRoot.getBoundingClientRect();ghost.style.left=f.left+'%';ghost.style.top=f.top+'%';ghost.style.width=f.w+'%';ghost.style.height=f.size+'%';art.style.scale=f.flip?'-1 1':'1 1';art.style.transform=window.algarCharacterManager?.dialogueTransform(previous.speaker,option.src,f.w*r.width/100,f.size*r.height/100,image)||'none';};image.onload=paint;image.src=option.url;session.previousGhost=ghost;session.previousResize=paint;paint();
 }
-function editorWindow(row){dialog.style.setProperty('--ae-window-x',(row.windowX||0)+'%');dialog.style.setProperty('--ae-window-y',(row.windowY||0)+'%');dialog.style.setProperty('--ae-window-scale',String(editorBound(row.windowScale,50,140,100)/100));}
+function editorWindow(row){dialog.style.setProperty('--ae-window-x',(row.windowX||0)+'%');dialog.style.setProperty('--ae-window-y',((row.windowY||0)*betaRoot.getBoundingClientRect().height*.22/100)+'px');dialog.style.setProperty('--ae-window-scale',String(editorBound(row.windowScale,50,140,100)/100));}
 // Full roster reserves stable positions, but only characters who have spoken are rendered during playback.
 function editorVisibleRoster(s,row,common){
  if(common){const latest=new Map();for(let i=0;i<=s.index;i++)latest.set(s.rows[i].speaker,s.rows[i]);return s.roster.map(first=>latest.get(first.speaker)||first);}
@@ -369,7 +369,7 @@ const guardChoicePanel=document.createElement('section');
 guardChoicePanel.id='guard-reply-choice';guardChoicePanel.dataset.aeLayout='guard-choice';guardChoicePanel.hidden=true;guardChoicePanel.setAttribute('role','group');dialog.append(guardChoicePanel);guardChoicePanel.addEventListener('click',ev=>ev.stopPropagation());
 const guardChoiceStyle=document.createElement('style');guardChoiceStyle.textContent=`
 #stage #prologue #guard-reply-choice[hidden]{display:none!important}
-#stage #prologue #p-dialogue.ae-answering:not(.dh-history){display:block!important;max-height:76%;padding:1.75cqw 2.4cqw 1.65cqw;cursor:default}
+#stage #prologue #p-dialogue.ae-answering:not(.dh-history){display:flex!important;flex-direction:column;cursor:default}
 #stage #prologue #p-dialogue.ae-answering:not(.dh-history)>#p-text{display:none!important}
 #stage #prologue #guard-reply-choice:not([hidden]){position:relative;z-index:2;display:flex;flex-direction:column;gap:.52cqw;width:100%;box-sizing:border-box;pointer-events:auto;color:var(--voice-light,#f5e9d8);max-height:34cqw;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
 #stage #prologue #guard-reply-choice .ae-choice-group{display:flex;flex-direction:column;gap:.35cqw;min-width:0}

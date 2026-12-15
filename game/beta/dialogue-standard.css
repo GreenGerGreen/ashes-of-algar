@@ -1,12 +1,15 @@
-/* Single fixed dialogue frame for both speakers, thoughts, and graphics packs. */
+/* Content-sized classic dialogue frame; keep the same width, bottom anchor and styling. */
 #stage #prologue #p-dialogue {
  box-sizing:border-box!important;left:11.5%!important;right:11.5%!important;top:auto!important;bottom:4.2%!important;
- width:77%!important;height:22%!important;min-height:0!important;max-height:22%!important;
- padding:2.35cqw 6.3cqw 1.7cqw 2.5cqw!important;transform:translate(var(--ae-window-x,0%),var(--ae-window-y,0%)) scale(var(--ae-window-scale,1))!important;translate:none!important;rotate:none!important;scale:none!important;
+ width:77%!important;height:auto!important;min-height:13%!important;max-height:64%!important;
+ padding:1.65cqw 6.3cqw 1.35cqw 2.5cqw!important;transform:translate(var(--ae-window-x,0%),var(--ae-window-y,0%)) scale(var(--ae-window-scale,1))!important;translate:none!important;rotate:none!important;scale:none!important;
 }
 #stage #prologue #p-dialogue #p-name {left:2.1cqw!important;right:auto!important;top:0!important;bottom:auto!important;transform:translateY(-56%)!important;}
 #stage #prologue #p-dialogue[data-side="right"] #p-name {left:auto!important;right:2.1cqw!important;transform:translateY(-56%)!important;}
-#stage #prologue #p-dialogue #p-text {max-height:100%;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;margin:0;}
+#stage #prologue #p-dialogue:not(.dh-history):not([hidden]) {display:flex!important;flex-direction:column;align-items:stretch;justify-content:center;transform-origin:center bottom;}
+#stage #prologue #p-dialogue:not(.dh-history) #p-text {flex:0 1 auto;min-height:0;max-height:32cqw;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;}
+#stage #prologue #p-dialogue.ae-answering:not(.dh-history) {padding:1.65cqw 2.5cqw 1.35cqw!important;}
+#stage #prologue #p-dialogue.ae-answering:not(.dh-history) #guard-reply-choice {flex:0 1 auto;min-height:0;max-height:31cqw;}
 #stage #prologue #p-dialogue #p-next {right:2.3cqw!important;bottom:1.5cqw!important;}
 #stage #prologue #p-dialogue.p-reveal {animation:algar-fixed-dialogue-reveal .18s ease-out backwards;}
 @keyframes algar-fixed-dialogue-reveal {from{opacity:.55}to{opacity:1}}
