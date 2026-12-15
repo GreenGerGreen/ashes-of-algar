@@ -577,6 +577,21 @@ function guardStoryData(phase,language,create=false){
 window.algarBetaGuardLine=(phase,lang,index)=>guardStoryData(phase,lang,false)?.lines?.[index]?.text;
 window.algarBetaGuardDialogue=(phase,lang)=>guardStoryData(phase,lang,false);
 function guardStoryNative(el){return !!el&&!el.dataset.aeExtra&&el.dataset.look==='talk'&&bridge()?.guardStoryAvailable?.();}
+function nativeConversationControl(el){
+ if(!el||el.dataset.aeExtra||inTestScene())return '';
+ return el.dataset.look==='reception'&&[13,14].includes(window.algarBetaNativeDialogueScene?.())?'katrin':'';
+}
+function openNativeConversation(id){
+ nativeSelection=id;thoughtsOnly=false;
+ openDialogue(nativeEditKey(id,'all'));
+}
+function appendNativeConversationControl(parent,id){
+ const source=window.algarBetaNativeDialogueRows?.(id)||[];
+ if(!source.length)return;
+ const record=inspectionGroupRecord(id,false),label=record?.dialogueName||window.algarBetaNativeDialogueCatalog?.().find(x=>x.id===id)?.label||id;
+ const b=document.createElement('button');b.type='button';b.textContent='Редактор: '+label+' ('+(record?.lines?.length??source.length)+' реплик)';
+ b.onclick=ev=>{ev.preventDefault();ev.stopPropagation();openNativeConversation(id);};parent.append(b);
+}
 function openGuardStory(phase){const story=bridge()?.guardStory?.(phase);if(!story)return;guardStoryData(phase,story.language,true);thoughtsOnly=false;openDialogue(guardStoryKey(phase,story.language));}
 function editableDialogue(id){return isDialogueId(id)||!!guardStoryPhase(id)||!!nativeEditParts(id);}
 function dialogueRecord(id){const native=nativeEditParts(id);if(native)return nativeEditRecord(native[0],native[1],true);const m=guardStoryPhase(id);return m?guardStoryData(m[1],m[2],true):isDialogueId(id)?namedDialogue(id):item(id,true);}
@@ -591,7 +606,7 @@ function dialogueCatalog(r=rec()){return Object.entries(r?.elements||{}).filter(
 function namedDialogue(id,r=rec()){return isDialogueId(id)?dialogueCatalog(r).find(x=>x.id===id)?.record:null;}
 function linkedDialogue(p,r=rec()){return namedDialogue(p?.dialogueRef,r);}
 function dialogueButtons(id,r=rec()){return Object.entries(r?.elements||{}).filter(([k,p])=>!isDialogueId(k)&&!p.deleted&&p.dialogueRef===id).map(([k])=>k);}
-function dialogueOrigin(id){const native=nativeEditParts(id);if(native)return native[0].startsWith('inspection:')?find('look:'+native[0].slice(11))||null:null;if(guardStoryPhase(id))return elements().find(guardStoryNative)||null;return isDialogueId(id)?dialogueButtons(id).map(find).find(Boolean)||null:find(id);}
+function dialogueOrigin(id){const native=nativeEditParts(id);if(native)return native[0].startsWith('inspection:')?find('look:'+native[0].slice(11))||null:elements().find(e=>nativeConversationControl(e)===native[0])||null;if(guardStoryPhase(id))return elements().find(guardStoryNative)||null;return isDialogueId(id)?dialogueButtons(id).map(find).find(Boolean)||null:find(id);}
 function makeDialogue(name='',lines=[]){
  const r=rec(true);let n=1;const list=dialogueCatalog(r);while(list.some(x=>x.name==='Диалог №'+n))n++;
  let id;do{id='dialogue-'+Date.now().toString(36)+'-'+(++seq).toString(36);}while(own(r.elements,id));
@@ -939,10 +954,10 @@ function renderNativePresentation(parent){
  const selector=document.createElement('select');selector.setAttribute('aria-label','Встроенный диалог или мысль');details.append(selector);const body=document.createElement('div');details.append(body);
  const rowsFor=id=>window.algarBetaNativeDialogueRows?.(id)||[];
  const currentScene=window.algarBetaNativeDialogueScene?.(),current=window.algarBetaNativeDialogueCurrent?.();
- const sceneMatch=(row,id)=>row.sceneId===currentScene||(row.sceneId===8&&[8,9,10,11].includes(currentScene))||(id.startsWith('inspection:')&&[2,3].includes(currentScene));
+ const sceneMatch=(row,id)=>row.sceneId===currentScene||(id==='katrin'&&currentScene===13)||(row.sceneId===8&&[8,9,10,11].includes(currentScene))||(id.startsWith('inspection:')&&[2,3].includes(currentScene));
  const filterRows=id=>rowsFor(id).filter(row=>!nativeOnlyScene||sceneMatch(row,id)||row.sceneId==null&&(id.startsWith('committee-')||current?.id===id));
  function draw(){body.replaceChildren();const id=selector.value;if(!id)return;
- if(groupedNative(id)){const label=options.find(x=>x.id===id)?.label||id,record=inspectionGroupRecord(id,false),count=record?.lines?.length??rowsFor(id).length,row=document.createElement('div'),b=document.createElement('button');row.className='ae-entry-order-row';b.className='ae-entry-order-name';b.textContent=label+' · '+count+(groupedInspection(id)?' мыслей':' реплик');b.onclick=()=>{nativeSelection=id;thoughtsOnly=groupedInspection(id);openDialogue(nativeEditKey(id,'all'));};row.append(b,dialogueDeleteButton(label,()=>removeDialogueBlock(nativeEditKey(id,'all'),label,draw)));body.append(row);return;}
+ if(groupedNative(id)){const label=options.find(x=>x.id===id)?.label||id,record=inspectionGroupRecord(id,false),count=record?.lines?.length??rowsFor(id).length,row=document.createElement('div'),b=document.createElement('button');row.className='ae-entry-order-row';b.className='ae-entry-order-name';b.textContent=label+' · '+count+(groupedInspection(id)?' мыслей':' реплик');b.onclick=()=>{if(groupedInspection(id)){nativeSelection=id;thoughtsOnly=true;openDialogue(nativeEditKey(id,'all'));}else openNativeConversation(id);};row.append(b,dialogueDeleteButton(label,()=>removeDialogueBlock(nativeEditKey(id,'all'),label,draw)));body.append(row);return;}
  const record={dialoguePresentation:window.algarBetaNativeDialoguePresentation(id)};
  renderPresentationChoice(body,record,()=>{const r=data[nativePresentationKey]||(data[nativePresentationKey]={elements:dictionary(),extra:dictionary(),light:{},transition:{}});r.elements[id]={dialoguePresentation:record.dialoguePresentation};dirty=true;persist();});
  for(const row of filterRows(id)){const saved=nativeEditRecord(id,row.slot,false),b=document.createElement('button');b.type='button';b.style.cssText='display:block;width:100%;margin:4px 0;text-align:left;white-space:normal;overflow-wrap:anywhere';const lines=saved?.lines??[row];b.textContent=(row.thought?'Мысль':'Реплика')+' · '+(bridge()?.characters?.().find(c=>c.id===row.speaker)?.name||row.speaker)+' · '+(lines[0]?.text||'(пусто)').slice(0,135)+(saved?' ✎':'');b.onclick=()=>{nativeSelection=id;thoughtsOnly=!!row.thought;openDialogue(nativeEditKey(id,row.slot));};const lineRow=document.createElement('div');lineRow.className='ae-entry-order-row';b.className='ae-entry-order-name';lineRow.append(b,dialogueDeleteButton((row.thought?'Мысль':'Реплика')+' · '+row.text.slice(0,60),()=>removeDialogueBlock(nativeEditKey(id,row.slot),row.text.slice(0,60),draw)));body.append(lineRow);}
@@ -965,11 +980,12 @@ function dialogueDeleteButton(label,action){
 function openSceneDialogues(){
  dialogueWindow.hidden=false;dialogueWindow.replaceChildren();const head=document.createElement('header');head.textContent='Диалоги сцены';const close=document.createElement('button');close.textContent='Закрыть';close.onclick=()=>{dialogueWindow.hidden=true;};head.append(close);dialogueWindow.append(head);const body=document.createElement('div');body.className='ae-dialogue-body';dialogueWindow.append(body);
  if(bridge()?.guardStoryAvailable?.()){for(const phase of ['first','repeat']){const story=bridge().guardStory(phase),b=document.createElement('button');b.textContent='Сюжет: '+(guardStorySaved(phase,story.language)?.dialogueName||story.title)+' ('+(guardStorySaved(phase,story.language)?.guardFull?guardStorySaved(phase,story.language).lines.length:story.rows.length)+')';b.onclick=()=>openGuardStory(phase);const row=document.createElement('div');row.className='ae-entry-order-row';b.className='ae-entry-order-name';row.append(b,dialogueDeleteButton(story.title,()=>removeDialogueBlock(guardStoryKey(phase,story.language),story.title)));body.append(row);}}
+ if([13,14].includes(window.algarBetaNativeDialogueScene?.())&&!inTestScene())appendNativeConversationControl(body,'katrin');
  appendSceneInspectionGroups(body);
  // One ordered list for authored dialogue blocks and thought buttons.
  const pending=[];
  for(const el of elements()){
-  if(!(el instanceof HTMLButtonElement)||guardStoryNative(el))continue;
+  if(!(el instanceof HTMLButtonElement)||guardStoryNative(el)||nativeConversationControl(el))continue;
   const k=key(el),p=item(k),kind=p?.kind&&p.kind!=='original'?p.kind:nativeKind(el);
   if(p?.deleted||!['chat','eye'].includes(kind)||nativeInspectionId(el,p))continue;
   if(p?.dialogueRef&&rec()?.elements?.[p.dialogueRef]?.deleted)continue;
@@ -997,7 +1013,8 @@ function openSceneDialogues(){
  renderNativePresentation(body);appendDialogueTrigger(body);const info=document.createElement('p');info.textContent='Название диалога не является подписью под кнопкой. Сюжетные разговоры охраны сохраняют свои исходные условия запуска.';body.append(info);
 }
 function renderDialogue(parent,p,thoughts=false){
- const k=selected,el=find(k);
+ const k=selected,el=find(k),nativeConversation=nativeConversationControl(el);
+ if(nativeConversation){appendNativeConversationControl(parent,nativeConversation);const linked=linkedDialogue(p);if(!linked?.lines?.some(dialogueRowPlayable)&&!p.lines?.some(dialogueRowPlayable))return;const note=document.createElement('small');note.textContent='Дополнительный пользовательский диалог кнопки сохранён отдельно.';parent.append(note);}
  if(thoughts){const native=nativeInspectionId(el,p);if(native){const open=document.createElement('button');open.textContent='Редактор сюжетных мыслей ('+(window.algarBetaNativeDialogueRows?.(native)?.length||0)+')';open.onclick=()=>openInspectionGroup(native);parent.append(open);return;}const open=document.createElement('button');open.textContent='Редактор мыслей ('+(p.lines?.length||0)+')';open.onclick=()=>{thoughtsOnly=true;openDialogue(k);};parent.append(open);return;}
  const linked=linkedDialogue(p);renderDialogueName(parent,linked||{dialogueName:p.dialogueName||''},name=>{snapshot();ensureNamedDialogue(k,name);renderFields();});
  selectControl(parent,'Выбрать диалог',linked?p.dialogueRef:'',[['','Выберите диалог'],...dialogueCatalog().map(x=>[x.id,x.name])],id=>{if(id){attachNamedDialogue(k,id);renderFields();}});
@@ -1079,7 +1096,7 @@ function renderFields(){
    const l=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=p.caption??!!(labelOf(e)&&!labelOf(e).hidden);check.style.width='auto';l.append(check,document.createTextNode(' Добавить подпись под кнопкой'));check.onchange=()=>{snapshot();change('caption',check.checked);persist();renderFields();};fields.append(l);
    if(check.checked&&kind!=='arrow'){const l=document.createElement('label'),i=document.createElement('input');i.type='text';i.maxLength=100;i.value=p.label??labelOf(e)?.textContent??title(e);l.append(document.createTextNode('Подпись'),i);i.onchange=()=>{snapshot();change('label',i.value);persist();};fields.append(l);}
 
-   if(kind==='power'){selectControl(fields,'Звук кнопки',p.sound||'relay',[['relay','Щелчок реле'],['soft','Мягкий щелчок'],['mechanical','Механический щелчок'],['pulse','Энергетический импульс'],['chime','Кристаллический сигнал'],['none','Без звука']],v=>{change('sound',v);bridge()?.sliderSound?.(v);});selectControl(fields,'Начальное состояние',p.powerOn?'on':'off',[['off','Выключено'],['on','Включено']],v=>change('powerOn',v==='on'));}if(guardStoryNative(e)){const b=document.createElement('button');b.textContent='Сюжетные диалоги охраны';b.onclick=openSceneDialogues;fields.append(b);}else if(kind==='chat'||kind==='eye')renderDialogue(fields,p,kind==='eye');if(kind==='switch'){selectControl(fields,'Звук слайдера',p.sound||'light',[['light','Переключатель света'],['cut','Разрез'],['metal','Металлическое скольжение'],['crystal','Кристаллический импульс'],['none','Без звука']],v=>{change('sound',v);bridge()?.sliderSound?.(v);});selectControl(fields,'Режим слайдера',p.swipeMode||'invert',[['once','Одно направление'],['invert','Инвертировать после срабатывания']],v=>change('swipeMode',v));selectControl(fields,'Начальное направление',p.swipeDirection||'up',[['up','Вверх'],['down','Вниз']],v=>change('swipeDirection',v));}
+   if(kind==='power'){selectControl(fields,'Звук кнопки',p.sound||'relay',[['relay','Щелчок реле'],['soft','Мягкий щелчок'],['mechanical','Механический щелчок'],['pulse','Энергетический импульс'],['chime','Кристаллический сигнал'],['none','Без звука']],v=>{change('sound',v);bridge()?.sliderSound?.(v);});selectControl(fields,'Начальное состояние',p.powerOn?'on':'off',[['off','Выключено'],['on','Включено']],v=>change('powerOn',v==='on'));}if(guardStoryNative(e)){const b=document.createElement('button');b.textContent='Сюжетные диалоги охраны';b.onclick=openSceneDialogues;fields.append(b);}else if(nativeConversationControl(e)||kind==='chat'||kind==='eye')renderDialogue(fields,p,kind==='eye');if(kind==='switch'){selectControl(fields,'Звук слайдера',p.sound||'light',[['light','Переключатель света'],['cut','Разрез'],['metal','Металлическое скольжение'],['crystal','Кристаллический импульс'],['none','Без звука']],v=>{change('sound',v);bridge()?.sliderSound?.(v);});selectControl(fields,'Режим слайдера',p.swipeMode||'invert',[['once','Одно направление'],['invert','Инвертировать после срабатывания']],v=>change('swipeMode',v));selectControl(fields,'Начальное направление',p.swipeDirection||'up',[['up','Вверх'],['down','Вниз']],v=>change('swipeDirection',v));}
    if(kind==='hidden'){const info=document.createElement('p');info.textContent='Невидимая область до обнаружения. После нажатия — оригинальное обнаружение предмета, если привязано игровое действие.';fields.append(info);}
    if(kind==='arrow'){selectControl(fields,'Форма стрелки',normalizeArrowShape(p.arrowShape)||'straight',[['straight','Классическая'],['depth','Прямо в глубину'],['depth-right','Вправо в глубину'],['depth-left','Влево в глубину'],['portal','Портал']],v=>{change('arrowShape',v);persist();renderFields();});}
    if(kind!=='arrow'){const actions=elements().filter(x=>x instanceof HTMLButtonElement&&x!==e&&!x.dataset.aeExtra&&!item(key(x))?.deleted&&nativeKind(x)===kind);selectControl(fields,'Игровое действие',p.action||'',[['',e.dataset.aeExtra?'Без события':'Исходное действие'],...actions.map(x=>[key(x),title(x)])],v=>{change('action',v);if(v)change('route','');});}
