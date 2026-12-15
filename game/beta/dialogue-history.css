@@ -63,3 +63,6 @@
 #stage #prologue #p-dialogue.dh-history>#p-next svg{visibility:visible!important;transform:rotate(90deg)!important;width:62%;height:62%}
 #stage #prologue #p-dialogue.dh-history>#p-next::after,#stage #prologue #p-dialogue.dh-history>#p-next::before{display:none!important}
 @media (prefers-reduced-motion:reduce){#p-dialogue .dh-row,#p-dialogue .dh-card,#p-dialogue .dh-aura{animation:none!important;transition:none!important}}
+
+/* BETA 3.53: a selected answer becomes compact when its opponent replies. */
+#p-dialogue .dh-card.dh-selected-answer:not(.is-current){width:46%;font-size:clamp(11px,1.35cqw,29px);opacity:.79;padding:1.04cqw 1.22cqw .92cqw}
