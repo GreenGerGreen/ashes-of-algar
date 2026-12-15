@@ -394,7 +394,7 @@ const guardChoiceStyle=document.createElement('style');guardChoiceStyle.textCont
 #stage #prologue.ae-native-edit-play :is(#p-alan,#rem201-irel-guard,#beta-office-actors,#p-katrin-pose,#committee-katrin-actors,#cast-story,#prologue-thought-portrait){visibility:hidden!important}
 @media(max-width:600px){#stage #prologue #guard-reply-choice button{padding:4px 6px;min-height:24px;font-size:clamp(10px,2.1cqw,14px)}}
 `;document.head.append(guardChoiceStyle);
-function closeGuardReplyChoice(){priorReplyFrame.hidden=true;replyThread.hidden=true;priorReplyFrame.getAnimations?.().forEach(a=>a.cancel());dialog.classList.remove('ae-linked-choice');guardChoicePanel.hidden=true;guardChoicePanel.replaceChildren();if(guardChoicePanel.parentElement!==dialog)dialog.append(guardChoicePanel);dialog.classList.remove('ae-answering');}
+function closeGuardReplyChoice(){choiceEntranceAnimation?.cancel();choiceEntranceAnimation=null;priorReplyFrame.hidden=true;replyThread.hidden=true;priorReplyFrame.getAnimations?.().forEach(a=>a.cancel());replyThread.getAnimations?.().forEach(a=>a.cancel());guardChoicePanel.getAnimations?.().forEach(a=>a.cancel());dialog.classList.remove('ae-linked-choice');guardChoicePanel.hidden=true;guardChoicePanel.replaceChildren();if(guardChoicePanel.parentElement!==dialog)dialog.append(guardChoicePanel);dialog.classList.remove('ae-answering');}
 // BETA 3.19 — relationship mood is independent for every interlocutor.
 const moodState=new Map();let moodTutorialSeen=false,moodKeep=0;
 const interactionTestMood=new Map(),interactionTestMemory=new Map();let interactionTestTutorialSeen=false;
@@ -507,6 +507,15 @@ function snapshotChoiceContext(s){
  const cs=getComputedStyle(dialog),bounds=dialog.getBoundingClientRect();
  return {row:previous,bounds,voice:cs.getPropertyValue('--voice').trim()||'#d3ad79',label:s.chars.get(previous.speaker)?.name||previous.speaker};
 }
+// Shared timing for classic and history choice transitions.
+const choiceMotionTiming={duration:620,easing:'cubic-bezier(.30,.06,.22,1)'};
+let choiceEntranceAnimation=null;
+function priorChoiceMotionFrames(from,to){
+ const dx=from.left-to.left,dy=from.top-to.top;
+ // Uniform width-based scaling keeps glyphs and corner diamonds proportional.
+ const scale=to.width>0?Math.max(.5,Math.min(2,from.width/to.width)):1;
+ return [{transformOrigin:'0 0',transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')',opacity:1},{transformOrigin:'0 0',transform:'translate(0,0) scale(1)',opacity:.78}];
+}
 function placePriorReply(s,context,animate=false){
  if(!context||dialog.classList.contains('dh-history'))return;
  const sceneRect=root.getBoundingClientRect(),target=dialog.getBoundingClientRect();if(!sceneRect.width||!sceneRect.height)return;
@@ -517,9 +526,8 @@ function placePriorReply(s,context,animate=false){
  const dest=priorReplyFrame.getBoundingClientRect(),x=Math.max(sceneRect.left+10,Math.min(sceneRect.right-10,context.row.side==='right'?dest.left+dest.width*.22:dest.right-dest.width*.22));
  replyThread.hidden=false;replyThread.style.left=(x-sceneRect.left)+'px';replyThread.style.top=(dest.bottom-sceneRect.top)+'px';replyThread.style.height=Math.max(0,target.top-dest.bottom)+'px';replyThread.style.color=context.voice;
  if(animate&&editorMotionEnabled()){
-  const dx=context.bounds.left-dest.left,dy=context.bounds.top-dest.top;
-  priorReplyFrame.animate([{transform:'translate('+dx+'px,'+dy+'px)',opacity:1},{transform:'translate(0,0)',opacity:.78}],{duration:480,easing:'cubic-bezier(.2,.8,.2,1)'});
-  replyThread.animate([{opacity:0},{opacity:.75}],{duration:380,delay:180,easing:'ease-out'});
+  priorReplyFrame.animate(priorChoiceMotionFrames(context.bounds,dest),choiceMotionTiming);
+  replyThread.animate([{opacity:0,offset:0},{opacity:0,offset:.20},{opacity:.75,offset:1}],choiceMotionTiming);
  }
 }
 // The choice card owns its configured speaker and pose, independently of legacy answer data.
@@ -562,7 +570,7 @@ function openGuardReplyChoice(s){
  }
  dialog.classList.add('ae-answering');dialog.classList.toggle('ae-linked-choice',!!previous);guardChoicePanel.hidden=false;
  if(s.presentation==='history'&&!window.algarBetaMountReplyChoices?.(guardChoicePanel,!!previous)){dialog.classList.remove('dh-history','dh-edge-line');dialog.append(guardChoicePanel);}
- editorDialogueLine();s.choiceContext=context;placePriorReply(s,context,true);if(editorMotionEnabled()&&!dialog.classList.contains('dh-history'))dialog.animate([{marginBottom:'-4cqw',opacity:0},{marginBottom:'0px',opacity:1}],{duration:460,easing:'cubic-bezier(.18,.8,.2,1)'});guardChoicePanel.querySelector('button')?.focus({preventScroll:true});
+ editorDialogueLine();s.choiceContext=context;placePriorReply(s,context,true);if(editorMotionEnabled()&&!dialog.classList.contains('dh-history'))choiceEntranceAnimation=dialog.animate([{translate:'0 4cqw',opacity:0},{translate:'0 0',opacity:1}],choiceMotionTiming);guardChoicePanel.querySelector('button')?.focus({preventScroll:true});
 }
 
 function editorDialogueLine(){
