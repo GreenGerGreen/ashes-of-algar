@@ -312,8 +312,8 @@ const hallSceneArt=(()=>{
  function sync(){
   const replacement=document.getElementById('ae-replacement-background'),covered=root.hasAttribute('data-ae-background-cover'),view=covered&&replacement&&!replacement.hidden?replacement:!covered?bg:null;
   const src=view?.getAttribute('src')||'',m=/^assets\/(alternate\/)?locations\/hall-(ru|en|es)\.webp(?:\?.*)?$/.exec(src),state=window.algarBetaEditorBridge?.scene?.();
-  const testHall=/^custom:interaction-test(?:-\d+)?$/.test(state?.id||'')&&src.split('?')[0]==='assets/locations/interaction-test-hall.webp';
-  if(root.hidden||(!testHall&&(scene!==1||!m||state?.id?.startsWith('custom:')))){hide();return;}
+  // Test rooms use their own painted signs, never the story plaque.
+  if(root.hidden||scene!==1||!m||state?.id?.startsWith('custom:')){hide();return;}
   // Avoid drawing text while the old scene image is still decoding.
   if(!view.complete||view.naturalWidth!==3840||view.naturalHeight!==2160){hide();return;}
   const w=words[m?.[2]]||words[lang]||words.ru;lines.forEach((el,i)=>{if(el.dataset.plaqueText===w[i])return;el.dataset.plaqueText=w[i];el.replaceChildren(...Array.from(w[i],(ch,j)=>{const glyph=document.createElement('span');glyph.textContent=ch;glyph.style.opacity=[1,.72,.92,.54,.85,1,.65][(j*3+i*2)%7];return glyph;}));});
