@@ -162,7 +162,7 @@ const committeeBaseJump=window.algarStoryJump;window.algarStoryJump=function(tar
 
 /* BETA scene editor: use real scene IDs and guarded existing navigation. */
 const editorCharacters=new Map();
-const editorPoses={alan:poses.filter(Boolean),katrin:[...katrinPoseSrcs,'assets/characters/katrin/beta-standing.webp'],irel:['beta-standing','skeptic','glasses','smirk','annoyed','tired','pleased','plea'].map(x=>'assets/characters/irel/'+x+'.webp'),kelt:['beta-standing','welcome','serious','thoughtful'].map(x=>'assets/characters/kelt/'+x+'.webp')};
+const editorPoses={alan:poses.filter(Boolean),katrin:window.algarCast.characters.find(c=>c.id==='katrin')?.poses||[],irel:['beta-standing','skeptic','glasses','smirk','annoyed','tired','pleased','plea'].map(x=>'assets/characters/irel/'+x+'.webp'),kelt:['beta-standing','welcome','serious','thoughtful'].map(x=>'assets/characters/kelt/'+x+'.webp')};
 function editorRegister(id,n){if(id)editorCharacters.set(id,{id,name:n||labels.ru[id]||id,poses:editorPoses[id]||[]});}
 for(const row of script)if(row[1])editorRegister(row[1]);
 for(const row of katrinDialogue)editorRegister(row[0],row[0]==='katrin'?katrinNames.ru:labels.ru[row[0]]);
@@ -186,7 +186,7 @@ function remiGesture(row,session){
 }
 function editorPose(row,session){
  const c=session.chars.get(row.speaker),m=window.algarCharacterManager;
- const wanted=row.speaker==='irel'?m?.effectiveIrelPose(row.pose,c?.poses):row.speaker==='alan'?m?.effectiveAlanPose(row.pose,c?.poses):remiGesture(row,session);
+ const wanted=row.speaker==='irel'?m?.effectiveIrelPose(row.pose,c?.poses):row.speaker==='alan'?m?.effectiveAlanPose(row.pose,c?.poses):row.speaker==='katrin'?(m?.effectiveKatrinPose(row.pose)??row.pose):remiGesture(row,session);
  const poses=[...new Set([wanted,...(c?.poses||[])].filter(x=>typeof x==='string'&&(x.startsWith('assets/characters/')||m?.isCustom(x))))];
  return poses.map(src=>({src,url:m?.source(src)||(!m?.isCustom(src)?src:'')})).filter(x=>x.url);
 }
