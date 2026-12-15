@@ -380,6 +380,30 @@ function closeGuardReplyChoice(){guardChoicePanel.hidden=true;guardChoicePanel.r
 // BETA 3.19 — relationship mood is independent for every interlocutor.
 const moodState=new Map();let moodTutorialSeen=false,moodKeep=0;
 const moodDefaults={alan:50,katrin:35,kelt:70,el:50};
+// BETA 3.20 — authored, weighted consequences; the visible mood is not a guarantee.
+const moodChoiceMemory=new Map();
+function moodOutcomePick(options,mood,roll,baseWeight=100){
+ const candidates=(Array.isArray(options)?options:[]).filter(o=>o&&Number(o.weight)>0&&mood>=Math.min(o.min??0,o.max??100)&&mood<=Math.max(o.min??0,o.max??100));
+ const weighted=[{value:null,weight:Math.max(1,Number(baseWeight)||100)},...candidates.map(o=>({value:o,weight:Number(o.weight)}))];
+ let n=Math.max(0,Math.min(.999999999,roll))*weighted.reduce((sum,o)=>sum+o.weight,0);
+ for(const o of weighted){n-=o.weight;if(n<0)return o.value;}return weighted.at(-1).value;
+}
+function moodChoiceKey(s,row,option,responder){return JSON.stringify([s.moodScope||'',row.speaker,row.text,responder,option.speaker||'irel',option.text]);}
+function moodChoiceRecord(s,key){
+ let r=s.moodMemory.get(key);if(!r){r={roll:Math.random(),quarrelRoll:Math.random(),rewarded:false};s.moodMemory.set(key,r);}return r;
+}
+function guardDefaultOutcomes(i){
+ const replies={
+ ru:['Не испытывай моё терпение, Каор. И без тебя хватает неприятностей.','Попробуй поговорить с Кельтом. Я не вправе обсуждать распоряжения руководства.','Не думай, что этим ты изменишь правила. Но спасибо.'],
+ en:['Don’t test my patience, Kaor. I have enough trouble already.','Try speaking with Kelt. I’m not authorized to discuss management’s orders.','Don’t think that changes the rules. But thank you.'],
+ es:['No pongas a prueba mi paciencia, Kaor. Ya tengo suficientes problemas.','Intenta hablar con Kelt. No estoy autorizado a discutir las órdenes de la dirección.','No creas que eso cambia las reglas. Pero gracias.']
+ };
+ return [{min:0,max:100,weight:60,reply:(replies[lang]||replies.ru)[i],target:''}];
+}
+function moodDefaultQuarrelOutcomes(id){
+ if(id!=='alan')return [];
+ return [{min:0,max:100,weight:55,reply:moodLocal('Хватит, Каор! Это распоряжение руководства, а не моя прихоть. Иди к Кельту, если так хочешь во всём разобраться.','Enough, Kaor! Those are management’s orders, not my whim. Go to Kelt if you want to get to the bottom of it.','¡Basta, Kaor! Son órdenes de la dirección, no un capricho mío. Ve a ver a Kelt si quieres aclararlo todo.'),target:JSON.stringify(['finish'])}];
+}
 function moodDefault(id){return moodDefaults[id]??50;}
 function moodConfig(id){return window.algarBetaMoodConfig?.(id)||{};}
 function moodGet(store,id){if(!store.has(id)){const cfg=moodConfig(id);store.set(id,{value:Number.isFinite(cfg.moodStart)?Math.max(0,Math.min(100,cfg.moodStart)):moodDefault(id),angry:0,quarrel:false});}return store.get(id);}
@@ -389,7 +413,7 @@ function moodApply(state,delta,angry){
  return {value:quarrel?Math.min(value,20):value,angry:quarrel?0:count,quarrel};
 }
 window.algarBetaMoodTravel=fn=>{moodKeep++;try{return fn();}finally{moodKeep--;}};
-const moodPriorStart=start;start=function(...args){if(!prologueActive&&!moodKeep){moodState.clear();moodTutorialSeen=false;}return moodPriorStart.apply(this,args);};
+const moodPriorStart=start;start=function(...args){if(!prologueActive&&!moodKeep){moodState.clear();moodChoiceMemory.clear();moodTutorialSeen=false;}return moodPriorStart.apply(this,args);};
 const moodPanel=document.createElement('section');moodPanel.id='algar-mood-panel';moodPanel.dataset.aeLayout='mood';moodPanel.hidden=true;
 const moodHeading=document.createElement('div'),moodName=document.createElement('span'),moodLabel=document.createElement('span');moodHeading.className='mood-heading';moodHeading.append(moodName,moodLabel);
 const moodTrack=document.createElement('div');moodTrack.className='mood-track';moodTrack.setAttribute('role','meter');moodTrack.setAttribute('aria-valuemin','0');moodTrack.setAttribute('aria-valuemax','100');const moodPointer=document.createElement('span');moodPointer.className='mood-pointer';moodTrack.append(moodPointer);
@@ -419,11 +443,11 @@ function renderMood(s,row){
  moodName.textContent=s.chars.get(who)?.name||who;moodLabel.textContent=moodLabelFor(m);moodTrack.setAttribute('aria-label',moodName.textContent);moodTrack.setAttribute('aria-valuenow',String(m.value));moodTrack.setAttribute('aria-valuetext',moodLabel.textContent);moodPointer.style.left=m.value+'%';
  [...moodMarks.children].forEach((el,i)=>el.classList.toggle('on',i<(m.quarrel?3:m.angry)));
  moodHint.hidden=!(s.guardChoiceWaiting&&!(s.preview?s.tutorialSeen:moodTutorialSeen));
- moodHint.textContent=moodLocal('Слова меняют настроение. Три злых ответа одному персонажу приводят к ссоре.','Your words change their mood. Three hostile answers to the same person cause a quarrel.','Tus palabras cambian su ánimo. Tres respuestas hostiles a la misma persona provocan una discusión.');
+ moodHint.textContent=moodLocal('Слова меняют настроение, но реакция не всегда предсказуема. Три злых ответа приводят к ссоре.','Words affect mood, but reactions are not always predictable. Three hostile answers cause a quarrel.','Las palabras cambian el ánimo, pero la reacción no siempre es predecible. Tres respuestas hostiles provocan una discusión.');
  moodPanel.hidden=false;
 }
 function quarrelText(id){const cfg=moodConfig(id);if(cfg.quarrelText?.trim())return cfg.quarrelText;return id==='alan'?moodLocal('Каор, довольно. Я не собираюсь продолжать этот разговор.','Kaor, enough. I’m not continuing this conversation.','Kaor, basta. No voy a seguir con esta conversación.'):moodLocal('Достаточно. На этом наш разговор окончен.','Enough. This conversation is over.','Basta. Esta conversación ha terminado.');}
-function defaultGuardChoices(){return (guardChoiceOptions[lang]||guardChoiceOptions.ru).map(([text,reply],i)=>({text,reply,speaker:'irel',responder:'alan',target:'',moodDelta:[-20,0,15][i],angry:i===0}));}
+function defaultGuardChoices(){return (guardChoiceOptions[lang]||guardChoiceOptions.ru).map(([text,reply],i)=>({text,reply,speaker:'irel',responder:'alan',target:'',moodDelta:[-20,0,15][i],angry:i===0,outcomes:guardDefaultOutcomes(i)}));}
 function guardExtraChoices(point,original){
  const first=point===0;
  const versions={
@@ -453,11 +477,11 @@ function openGuardReplyChoice(s){
    s.guardChoiceWaiting=false;closeGuardReplyChoice();if(s.preview)s.tutorialSeen=true;else moodTutorialSeen=true;
    const current=s.rows[s.index];s.rows[s.index]={...current,choices:[]};
    const make=(speaker,text)=>{const prior=[...s.rows.slice(0,s.index+1)].reverse().find(r=>r.speaker===speaker)||{};const {choices,...rest}=prior;return {...rest,speaker,text,pose:prior.pose||'',side:prior.side||(speaker===current.speaker?current.side:current.side==='left'?'right':'left'),thought:false,hideAfter:false};};
-   const responder=option.responder||current.speaker;let quarrel=false;
-   if(responder&&responder!=='irel'){const m=moodApply(moodGet(s.moodStore,responder),option.moodDelta,option.angry);s.moodStore.set(responder,m);s.moodWho=responder;quarrel=m.quarrel;}
+   const responder=option.responder||current.speaker;let quarrel=false,m=null,record=null;
+   if(responder&&responder!=='irel'){record=moodChoiceRecord(s,moodChoiceKey(s,current,option,responder));const delta=Number(option.moodDelta)||0;m=moodApply(moodGet(s.moodStore,responder),delta>0&&record.rewarded?0:delta,option.angry);if(delta>0)record.rewarded=true;s.moodStore.set(responder,m);s.moodWho=responder;quarrel=m.quarrel;}
    const first=make(option.speaker||'irel',option.text);if(option.pose)first.pose=option.pose;const spoken=[first];
-   if(quarrel){spoken.push(make(responder,quarrelText(responder)));s.rows.splice(s.index+1);s.choiceTarget=moodConfig(responder).quarrelTarget||JSON.stringify(['finish']);}
-   else{if(option.reply?.trim())spoken.push(make(responder,option.reply));if(option.target){s.rows.splice(s.index+1);s.choiceTarget=option.target;}}
+   if(quarrel){const cfg=moodConfig(responder);const variant=moodOutcomePick(cfg.quarrelOutcomes??moodDefaultQuarrelOutcomes(responder),m.value,record.quarrelRoll,cfg.quarrelWeight);spoken.push(make(responder,variant?.reply?.trim()||quarrelText(responder)));s.rows.splice(s.index+1);s.choiceTarget=variant?.target||cfg.quarrelTarget||JSON.stringify(['finish']);}
+   else{const variant=m?moodOutcomePick(option.outcomes,m.value,record.roll,option.outcomeWeight):null;const reply=variant?.reply?.trim()||option.reply;const target=variant?variant.target:option.target;if(reply?.trim())spoken.push(make(responder,reply));if(target){s.rows.splice(s.index+1);s.choiceTarget=target;}}
    s.rows.splice(s.index+1,0,...spoken);s.roster=editorRoster(s.rows);s.groups=editorGroupRows(s.rows);editorAdvanceDialogue();
   });guardChoicePanel.append(button);
  }
@@ -476,7 +500,7 @@ function editorDialogueLine(){
 function editorDialogueStart(rows,origin=null,layout=null,settings={}){
  if(!prologueActive||busy||editorDialogue||!Array.isArray(rows)||!rows.length)return false;
  const rr=betaRoot.getBoundingClientRect(),or=origin?.getBoundingClientRect(),target=or&&rr.width&&rr.height?{left:(or.left-rr.left)/rr.width*100,right:(or.right-rr.left)/rr.width*100,top:(or.top-rr.top)/rr.height*100,bottom:(or.bottom-rr.top)/rr.height*100}:null;
- const s=editorDialogue={rows:rows.map(r=>({...r})),index:0,target,layout,preview:!!settings.preview,moodStore:settings.preview?new Map([...moodState].map(([id,m])=>[id,{...m}])):moodState,hasChoices:rows.some(r=>r.choices?.some(o=>o.text?.trim())),moodWho:'',presentation:settings.presentation==='history'?'history':'classic',scale:editorBound(settings.scale,25,175,100),x:editorBound(settings.x,-100,100,0),y:editorBound(settings.y,-100,100,0),roster:editorRoster(layout&&!layout.common&&Array.isArray(settings.rosterRows)?settings.rosterRows:rows),groups:editorGroupRows(layout&&!layout.common&&Array.isArray(settings.rosterRows)?settings.rosterRows:rows),last:new Map(),actors:new Map(),chars:new Map((window.algarBetaEditorBridge?.characters()||[]).map(c=>[c.id,c])),oldTransform:dialog.style.transform,navHidden:nav.hidden,dialogHidden:dialog.hidden,oldName:name.textContent,oldLine:line.textContent,side:dialog.dataset.side,speaker:dialog.dataset.speaker,nextHidden:next.hidden,nextDisabled:next.disabled,nextPointer:next.style.pointerEvents,classes:dialog.className,onEnd:settings.onEnd,controls:new Map()};
+ const s=editorDialogue={rows:rows.map(r=>({...r})),index:0,target,layout,preview:!!settings.preview,moodStore:settings.preview?new Map([...moodState].map(([id,m])=>[id,{...m}])):moodState,hasChoices:rows.some(r=>r.choices?.some(o=>o.text?.trim())),moodWho:'',moodMemory:settings.preview?new Map([...moodChoiceMemory].map(([key,r])=>[key,{...r}])):moodChoiceMemory,moodScope:settings.moodScope||window.algarBetaDialogueScope?.()||'',presentation:settings.presentation==='history'?'history':'classic',scale:editorBound(settings.scale,25,175,100),x:editorBound(settings.x,-100,100,0),y:editorBound(settings.y,-100,100,0),roster:editorRoster(layout&&!layout.common&&Array.isArray(settings.rosterRows)?settings.rosterRows:rows),groups:editorGroupRows(layout&&!layout.common&&Array.isArray(settings.rosterRows)?settings.rosterRows:rows),last:new Map(),actors:new Map(),chars:new Map((window.algarBetaEditorBridge?.characters()||[]).map(c=>[c.id,c])),oldTransform:dialog.style.transform,navHidden:nav.hidden,dialogHidden:dialog.hidden,oldName:name.textContent,oldLine:line.textContent,side:dialog.dataset.side,speaker:dialog.dataset.speaker,nextHidden:next.hidden,nextDisabled:next.disabled,nextPointer:next.style.pointerEvents,classes:dialog.className,onEnd:settings.onEnd,controls:new Map()};
  root.classList.add('ae-dialogue-running');editorActor.hidden=false;editorActor.style.display='block';
  const hideControls=()=>{if(editorDialogue!==s)return;for(const el of root.children){if(el.matches('#p-world,#p-dialogue,#ae-dialogue-actor,#p-blink,[data-ae-layout]'))continue;if(!s.controls.has(el))s.controls.set(el,[el.style.getPropertyValue('display'),el.style.getPropertyPriority('display')]);if(el.style.getPropertyValue('display')!=='none'||el.style.getPropertyPriority('display')!=='important')el.style.setProperty('display','none','important');}};
  hideControls();s.observer=new MutationObserver(hideControls);s.observer.observe(root,{childList:true});
@@ -568,7 +592,7 @@ function playGuardStory(phase,lastOnly=false){
  const record=window.algarBetaGuardDialogue?.(phase,lang),all=(record?.lines||guardStoryRows(phase)).filter(r=>r.text.trim()),rows=lastOnly?all.slice(-1):all;
  if(!rows.length){busy=false;if(phase==='first')guardDenied=true;stopEffects();setScene(2);showGuard();window.algarBetaDialogueCompleted?.('native:guard-'+phase,chainScope);return true;}
  setScene(3);mode='guard-custom';idx=phase==='first'?0:guardRefusalIndex;nav.hidden=true;door.hidden=true;releaseAlan();irelGuard.hidden=true;irelGuard.removeAttribute('src');busy=false;
- const started=editorDialogueStart(rows,null,null,{...guardSettings(record),onEnd:(completed,target)=>{if(!completed||!prologueActive)return;if(phase==='first')guardDenied=true;stopEffects();setScene(2);showGuard();if(target)window.algarBetaRunChoice?.(target,chainScope,new Set());else window.algarBetaDialogueCompleted?.('native:guard-'+phase,chainScope);}});
+ const started=editorDialogueStart(rows,null,null,{...guardSettings(record),moodScope:'native:guard-'+phase,onEnd:(completed,target)=>{if(!completed||!prologueActive)return;if(phase==='first')guardDenied=true;stopEffects();setScene(2);showGuard();if(target)window.algarBetaRunChoice?.(target,chainScope,new Set());else window.algarBetaDialogueCompleted?.('native:guard-'+phase,chainScope);}});
  
  return started;
 }
@@ -646,7 +670,7 @@ new MutationObserver(prologueSyncThought).observe(dialog,{attributes:true,attrib
 dialog.addEventListener('animationend',e=>{if(e.target===dialog&&dialog.classList.contains('thought-mode')&&e.animationName==='algar-fixed-dialogue-reveal'){prologueThoughtPulseKey='';prologueSyncThoughtPulse();}});
 window.addEventListener('algar:graphics-mode-change',prologueSyncThought);
 window.algarBetaEditorBridge={
- guardStoryAvailable,guardPreview,playGuardStory,defaultGuardChoices,upgradeGuardMoodRows,guardLegacyRows:phase=>guardStoryRows(phase,true),guardStory:phase=>({phase,language:lang,title:guardStoryNames[phase],rows:guardStoryRows(phase)}),
+ guardStoryAvailable,guardPreview,playGuardStory,defaultGuardChoices,moodDefaultQuarrelOutcomes,upgradeGuardMoodRows,guardLegacyRows:phase=>guardStoryRows(phase,true),guardStory:phase=>({phase,language:lang,title:guardStoryNames[phase],rows:guardStoryRows(phase)}),
  checkpoint:editorCheckpointKey,leaveScene:()=>{if(customRoom)exitCustomRoom();leave();},customScene:(id,record)=>{if(window.algarSceneCatalog?.archived(id)||!record)return false;if(!prologueActive){start({checkpoint:true});++token;stopEffects();cleanNav();busy=false;}return enterCustomRoom(id,record);},customActive:()=>!!customRoom,exitCustom:exitCustomRoom,
  refreshName:()=>{if(committeeCurrent)committeeCaption.textContent=committeeName(committeeCurrent);},characters:()=>{const list=Array.from(editorCharacters.values(),c=>({...c,poses:[...c.poses,...(c.id==='kelt'&&window.algarBetaBackgrounds?.activePack?.()==='alternative'?['assets/characters/kelt/welcome-full.webp']:[]),...(window.algarAlternateAssets?.extraPoses(c.id)||[])]}));return window.algarCharacterManager?.merge(list)||list;},customDialogue:editorDialogueStart,dialoguePreviewActive:()=>!!editorDialogue,
  sliderSound:kind=>playSliderSound(kind),
