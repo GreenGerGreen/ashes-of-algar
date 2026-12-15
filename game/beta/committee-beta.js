@@ -475,6 +475,7 @@ function editorPaintActor(actor,row,session,common,active,opponentX){
  const f=editorPosition(row,session,common),first=!actor.row;
  if(projected){const flip=f.flip;Object.assign(f,pinnedFrame(pair.host,pair.projection.callOffset,session),{flip});}
  actor.node.style.translate=locked?'0 0':'';
+ actor.node.style.opacity=session.layout?.callPrevious&&session.layout.host?.speaker===row.speaker?'.45':'';
 
  const nextPose=editorPose(row,session)[0]?.src,changed=!!actor.src&&!!nextPose&&actor.src!==nextPose;
  // Snapshot the old calibrated portrait before changing its geometry. A
@@ -501,11 +502,25 @@ function editorPaintActor(actor,row,session,common,active,opponentX){
  return f;
 }
 function editorPreviousPose(session){
- const previous=session.layout?.previous;if(!previous||previous.speaker!==session.rows[0]?.speaker)return;
+ const callPrevious=session.layout?.callPrevious,previous=callPrevious||session.layout?.previous;
+ if(!previous||(!callPrevious&&previous.speaker!==session.rows[0]?.speaker))return;
+ // A pinned host is already drawn at the authored frame: no duplicate silhouette.
+ if(callPrevious&&session.layout.host)return;
  const option=editorPose(previous,session)[0];if(!option)return;
- const ghost=document.createElement('div'),art=document.createElement('div'),image=document.createElement('img');ghost.setAttribute('aria-hidden','true');ghost.style.cssText='position:absolute;overflow:visible;pointer-events:none;z-index:1000;opacity:.25;';
+ const ghost=document.createElement('div'),art=document.createElement('div'),image=document.createElement('img');ghost.setAttribute('aria-hidden','true');ghost.style.cssText='position:absolute;overflow:visible;pointer-events:none;'+(callPrevious?'z-index:0;opacity:.45;':'z-index:1000;opacity:.25;');
  art.style.cssText='position:absolute;inset:0;transform-origin:center bottom;pointer-events:none;';image.alt='';image.decoding='async';image.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;';art.append(image);ghost.append(art);editorActor.append(ghost);
  const paint=()=>{const f=editorPosition(previous,session,false),r=betaRoot.getBoundingClientRect();ghost.style.left=f.left+'%';ghost.style.top=f.top+'%';ghost.style.width=f.w+'%';ghost.style.height=f.size+'%';art.style.scale=f.flip?'-1 1':'1 1';art.style.transform=window.algarCharacterManager?.dialogueTransform(previous.speaker,option.src,f.w*r.width/100,f.size*r.height/100,image)||'none';};image.onload=paint;image.src=option.url;session.previousGhost=ghost;session.previousResize=paint;paint();
+}
+function editorPreviousCallWindow(s){
+ const previous=s.layout?.callPrevious;if(!previous||!previous.text?.trim())return;
+ const ghost=document.createElement('aside'),label=document.createElement('strong'),text=document.createElement('p');
+ ghost.dataset.aeLayout='call-previous';ghost.setAttribute('aria-hidden','true');
+ ghost.style.cssText='position:absolute;z-index:5;pointer-events:none;left:11.5%;width:77%;bottom:4.2%;box-sizing:border-box;min-height:13%;max-height:64%;padding:1.65cqw 6.3cqw 1.35cqw 2.5cqw;display:flex;flex-direction:column;justify-content:center;background:#19151a;border:1px dashed #e6cc9e;border-radius:.45cqw;color:#f5e6ca;opacity:.45;transform-origin:center bottom;';
+ label.style.cssText='position:absolute;top:0;transform:translateY(-56%);padding:.52cqw 1.5cqw;background:#2c2424;border:1px solid #e6cc9e;font:1.55cqw Georgia,serif;';
+ label.style[previous.side==='right'?'right':'left']='2.1cqw';label.textContent=(s.chars.get(previous.speaker)?.name||previous.speaker)+' · предыдущая реплика';
+ text.style.cssText='font-size:1.75cqw;line-height:1.38;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;max-height:32cqw;overflow:hidden';text.textContent=previous.text;ghost.append(label,text);
+ root.insertBefore(ghost,dialog);s.previousCallWindow=ghost;
+ const resize=s.previousResize;s.previousResize=()=>{resize?.();ghost.style.transform='translate('+(previous.windowX||0)+'%,'+((previous.windowY||0)*betaRoot.getBoundingClientRect().height*.22/100)+'px) scale('+editorBound(previous.windowScale,50,140,100)/100+')';};s.previousResize();
 }
 function editorWindow(row){dialog.style.setProperty('--ae-window-x',(row.windowX||0)+'%');dialog.style.setProperty('--ae-window-y',((row.windowY||0)*betaRoot.getBoundingClientRect().height*.22/100)+'px');dialog.style.setProperty('--ae-window-scale',String(editorBound(row.windowScale,50,140,100)/100));}
 // Full roster reserves stable positions, but only characters who have spoken are rendered during playback.
@@ -921,7 +936,7 @@ function editorDialogueStart(rows,origin=null,layout=null,settings={}){
  const hideControls=()=>{if(editorDialogue!==s)return;for(const el of root.children){if(el.matches('#p-world,#p-dialogue,#ae-dialogue-actor,#p-blink,[data-ae-layout]'))continue;if(!s.controls.has(el))s.controls.set(el,[el.style.getPropertyValue('display'),el.style.getPropertyPriority('display')]);if(el.style.getPropertyValue('display')!=='none'||el.style.getPropertyPriority('display')!=='important')el.style.setProperty('display','none','important');}};
  hideControls();s.observer=new MutationObserver(hideControls);s.observer.observe(root,{childList:true});
  s.resize=()=>{editorDialogueLine();if(s.guardChoiceWaiting||s.responseContext)placePriorReply(s,s.guardChoiceWaiting?s.choiceContext:s.responseContext);};window.addEventListener('resize',s.resize);editorDialogueLine();
- if(layout){if(!layout.common)editorPreviousPose(s);editorLayout();}return true;
+ if(layout){if(!layout.common){editorPreviousPose(s);editorPreviousCallWindow(s);}editorLayout();}return true;
 }
 document.addEventListener('click',ev=>{if(!editorDialogue||root.classList.contains('algar-editor-active')||dialog.classList.contains('dh-history')||ev.target.closest?.('#guard-reply-choice'))return;if(!dialog.contains(ev.target)){if(!ev.target.closest('[data-ae-layout]')){ev.preventDefault();ev.stopImmediatePropagation();}return;}if(editorDialogue.layout){ev.preventDefault();ev.stopImmediatePropagation();return;}ev.preventDefault();ev.stopImmediatePropagation();editorAdvanceDialogue();},true);
 function editorAdvanceDialogue(){
@@ -949,7 +964,7 @@ function editorAdvanceDialogue(){
  s.finishTimer=setTimeout(()=>{if(editorDialogue===s)editorDialogueEnd(true);},exitDuration+30);
 }
 function editorDialogueEnd(completed=false){
- const s=editorDialogue;if(!s)return;closeGuardReplyChoice();hideMood(s,true);editorDialogue=null;clearTimeout(s.finishTimer);for(const actor of s.actors.values()){endProjection(actor,completed&&!s.layout);clearTimeout(actor.exitTimer);}s.observer?.disconnect();window.removeEventListener('resize',s.resize);s.cleanup?.();
+ const s=editorDialogue;if(!s)return;closeGuardReplyChoice();hideMood(s,true);editorDialogue=null;clearTimeout(s.finishTimer);for(const actor of s.actors.values()){endProjection(actor,completed&&!s.layout);clearTimeout(actor.exitTimer);}s.observer?.disconnect();window.removeEventListener('resize',s.resize);s.previousCallWindow?.remove();s.cleanup?.();
  for(const [el,[value,priority]] of s.controls)el.style.setProperty('display',value,priority);
  root.classList.remove('ae-dialogue-running');for(const img of editorActor.querySelectorAll('img')){img.onerror=null;img.onload=null;img.removeAttribute('src');}editorActor.replaceChildren();editorActor.hidden=true;editorActor.style.display='none';
  nav.hidden=s.navHidden;dialog.hidden=s.dialogHidden;name.textContent=s.oldName;line.textContent=s.oldLine;dialog.dataset.side=s.side||'';dialog.dataset.speaker=s.speaker||'';next.hidden=s.nextHidden;next.disabled=s.nextDisabled;next.style.pointerEvents=s.nextPointer;dialog.className=s.classes;dialog.style.transform=s.oldTransform;for(const k of ['--ae-window-x','--ae-window-y','--ae-window-scale'])dialog.style.removeProperty(k);
