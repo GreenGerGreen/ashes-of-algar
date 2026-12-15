@@ -406,7 +406,12 @@ function editorActorMask(actor){
  img.style.filter=projected?'grayscale(1) sepia(1) saturate(2.5) hue-rotate(115deg) brightness(1.14) drop-shadow(0 0 .30cqw #56e9c9aa)':quiet?'saturate(.3)':'none';img.style.transition=el.classList.contains('ae-no-motion')?'none':'filter .22s ease';
 }
 function editorPaintActor(actor,row,session,common,active,opponentX){
+ const pair=session.pair,projected=pair?.projection.speaker===row.speaker;
+ const locked=projected||pair?.host.speaker===row.speaker;
  const f=editorPosition(row,session,common),first=!actor.row;
+ if(projected){const flip=f.flip;Object.assign(f,pinnedFrame(pair.host,pair.projection.callOffset,session),{flip});}
+ actor.node.style.translate=locked?'0 0':'';
+
  const nextPose=editorPose(row,session)[0]?.src,changed=!!actor.src&&!!nextPose&&actor.src!==nextPose;
  // Snapshot the old calibrated portrait before changing its geometry. A
  // same-speaker pose change uses the same crossfade as any other pose change.
@@ -415,7 +420,8 @@ function editorPaintActor(actor,row,session,common,active,opponentX){
  }else if(changed){actor.poseGhost?.remove();actor.poseGhost=null;actor.image.style.opacity='1';}
  actor.frame=f;actor.row=row;
  const el=actor.node;el.style.left=f.left+'%';el.style.top=f.top+'%';el.style.width=f.w+'%';el.style.height=f.size+'%';el.style.overflow='visible';el.style.clipPath='none';actor.art.style.scale=f.flip?'-1 1':'1 1';el.style.zIndex=active?String(session.roster.length+2):String(1+Math.max(0,session.roster.findIndex(x=>x.speaker===row.speaker)));
- const quiet=!common&&!session.layout&&!active,animate=!session.layout&&editorMotionEnabled();
+ if(projected)el.style.zIndex=String(session.roster.length+3);
+ const quiet=!locked&&!common&&!session.layout&&!active,animate=!session.layout&&editorMotionEnabled();
  if(actor.exiting){clearTimeout(actor.exitTimer);actor.exiting=false;el.classList.remove('ae-exiting');}
  el.dataset.outer=editorActorOuter(row,session,f,active?null:opponentX);
  el.classList.toggle('ae-no-motion',!animate);
@@ -439,16 +445,67 @@ function editorPreviousPose(session){
 }
 function editorWindow(row){dialog.style.setProperty('--ae-window-x',(row.windowX||0)+'%');dialog.style.setProperty('--ae-window-y',((row.windowY||0)*betaRoot.getBoundingClientRect().height*.22/100)+'px');dialog.style.setProperty('--ae-window-scale',String(editorBound(row.windowScale,50,140,100)/100));}
 // Full roster reserves stable positions, but only characters who have spoken are rendered during playback.
+// Store offsets in the host's unflipped frame, before group scaling.
+function callPlacement(row,s,host){
+ const h=editorPosition(host,s),p=editorPosition(row,s);
+ return {dx:(p.left+p.w/2-h.left-h.w/2)/h.w*(h.flip?-1:1),dy:(p.floor-h.floor)/h.size,ratio:p.size/h.size};
+}
+function pinnedFrame(host,offset,s){
+ const h=editorPosition(host,s),w=h.w*offset.ratio,size=h.size*offset.ratio;
+ const floor=h.floor+offset.dy*h.size;
+ return {...h,size,w,floor,top:floor-size,left:h.left+h.w/2+(h.flip?-1:1)*offset.dx*h.w-w/2};
+}
+function initCallLayout(s){
+ const host=s.layout?.host,row=s.rows[0];
+ if(!host)return;
+ const h=editorPosition(host,s),k=s.scale/100;
+ const saved=row.callOffset;
+ const p=saved?pinnedFrame(host,saved,s):null;
+ const scale=p?p.size/k:Math.min(94,h.size/k*.72);
+ const x=p?p.left+p.w/2:h.left+h.w*(h.flip?.21:.79);
+ const floor=p?p.floor:h.top+h.size*.31+scale*k*(1-callMaskValues(row).callMaskY/100);
+ row.actorX=editorBound(50+(x-50-s.x)/k,0,100,50);
+ row.actorSize=editorBound(scale,10,200,90);
+ row.actorOffsetY=editorBound((floor-100-s.y)/k,-100,100,0);
+ row.actorFloor=row.actorY=null;
+}
+function callPair(s,row){
+ if(row.rowType!=='call'||!row.callAnchor||!row.callOffset)return null;
+ const host=s.rows.slice(0,s.index).find(r=>r.anchorId===row.callAnchor);
+ if(!host||host.speaker===row.speaker||host.rowType==='choices'||host.rowType==='call')return null;
+ return {host,projection:row};
+}
+function callRoster(s,row){
+ if(s.layout?.host)return [s.layout.host,row];
+ if(s.layout)return [row];
+ const pair=callPair(s,row);
+ if(pair)s.pair=pair;
+ else if(s.pair?.projection.speaker===row.speaker&&row.rowType!=='call')s.pair=null;
+ if(s.pair){
+  const {host,projection}=s.pair;
+  s.last.set(host.speaker,host);
+  // Keep the selected pose and frame of the holder for the entire connection.
+  if(row.speaker===projection.speaker&&row.rowType==='call')s.last.set(row.speaker,{...row,side:projection.side});
+  else s.last.set(projection.speaker,s.last.get(projection.speaker)?.rowType==='call'?s.last.get(projection.speaker):projection);
+  if(row.speaker===host.speaker||row.speaker===projection.speaker)return;
+ }
+ s.last.set(row.speaker,row);
+}
 function editorVisibleRoster(s,row,common){
  if(common){const latest=new Map();for(let i=0;i<=s.index;i++)latest.set(s.rows[i].speaker,s.rows[i]);return s.roster.map(first=>latest.get(first.speaker)||first);}
- if(s.layout)return [row];
- s.last.set(row.speaker,row);
+ const preview=callRoster(s,row);
+ if(preview)return preview;
  return s.roster.filter(first=>s.last.has(first.speaker)&&!s.last.get(first.speaker).nativeRemote).map(first=>s.last.get(first.speaker));
 }
 // A checked line dismisses only its own speaker when the player advances.
 function editorCompleteLine(s){
  const row=s.rows[s.index];
- if(!row?.hideAfter)return;
+ if(!row)return;
+ if(row.rowType==='call'&&row.hideAfter){
+  if(s.pair?.projection.speaker===row.speaker)s.pair=null;
+ }else if(s.pair?.host.speaker===row.speaker)return;
+ if(!row.hideAfter)return;
+ if(row.anchorId&&s.rows[s.index+1]?.callAnchor===row.anchorId)return;
  s.last.delete(row.speaker);
  const actor=s.actors.get(row.speaker);
  editorDismissActor(s,actor);
@@ -700,6 +757,7 @@ function editorDialogueStart(rows,origin=null,layout=null,settings={}){
  const sandbox=isInteractionTest(customRoom),sessionMood=sandbox?interactionTestMood:moodState,sessionMemory=sandbox?interactionTestMemory:moodChoiceMemory;
  rows=layout?rows:separateChoiceRows(rows).filter(dialogueRowPlayable);if(!rows.length)return false;
  const s=editorDialogue={sandbox,rows:rows.map(r=>({...r})),index:0,target,layout,preview:!!settings.preview,moodStore:settings.preview?new Map([...sessionMood].map(([id,m])=>[id,{...m}])):sessionMood,hasChoices:rows.some(r=>r.choices?.some(o=>o.text?.trim())),moodWho:'',moodMemory:settings.preview?new Map([...sessionMemory].map(([key,r])=>[key,{...r}])):sessionMemory,moodScope:settings.moodScope||window.algarBetaDialogueScope?.()||'',presentation:settings.presentation==='history'?'history':'classic',scale:editorBound(settings.scale,25,175,100),x:editorBound(settings.x,-100,100,0),y:editorBound(settings.y,-100,100,0),roster:editorRoster(layout&&!layout.common&&Array.isArray(settings.rosterRows)?settings.rosterRows:[...rows,...(settings.extraRoster||[])]),groups:editorGroupRows(layout&&!layout.common&&Array.isArray(settings.rosterRows)?settings.rosterRows:[...rows,...(settings.extraRoster||[])]),last:new Map(),actors:new Map(),chars:new Map((window.algarBetaEditorBridge?.characters()||[]).map(c=>[c.id,c])),oldTransform:dialog.style.transform,navHidden:nav.hidden,dialogHidden:dialog.hidden,oldName:name.textContent,oldLine:line.textContent,side:dialog.dataset.side,speaker:dialog.dataset.speaker,nextHidden:next.hidden,nextDisabled:next.disabled,nextPointer:next.style.pointerEvents,classes:dialog.className,onEnd:settings.onEnd,beforeLine:settings.beforeLine,controls:new Map()};
+ initCallLayout(s);
  root.classList.add('ae-dialogue-running');editorActor.hidden=false;editorActor.style.display='block';
  const hideControls=()=>{if(editorDialogue!==s)return;for(const el of root.children){if(el.matches('#p-world,#p-dialogue,#ae-dialogue-actor,#p-blink,[data-ae-layout]'))continue;if(!s.controls.has(el))s.controls.set(el,[el.style.getPropertyValue('display'),el.style.getPropertyPriority('display')]);if(el.style.getPropertyValue('display')!=='none'||el.style.getPropertyPriority('display')!=='important')el.style.setProperty('display','none','important');}};
  hideControls();s.observer=new MutationObserver(hideControls);s.observer.observe(root,{childList:true});
@@ -738,7 +796,7 @@ function editorDialogueEnd(completed=false){
 }
 function editorLayout(){
  const s=editorDialogue,row=s.rows[0],common=!!s.layout.common,bar=document.createElement('div');bar.dataset.aeLayout='';bar.className='ae-layout-bar';bar.style.cssText='position:absolute;top:2%;left:2%;z-index:10010;background:#211b16;color:#f4d8a4;padding:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:96%';
- const title=document.createElement('strong');title.textContent=common?'Общий масштаб и положение · все участники':'Расположение персонажа и окна';bar.append(title);
+ const title=document.createElement('strong');title.textContent=s.layout.host?'Перетащи проекцию к кристаллу':common?'Общий масштаб и положение · все участники':'Расположение персонажа и окна';bar.append(title);
  const btn=(text,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;bar.append(b);return b;};
  const listeners=[];const drag=(el,move,begin)=>{let d=null;const down=e=>{if(e.target.closest('button,input,select'))return;e.preventDefault();e.stopPropagation();d={id:e.pointerId,x:e.clientX,y:e.clientY,...begin()};el.setPointerCapture(e.pointerId);};const moving=e=>{if(d?.id!==e.pointerId)return;move(d,e);};const up=e=>{if(d?.id===e.pointerId)d=null;};const old=el.style.pointerEvents,oldTouch=el.style.touchAction;el.style.pointerEvents='auto';el.style.touchAction='none';for(const [event,fn] of [['pointerdown',down],['pointermove',moving],['pointerup',up],['pointercancel',up]])el.addEventListener(event,fn);listeners.push(()=>{el.style.pointerEvents=old;el.style.touchAction=oldTouch;for(const [event,fn] of [['pointerdown',down],['pointermove',moving],['pointerup',up],['pointercancel',up]])el.removeEventListener(event,fn);});};
  // The same shared baseline is visible in both individual and group layout.
@@ -761,7 +819,13 @@ function editorLayout(){
  }else{
   const grid=window.algarCharacterManager?.heightGrid,standard=grid?.sceneSize??110;
   const slider=(text,min,max,initial,update)=>{const label=document.createElement('label'),input=document.createElement('input'),out=document.createElement('output');label.textContent=text+' ';input.type='range';input.min=min;input.max=max;input.value=initial;input.setAttribute('aria-label',text);out.textContent=input.value+'%';input.oninput=()=>{out.textContent=input.value+'%';update(Number(input.value));editorDialogueLine();};label.append(input,out);bar.append(label);return {input,out};};
-  const size=slider('Размер героя',10,200,row.actorSize??standard,v=>row.actorSize=v),win=slider('Размер окна',50,140,row.windowScale??100,v=>row.windowScale=v);
+  const size=slider(s.layout.host?'Размер проекции':'Размер героя',10,200,row.actorSize??standard,v=>{
+   if(s.layout.host){
+    const old=editorPosition(row,s),center=callMaskValues(row).callMaskY/100;
+    setOffset(readOffset()+(v-old.size*100/s.scale)*(1-center));
+   }
+   row.actorSize=v;
+  }),win=slider('Размер окна',50,140,row.windowScale??100,v=>row.windowScale=v);
   const actor=s.actors.get(row.speaker);
   const readOffset=()=>editorBound((editorPosition(row,s).floor-100-s.y)/(s.scale/100),-100,100,0);
   const setOffset=v=>{row.actorY=null;row.actorFloor=null;row.actorOffsetY=editorBound(v,-100,100,0);};
@@ -774,7 +838,7 @@ function editorLayout(){
   if(actor)drag(actor.node,(d,e)=>{const r=betaRoot.getBoundingClientRect();if(!r.width||!r.height)return;const k=s.scale/100;row.actorX=editorBound(d.cx+(e.clientX-d.x)*100/r.width/k,0,100,50);setOffset(d.offset+(e.clientY-d.y)*100/r.height/k);editorDialogueLine();},()=>({cx:50+(actor.frame.left+actor.frame.w/2-s.x-50)/(s.scale/100),offset:readOffset()}));
   drag(dialog,(d,e)=>{row.windowX=editorBound(d.wx+(e.clientX-d.x)*100/Math.max(1,d.w),-50,50,0);row.windowY=editorBound(d.wy+(e.clientY-d.y)*100/Math.max(1,d.h),-50,50,0);editorDialogueLine();},()=>({wx:row.windowX||0,wy:row.windowY||0,w:betaRoot.clientWidth*.77,h:betaRoot.clientHeight*.22}));
  }
- btn('Сохранить',()=>{try{s.layout.onSave(common?{scale:s.scale,x:s.x,y:s.y,alignFloor:!!s.alignFloor}:row);}finally{editorDialogueEnd();}});btn('Отмена',()=>editorDialogueEnd());root.append(bar);
+ btn('Сохранить',()=>{try{if(s.layout.host)row.callOffset=callPlacement(row,s,s.layout.host);s.layout.onSave(common?{scale:s.scale,x:s.x,y:s.y,alignFloor:!!s.alignFloor}:row);}finally{editorDialogueEnd();}});btn('Отмена',()=>editorDialogueEnd());root.append(bar);
  s.cleanup=()=>{for(const fn of listeners)fn();bar.remove();};
 }
 
