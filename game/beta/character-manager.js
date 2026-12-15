@@ -11,6 +11,16 @@ const irelBuiltins=Object.freeze(Object.fromEntries([1,2,3,4].map(n=>[PREFIX+'ir
 const irelIds=Object.keys(irelBuiltins),rigId=PREFIX+'irel-fifth-rig-v1';
 const isCustom=src=>typeof src==='string'&&/^custom:character:[a-z0-9-]{1,80}$/.test(src);
 const validPose=src=>isCustom(src)||(typeof src==='string'&&/^assets\/characters\/[a-z0-9-]+\/[a-z0-9-]+\.(?:png|webp|jpg)$/i.test(src));
+// Retired Katrin sprites are not selectable. Resolve any old saved references safely.
+const katrinLegacyPose=src=>typeof src==='string'&&/^assets\/(?:alternate\/)?characters\/katrin\/(?:pose-[1-4]|beta-standing)\.(?:webp|png|jpg)$/i.test(src);
+function effectiveKatrinPose(src){if(!katrinLegacyPose(src))return src||'';const n=/pose-([1-4])\./i.exec(src);return cast.path('katrin',n?([1,7,13,16][Number(n[1])-1]):1);}
+function pruneKatrinLibrary(library){
+ const r=library.characters.katrin;if(!r)return false;let changed=false;
+ for(const src of Object.keys(r.labels||{}))if(katrinLegacyPose(src)){delete r.labels[src];changed=true;}
+ for(const key of Object.keys(r.calibration||{}))if(katrinLegacyPose(key.slice(key.indexOf('|')+1))){delete r.calibration[key];changed=true;}
+ for(const [p,src] of Object.entries(r.reference||{}))if(katrinLegacyPose(src)){r.reference[p]=effectiveKatrinPose(src);changed=true;}
+ return changed;
+}
 const validID=id=>typeof id==='string'&&/^[a-z0-9-]{1,80}$/.test(id);
 const clamp=(v,min,max,def)=>Number.isFinite(v)?Math.max(min,Math.min(max,v)):def;
 const pack=()=>window.algarBetaBackgrounds?.activePack?.()||'original';
@@ -83,10 +93,10 @@ if(resetPending){
   if(Object.keys(backup).length&&!localStorage.getItem(KEY+'.calibration-before-276'))localStorage.setItem(KEY+'.calibration-before-276',JSON.stringify(backup));
  }catch(e){console.warn('Calibration backup unavailable:',e);}
 }
-const migrated=[resetIrelLibrary(),resetAlanLibrary(),resetAllCalibrations(data)].some(Boolean);
+const migrated=[resetIrelLibrary(),resetAlanLibrary(),resetAllCalibrations(data),pruneKatrinLibrary(data)].some(Boolean);
 if(migrated){try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){console.warn('Character library migration:',e);}}
 function exportData(){return JSON.parse(JSON.stringify(data));}
-function importData(raw){const old=data;data=clean(raw);resetIrelLibrary();resetAlanLibrary();data.calibrationReset=RESET_VERSION;if(!save()){data=old;throw Error('Не удалось сохранить библиотеку персонажей');}window.dispatchEvent(new Event('algar:character-library-change'));}
+function importData(raw){const old=data;data=clean(raw);resetIrelLibrary();resetAlanLibrary();pruneKatrinLibrary(data);data.calibrationReset=RESET_VERSION;if(!save()){data=old;throw Error('Не удалось сохранить библиотеку персонажей');}window.dispatchEvent(new Event('algar:character-library-change'));}
 function merge(base){
  const map=new Map(base.map(c=>[c.id,{...c,poses:[...(c.poses||[])]}]));
  for(const {id,name,poses} of cast.characters){
@@ -103,7 +113,7 @@ function merge(base){
   if(ref&&c.poses.includes(ref))c.poses=[ref,...c.poses.filter(src=>src!==ref)];
   map.set(id,c);
  }
- return [...map.values()];
+ return [...map.values()].map(c=>c.id==='katrin'?{...c,poses:c.poses.filter(src=>!katrinLegacyPose(src))}:c);
 }
 const names={'beta-standing':'Стоит','neutral-full':'Нейтральная, в полный рост','skeptic':'Скепсис','glasses':'Поправляет очки','smirk':'Ухмылка','annoyed':'Раздражение','tired':'Усталость','pleased':'Довольна','plea':'Просьба','welcome':'Приветствие','serious':'Серьёзность','thoughtful':'Задумчивость','welcome-full':'Приветствие, в полный рост'};
 function label(id,src){if(id==='alan'&&alanIds.includes(src))return data.characters.alan?.labels[src]||alanNames[alanIds.indexOf(src)];const value=data.characters[id]?.labels[src];if(value)return value;if(cast.labels.has(src))return cast.labels.get(src);if(id==='irel'&&src===rigId)return 'говорит №5 · копия';if(id==='irel'&&irelBuiltins[src])return irelBuiltins[src].label;if(!src)return 'Без позы';const stem=src.split('/').pop().replace(/\.[^.]+$/,'');return window.algarAlternateAssets?.poseLabel(src)||names[stem]||(isCustom(src)?'Новая поза':stem);}
@@ -143,7 +153,7 @@ function standardIrelId(){return irelPoses()[0]||irelIds[0];}
 function effectiveIrelPose(src,available=irelPoses()){if(!src)return '';if(src===rigId)return available.includes(irelIds[0])?irelIds[0]:available[0]||'';if(available.includes(src))return src;const old=/^custom:character:irel-talk-([1-4])-v1$/.exec(src);const replacement=old?irelIds[Number(old[1])-1]:null;return replacement&&available.includes(replacement)?replacement:available[0]||'';}
 function standardIrelSource(){return source(standardIrelId())||'';}
 function showStandardIrel(img){if(!img)return;const url=standardIrelSource();if(url){if(img.getAttribute('src')!==url)img.setAttribute('src',url);}else if(img.hasAttribute('src'))img.removeAttribute('src');}
-function source(src){if(cast.labels.has(src))return src+(src===cast.path('alan',20)?'?v=359':src===cast.path('irel',17)?'?v=345':'?v=293');if(!src)return '';if(alanIds.includes(src))return src+'?v=254';if(/^assets\/(?:alternate\/)?characters\/alan\//.test(src)){const mapped=effectiveAlanPose(src);return alanIds.includes(mapped)?mapped+'?v=254':mapped;}if(src===rigId)return source(irelIds[0]);if(isCustom(src))return irelBuiltins[src]?.src||store()?.assetUrl?.(src)||'';return window.algarAlternateAssets?.preview(src)||src;}
+function source(src){if(katrinLegacyPose(src))src=effectiveKatrinPose(src);if(cast.labels.has(src))return src+(src===cast.path('alan',20)?'?v=359':src===cast.path('irel',17)?'?v=345':'?v=293');if(!src)return '';if(alanIds.includes(src))return src+'?v=254';if(/^assets\/(?:alternate\/)?characters\/alan\//.test(src)){const mapped=effectiveAlanPose(src);return alanIds.includes(mapped)?mapped+'?v=254':mapped;}if(src===rigId)return source(irelIds[0]);if(isCustom(src))return irelBuiltins[src]?.src||store()?.assetUrl?.(src)||'';return window.algarAlternateAssets?.preview(src)||src;}
 function preview(img,src){const url=source(src);if(url){img.src=url;if(!isCustom(src)&&url!==src)img.onerror=()=>{img.onerror=null;img.src=src;};}else img.removeAttribute('src');}
 const style=document.createElement('style');style.textContent=`
 #algar-character-manager{display:flex;flex-direction:column;min-height:0;flex:1;gap:7px;overflow:hidden}
@@ -321,6 +331,6 @@ function draw(){
  let drag=null;stage.onpointerdown=e=>{e.preventDefault();stage.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,bx:settings.x,by:settings.y};};stage.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;const r=stage.getBoundingClientRect();settings.x=clamp(Math.round(drag.bx+(e.clientX-drag.x)*100/r.width),-50,50,0);settings.y=clamp(Math.round(drag.by+(e.clientY-drag.y)*100/r.height),-50,50,0);sync();};stage.onpointerup=stage.onpointercancel=e=>{if(drag?.id===e.pointerId){drag=null;commit();}};
  card.append(button('Сбросить положение и размер',()=>{Object.assign(settings,cast.calibration(id,src)||defaults);sync();commit();}));card.append(el('small','','Булавка положения связывает перемещение всех поз, булавка масштаба — их пропорциональный размер. Без булавок редактируется одна поза. Эталон показан с непрозрачностью 10% и перемещается вместе с остальными только при включённой булавке. Общая сетка и нижняя граница не меняются.'));paint();
 }
-window.algarCharacterManager={open,merge,label,calibration,transform,dialogueTransform,source,isCustom,validPose,exportData,importData,heightGrid,dialogueFrame,cutMask,snapFloor,standardIrelSource,showStandardIrel,effectiveIrelPose,effectiveAlanPose,isRigPose:()=>false};
+window.algarCharacterManager={open,merge,label,calibration,transform,dialogueTransform,source,isCustom,validPose,exportData,importData,heightGrid,dialogueFrame,cutMask,snapFloor,standardIrelSource,showStandardIrel,effectiveIrelPose,effectiveAlanPose,effectiveKatrinPose,isRigPose:()=>false};
 store()?.ready.then(()=>window.dispatchEvent(new Event('algar:character-library-change'))).catch(()=>{});
 })();
