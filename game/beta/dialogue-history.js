@@ -57,9 +57,67 @@
    ['hall:commonHallLine','Мысль у общего зала'],['hall:adminLineBefore','Мысль у входа в административный отдел'],['hall:commonLine','Мысль в холле'],
    ['admin:reception','Мысль у регистрации'],['admin:deputy','Мысль у кабинета руководителя'],['admin:records','Мысль у архива'],['admin:registration','Мысль у стойки регистрации'],['admin:katrin-repeat','Мысль при повторном обращении к Катрин']
   ];
-  for(const id of Object.keys(committeePins)){if(vestibuleAliases.has(id))continue;all.push(['committee-locked:'+id,'Закрытая сцена: '+committeeName(id)],['committee-unrendered:'+id,'Недоступная сцена: '+committeeName(id)]);}
+  for(const id of Object.keys(committeePins)){if(vestibuleAliases.has(id))continue;if(['admin','interrogation'].includes(id))all.push(['committee-locked:'+id,'Закрытая сцена: '+committeeName(id)]);if(!committeeReady(id))all.push(['committee-unrendered:'+id,'Недоступная сцена: '+committeeName(id)]);}
   return all.map(([id,label])=>({id,label}));
  };
+ // Native text slots retain original triggers, cameras, flags and language.
+ const localized=(ru,en,es)=>({ru,en,es})[lang]??ru;
+ const nativeRow=(slot,speaker,text,thought=false,side='right',sceneId=null)=>({slot:String(slot),sceneId,speaker,text:String(text??''),thought,side,pose:'',hideAfter:false});
+ const simple=(speaker,text,thought=false,side='right',sceneId=null)=>[nativeRow('0',speaker,text,thought,side,sceneId)];
+ function nativeRows(id){
+  if(id==='interrogation-story')return script.flatMap((r,i)=>r[0]!==3&&r[1]?[nativeRow(i,r[1],localized(r[3],r[4],r[5]),false,r[1]==='el'?'right':'left',r[0])]:[]);
+  if(id==='katrin')return katrinDialogue.map((r,i)=>nativeRow(i,r[0],localized(r[2],r[3],r[4]),false,r[0]==='irel'?'right':'left',14));
+  if(id==='beta-office')return ALGAR_KELT_DIALOGUES.map((r,i)=>nativeRow(i,r[0],localized(r[3],r[4],r[5]),false,r[0]==='irel'?'left':'right',17));
+  if(id==='beta-knock')return simple('kelt',localized('Войдите!','Come in!','¡Adelante!'),false,'right',16);
+  if(id==='beta-after-office')return simple('irel',localized('С Вэраном я уже поговорила. Придётся искать другой путь.','I’ve already spoken to Veran. I’ll have to find another way.','Ya he hablado con Veran. Tendré que buscar otro camino.'),true,'right',16);
+  if(id==='light')return lightLines[lang].map((t,i)=>nativeRow(i,'el',t,false,'right',8));
+  if(id==='seated')return simple('irel',localized('Ну, что ж, давайте начнём…','Well, then, let’s begin…','Bien, pues, empecemos…'),false,'left',12);
+  if(id==='note-reaction')return simple('irel',noteWords[lang].reaction,true,'right',2);
+  if(id.startsWith('inspection:')){const key=id.slice(11),rows=(inspectWords[lang][key+'Text']||[]).map((t,i)=>nativeRow(i,'irel',t,true,'right',2));if(key==='note')rows.push(nativeRow('read','irel',noteWords[lang].read,true,'right',2));return rows;}
+  if(id.startsWith('hall:'))return simple('irel',navWords[lang][id.slice(5)],true,'right',1);
+  if(id.startsWith('admin:')){const key=id.slice(6),t=key==='deputy'?localized('Без разрешения руководства я туда не попаду. Нужно поговорить с Катрин.','I won’t get in without management’s permission. I need to talk to Katrin.','Sin permiso de la dirección no podré entrar. Tengo que hablar con Katrin.'):key==='katrin-repeat'?localized('Допуск уже получен. Не стоит задерживаться.','I already have access. No need to linger.','Ya tengo acceso. No hace falta entretenerme.'):adminWords[lang][key==='reception'?'talkPending':'pending'];return simple('irel',t,true,'right',13);}
+  if(id==='committee-locked:admin')return simple('irel',navWords[lang].adminLineBefore,true,'right');
+  if(id==='committee-locked:interrogation')return simple('irel',localized('Без разрешения на допрос меня не пропустят.','I cannot enter without interrogation permission.','No puedo entrar sin autorización para interrogar.'),true,'right');
+  if(id.startsWith('committee-unrendered:'))return simple('irel',localized('Это помещение ещё не доступно в экспериментальной сборке.','This room is not yet available in the experimental build.','Esta sala aún no está disponible en la versión experimental.'),true,'right');
+  return [];
+ }
+ function nativeSlot(id){if(id==='interrogation-story')return String(idx);if(id==='katrin')return String(katrinPage);if(id==='beta-office')return String(betaKeltPage);if(id.startsWith('inspection:'))return inspectionKey==='note'&&noteRead?'read':String(inspectionPage);if(id==='light')return String(lastLightLine);return '0';}
+ window.algarBetaNativeDialogueRows=nativeRows;
+ window.algarBetaNativeDialogueLanguage=()=>lang;
+ window.algarBetaNativeDialogueScene=()=>scene;
+ window.algarBetaNativeDialogueCurrent=()=>({id:nativeId(),slot:nativeSlot(nativeId())});
+ function nativeCompatible(record,row,original){
+  return record.lines.length===1&&row.speaker===original.speaker&&!!row.thought===!!original.thought&&row.side===original.side&&!row.pose&&!row.hideAfter&&!row.choices?.some(o=>o.text?.trim())&&![row.actorX,row.actorY,row.actorFloor,row.actorSize].some(Number.isFinite)&&!row.actorOffsetY&&!row.windowX&&!row.windowY&&(row.windowScale==null||row.windowScale===100)&&(record.dialogueScale==null||record.dialogueScale===100)&&!record.dialogueX&&!record.dialogueY;
+ }
+ let nativeDepth=0,nativeSerial=0;
+ function applyNative(){
+  if(!prologueActive||root.hidden||dialog.hidden||editorDialogue)return;
+  const id=nativeId(),slot=nativeSlot(id),original=nativeRows(id).find(r=>r.slot===slot);
+  if(!original)return;
+  const record=window.algarBetaNativeDialogueOverride?.(id,slot);
+  if(!record||!Array.isArray(record.lines))return;
+  const rows=record.lines.filter(r=>typeof r.text==='string'&&r.text.trim()),stamp=++nativeSerial,t=token,oldMode=mode,oldScene=scene,scope=window.algarBetaDialogueScope?.(),waitsForAction=next.hidden;
+  if(rows.length===1&&nativeCompatible(record,rows[0],original)){line.textContent=rows[0].text;return;}
+  if(root.classList.contains('algar-editor-active')){if(rows[0])line.textContent=rows[0].text;return;}
+  // Let the original scene finish preparing its native artwork before playing
+  // a replacement slot. Completion returns to the original progression.
+  queueMicrotask(()=>{
+   if(stamp!==nativeSerial||t!==token||!prologueActive||root.hidden||dialog.hidden||editorDialogue||mode!==oldMode||scene!==oldScene||nativeId()!==id||nativeSlot(id)!==slot||root.classList.contains('algar-editor-active'))return;
+   if(!rows.length){if(waitsForAction){dialog.hidden=true;return;}go();return;}
+   root.classList.add('ae-native-edit-play');
+   const started=editorDialogueStart(rows,null,null,{scale:record.dialogueScale??100,x:record.dialogueX??0,y:record.dialogueY??0,presentation:record.dialoguePresentation==='history'?'history':'classic',moodScope:'native:'+id+'|'+slot,onEnd:(completed,target)=>{
+    root.classList.remove('ae-native-edit-play');if(!completed||t!==token||!prologueActive)return;
+    let kind='';try{kind=JSON.parse(target||'[]')[0];}catch{}
+    if(kind&&kind!=='finish'){window.algarBetaRunChoice?.(target,scope);return;}
+    if(waitsForAction){const last=rows.at(-1);line.textContent=last.text;dialog.dataset.speaker=last.speaker;dialog.dataset.side=last.side;name.textContent=window.algarBetaEditorBridge?.characters().find(c=>c.id===last.speaker)?.name||last.speaker;dialog.classList.toggle('thought-mode',!!last.thought);return;}
+    queueMicrotask(()=>{if(t===token&&prologueActive&&!editorDialogue)go();});
+   }});
+   if(!started){root.classList.remove('ae-native-edit-play');line.textContent=rows[0].text;}
+  });
+ }
+ function nativeWrap(fn){return function(...args){nativeDepth++;try{return fn.apply(this,args);}finally{if(--nativeDepth===0)applyNative();}};}
+ show=nativeWrap(show);renderKatrinLine=nativeWrap(renderKatrinLine);betaRenderOffice=nativeWrap(betaRenderOffice);renderInspection=nativeWrap(renderInspection);hallLine=nativeWrap(hallLine);adminPlaceholder=nativeWrap(adminPlaceholder);openKatrin=nativeWrap(openKatrin);committeeTravel=nativeWrap(committeeTravel);committeeNoArt=nativeWrap(committeeNoArt);closeNote=nativeWrap(closeNote);lightReaction=nativeWrap(lightReaction);showSeatedOpening=nativeWrap(showSeatedOpening);betaLine=nativeWrap(betaLine);
+ window.addEventListener('algar:dialogue-end',()=>root.classList.remove('ae-native-edit-play'));
  // Only completed native blocks returning to the free scene can start a
  // custom continuation. Do not fire on inspection preview or intermediate lines.
  const chainPriorGo=go;
@@ -76,7 +134,7 @@
   const session=editorDialogue;
   if(session?.layout||!prologueActive||root.hidden||dialog.hidden)return null;
   const id=session?null:nativeId();
-  const presentation=session?session.presentation:id==='guard-first'||id==='guard-repeat'?window.algarBetaGuardDialogue?.(id==='guard-first'?'first':'repeat',lang)?.dialoguePresentation:window.algarBetaNativeDialoguePresentation?.(id);
+  const presentation=session?session.presentation:id==='guard-first'||id==='guard-repeat'?window.algarBetaGuardDialogue?.(id==='guard-first'?'first':'repeat',lang)?.dialoguePresentation:(window.algarBetaNativeDialogueOverride?.(id,nativeSlot(id))?.dialoguePresentation||window.algarBetaNativeDialoguePresentation?.(id));
   if(presentation!=='history')return null;
   const thought=dialog.classList.contains('thought-mode');
   const who=dialog.dataset.speaker||'unknown',text=line.textContent;
@@ -118,6 +176,7 @@
   syncScrollMask();
  }
  function sync(records=[]){
+  if(editorDialogue?.guardChoiceWaiting&&context===editorDialogue)return;
   const v=stateForLine();if(!v){if(context!==null)clear();return;}
   if(context!==v.context||records.some(r=>r.target===dialog&&r.attributeName==='hidden'&&r.oldValue===null)){clear();context=v.context;}
   const id=stamp(v);
@@ -126,6 +185,8 @@
   const prior=entries.at(-1);if(prior&&v.position!==null&&prior.position!==null&&v.position<prior.position){clear();context=v.context;}
   dialog.classList.add('dh-history');lastStamp=id;append(v);
  }
+ window.algarBetaSyncDialogueHistory=()=>sync();
+ window.algarBetaMountReplyChoices=panel=>{if(!editorDialogue?.guardChoiceWaiting||!dialog.classList.contains('dh-history'))return false;list.append(panel);viewport.scrollTop=viewport.scrollHeight;requestAnimationFrame(()=>{viewport.scrollTop=viewport.scrollHeight;});return true;};
  const observer=new MutationObserver(sync);
  observer.observe(dialog,{attributes:true,attributeOldValue:true,attributeFilter:['hidden','data-speaker','data-side','class']});
  observer.observe(name,{childList:true,characterData:true,subtree:true});observer.observe(line,{childList:true,characterData:true,subtree:true});observer.observe(next,{attributes:true,attributeFilter:['hidden']});
