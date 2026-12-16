@@ -5,16 +5,18 @@ window.algarMagic=(()=>{
  const alan='assets/characters/alan/cast-20.webp';
  const library=[
   {id:'admission',name:'Письмена Алана',url:'assets/magic/alan-script.webp',cols:5,rows:5,count:25,ms:67,ratio:336/400},
-  {id:'pulse',name:'Пульс кристалла',ratio:1}
+  {id:'pulse',name:'Пульс кристалла',ratio:1},
+  {id:'text',name:'Проекция текста',ratio:0.84}
  ];
  const ranges={magicX:[-300,400],magicY:[-200,300],magicSize:[10,400],magicAngle:[-180,180],
-  magicAlpha:[0,100],magicSpeed:[10,400],magicSeconds:[0,120],magicLines:[1,200],
+  magicFont:[30,180],magicSpacing:[80,250],magicIntensity:[0,200],magicAlpha:[0,100],magicSpeed:[10,400],magicSeconds:[0,120],magicLines:[1,200],
   magicGlowX:[-300,400],magicGlowY:[-200,300],magicGlowSize:[10,400]};
  const bound=(key,n)=>Math.max(ranges[key][0],Math.min(ranges[key][1],n));
  const effect=r=>library.find(e=>e.id===r.magicId)||library[0];
  const validKey=k=>typeof k==='string'&&/^[a-z0-9-]{1,64}$/i.test(k);
  function settings(r){
   const out={magicId:effect(r).id,magicGlow:r.magicGlow!==false,magicSound:r.magicSound!==false};
+  if(out.magicId==='text'){out.projectionText=typeof r.projectionText==='string'?r.projectionText.slice(0,1000):'Список допуска';out.projectionRunes=r.projectionRunes!==false;out.projectionVertical=r.projectionVertical===true;}
   if(validKey(r.until))out.until=r.until;
   for(const key of Object.keys(ranges))if(Number.isFinite(r[key]))out[key]=bound(key,r[key]);
   out.magicLines=Math.round(out.magicLines??(r.pose===alan?2:1));
@@ -76,11 +78,18 @@ window.algarMagic=(()=>{
   const original=r.pose===alan;
   return {magicX:original?59800/767:65,magicY:original?20000/2160:24,magicGlowX:original?67400/767:52,
    magicGlowY:original?46400/2160:43,magicGlowSize:100,magicSize:100,magicAngle:0,
-   magicAlpha:100,magicSeconds:0,magicSpeed:100,...settings(r)};
+   magicFont:100,magicSpacing:140,magicIntensity:100,magicAlpha:100,magicSeconds:0,magicSpeed:100,...settings(r)};
  }
  const el=tag=>document.createElement(tag);
- function animate(node,fx,loop,motion,speed=100){
+ function animate(node,fx,loop,motion,speed=100,row={}){
   const st=node.style;
+  if(fx.id==='text'){
+   const v=defaults({...row,magicId:'text'}),glyphs='ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ';
+   Object.assign(st,{containerType:'inline-size',width:'100%',overflow:'visible',color:'#b8fff0',textAlign:'center'});
+   const body=el('div');Object.assign(body.style,{fontFamily:'serif',fontSize:(v.magicFont*.12)+'cqw',lineHeight:String(v.magicSpacing/100),whiteSpace:'pre-wrap',overflowWrap:'anywhere',writingMode:v.projectionVertical?'vertical-rl':'horizontal-tb',margin:'auto',textShadow:'0 0 .12em #fff,0 0 '+(v.magicIntensity*.008)+'em #22ffbd,0 0 '+(v.magicIntensity*.016)+'em #00bfff'});
+   Array.from(v.projectionText).forEach((ch,i)=>{const span=el('span');span.textContent=v.projectionRunes&&/\p{L}/u.test(ch)?glyphs[ch.toLowerCase().codePointAt(0)%glyphs.length]:ch;body.append(span);if(motion&&span.animate)span.animate([{opacity:0},{opacity:1}],{duration:35000/speed,delay:Math.min(i*3500/speed,2500),fill:'both'});});node.append(body);
+   if(motion&&body.animate)body.animate([{opacity:.78},{opacity:1},{opacity:.78}],{duration:180000/speed,iterations:Infinity});return;
+  }
   st.aspectRatio=String(fx.ratio);
   if(fx.url){
    st.background='url("'+fx.url+'") 100% 100% / '+fx.cols*100+'% '+fx.rows*100+'% no-repeat';
@@ -175,6 +184,11 @@ window.algarMagic=(()=>{
   }
   function options(j){
    const item=current()[j],{panel,close}=windowFor(effect(item).name);
+   if(item.magicId==='text'){
+    const area=el('textarea');area.value=item.projectionText;area.maxLength=1000;area.rows=5;area.placeholder='Текст проекции';area.oninput=()=>modify(j,{projectionText:area.value},false);panel.append(area);
+    for(const [key,label] of [['projectionRunes','Магическая письменность'],['projectionVertical','Вертикальный текст']]){const l=el('label'),c=el('input');c.type='checkbox';c.checked=!!item[key];c.onchange=()=>modify(j,{[key]:c.checked},false);l.append(c,label);panel.append(l);}
+    for(const [key,label] of [['magicFont','Размер символов'],['magicSpacing','Межстрочный интервал'],['magicIntensity','Свечение']]){const l=el('label'),c=el('input');c.type='range';[c.min,c.max]=ranges[key];c.value=defaults(item)[key];c.oninput=()=>modify(j,{[key]:Number(c.value)},false);l.append(label,c);panel.append(l);}
+   }
    const end=item.until?record.lines.findIndex((line,k)=>k>=index-(r.magicAnchor?1:0)&&line.effectKey===item.until):-1;
    panel.append(button('Расположить эффект',()=>{close();layout.click(j);}));
    const choose=button(end<0?'Выбрать последнюю реплику':'Завершить после реплики №'+(end+1)+' · Изменить',()=>{close();endpoint(j);});
@@ -306,7 +320,7 @@ window.algarMagic=(()=>{
   s.effects.set(row,state);
   state.refresh=()=>{place(state);syncLight(s);};actor.image.addEventListener('load',state.refresh);
   place(state);
-  if(v.magicId!=='pulse')animate(sprite,effect(row),!!s.layout,motion,v.magicSpeed);
+  if(v.magicId!=='pulse')animate(sprite,effect(row),!!s.layout,motion,v.magicSpeed,row);
   else{
    light.style.animationDuration=(260/v.magicSpeed)+'s';
    if(!s.layout?.magic)glow.style.opacity=v.magicAlpha/100;
