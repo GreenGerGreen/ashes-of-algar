@@ -203,7 +203,7 @@ function editorPose(row,session){
  const c=session.chars.get(row.speaker),m=window.algarCharacterManager;
  const wanted=row.speaker==='irel'?m?.effectiveIrelPose(row.pose,c?.poses):row.speaker==='alan'?m?.effectiveAlanPose(row.pose,c?.poses):row.speaker==='katrin'?(m?.effectiveKatrinPose(row.pose)??row.pose):remiGesture(row,session);
  const poses=[...new Set([wanted,...(c?.poses||[])].filter(x=>typeof x==='string'&&(x.startsWith('assets/characters/')||m?.isCustom(x))))];
- return poses.map(src=>({src,url:m?.source(src)||(!m?.isCustom(src)?src:'')})).filter(x=>x.url);
+ return poses.map(src=>({src,url:window.algarMagic.portrait(src)||m?.source(src)||(!m?.isCustom(src)?src:'')})).filter(x=>x.url);
 }
 function editorRoster(rows){
  const first=new Map();for(const row of rows)if(row.speaker&&!first.has(row.speaker))first.set(row.speaker,row);
@@ -331,7 +331,7 @@ function endProjection(actor,closing=false){
 function syncProjection(actor,session){
  const img=actor.image;
  if(session.layout||session.finishing||actor.exiting||editorDialogue!==session)return;
- const kind=actor.node.hidden?'':actor.row?.rowType==='call'?'call':actor.loadedSrc===castPose('alan',20)?'list':'';
+ const kind=actor.node.hidden?'':actor.row?.rowType==='call'?'call':actor.row?.rowType==='magic'&&actor.row.magicSound!==false?'magic-'+session.rows.indexOf(actor.row):'';
  if(actor.projectionKind===kind)return;
  endProjection(actor,!actor.node.hidden);
  if(!kind||!img.complete||!img.naturalWidth||img.getAttribute('src')!==actor.loadedUrl)return;
@@ -481,7 +481,7 @@ function editorPaintActor(actor,row,session,common,active,opponentX){
  // Snapshot the old calibrated portrait before changing its geometry. A
  // same-speaker pose change uses the same crossfade as any other pose change.
  if(changed&&!session.layout&&editorMotionEnabled()&&actor.image.complete&&actor.image.naturalWidth&&actor.frame){
-  actor.poseGhost?.remove();const ghost=actor.node.cloneNode(true);ghost.removeAttribute('data-speaker');ghost.setAttribute('aria-hidden','true');ghost.classList.add('ae-pose-ghost');ghost.classList.remove('ae-entering','ae-exiting');ghost.style.transition='none';ghost.style.pointerEvents='none';ghost.style.zIndex=actor.node.style.zIndex;ghost.querySelectorAll('img').forEach(im=>{im.style.opacity='1';});actor.node.before(ghost);actor.poseGhost=ghost;
+  actor.poseGhost?.remove();const ghost=actor.node.cloneNode(true);ghost.querySelectorAll('.ae-magic').forEach(n=>n.remove());ghost.removeAttribute('data-speaker');ghost.setAttribute('aria-hidden','true');ghost.classList.add('ae-pose-ghost');ghost.classList.remove('ae-entering','ae-exiting');ghost.style.transition='none';ghost.style.pointerEvents='none';ghost.style.zIndex=actor.node.style.zIndex;ghost.querySelectorAll('img').forEach(im=>{im.style.opacity='1';});actor.node.before(ghost);actor.poseGhost=ghost;
  }else if(changed){actor.poseGhost?.remove();actor.poseGhost=null;actor.image.style.opacity='1';}
  actor.frame=f;actor.row=row;
  const el=actor.node;el.style.left=f.left+'%';el.style.top=f.top+'%';el.style.width=f.w+'%';el.style.height=f.size+'%';el.style.overflow='visible';el.style.clipPath='none';actor.art.style.scale=f.flip?'-1 1':'1 1';el.style.zIndex=active?String(session.roster.length+2):String(1+Math.max(0,session.roster.findIndex(x=>x.speaker===row.speaker)));
@@ -493,7 +493,7 @@ function editorPaintActor(actor,row,session,common,active,opponentX){
  el.classList.toggle('ae-listening',quiet);el.classList.toggle('ae-call-projection',row.rowType==='call');
  if(first&&animate)el.classList.add('ae-entering');
  if(changed||!actor.src||!actor.poseGhost)actor.image.onload=()=>{if(editorDialogue===session){editorAlignArt(actor,actor.row,true);editorActorMask(actor);editorRevealActor(actor,session);flushActorExits(session);syncProjection(actor,session);}};
- if(!session.layout&&!actor.projectionKind&&(row.rowType==='call'||nextPose===castPose('alan',20)))prepareCrystalVoice();
+ if(!session.layout&&!actor.projectionKind&&(row.rowType==='call'||(row.rowType==='magic'&&row.magicSound!==false)))prepareCrystalVoice();
  editorSetImage(actor,row,session);
  syncProjection(actor,session);
  editorActorMask(actor);
@@ -993,7 +993,7 @@ function editorDialogueLine(){
   s.pendingExits?.delete(a);
   const f=editorPaintActor(a,entry,s,common,entry.speaker===row.speaker,focusX);if(entry.speaker===row.speaker){s.frame=f;dialog.dataset.side=f.left+f.w/2<50?'left':'right';}}
  s.painting=false;flushActorExits(s);prepareNextPortrait(s);
- s.previousResize?.();s.updateFloorGuide?.();renderMood(s,row);renderCallGlow(s,row);
+ s.previousResize?.();s.updateFloorGuide?.();renderMood(s,row);renderCallGlow(s,row);window.algarMagic.render(s,row,root,editorMotionEnabled());
  next.style.pointerEvents=s.layout?'none':'auto';next.disabled=!!s.layout||!!s.guardChoiceWaiting;if(s.guardChoiceWaiting)next.hidden=true;dialog.classList.remove('p-reveal');if(motion&&!s.layout&&!s.guardChoiceWaiting&&!row.choiceResponse&&!(row.choiceSpoken&&s.directChoiceOrigin)){void dialog.offsetWidth;dialog.classList.add('p-reveal');restoreDialoguePulse();}
 }
 function editorDialogueStart(rows,origin=null,layout=null,settings={}){
@@ -1001,7 +1001,7 @@ function editorDialogueStart(rows,origin=null,layout=null,settings={}){
  const rr=betaRoot.getBoundingClientRect(),or=origin?.getBoundingClientRect(),target=or&&rr.width&&rr.height?{left:(or.left-rr.left)/rr.width*100,right:(or.right-rr.left)/rr.width*100,top:(or.top-rr.top)/rr.height*100,bottom:(or.bottom-rr.top)/rr.height*100}:null;
  const sandbox=isInteractionTest(customRoom),sessionMood=sandbox?interactionTestMood:moodState,sessionMemory=sandbox?interactionTestMemory:moodChoiceMemory;
  rows=layout?rows:playableDialogueLines(separateChoiceRows(rows));if(!rows.length)return false;
- const s=editorDialogue={sandbox,rows:rows.map(r=>({...r})),index:0,target,layout,preview:!!settings.preview,moodStore:settings.preview?new Map([...sessionMood].map(([id,m])=>[id,{...m}])):sessionMood,hasChoices:rows.some(r=>r.choices?.some(o=>o.text?.trim())),moodWho:'',moodMemory:settings.preview?new Map([...sessionMemory].map(([key,r])=>[key,{...r}])):sessionMemory,moodScope:settings.moodScope||window.algarBetaDialogueScope?.()||'',presentation:settings.presentation==='history'?'history':'classic',scale:editorBound(settings.scale,25,175,100),x:editorBound(settings.x,-100,100,0),y:editorBound(settings.y,-100,100,0),roster:editorRoster(layout&&!layout.common&&Array.isArray(settings.rosterRows)?settings.rosterRows:[...rows,...(settings.extraRoster||[])]),groups:editorGroupRows(layout&&!layout.common&&Array.isArray(settings.rosterRows)?settings.rosterRows:[...rows,...(settings.extraRoster||[])]),last:new Map(),actors:new Map(),chars:new Map((window.algarBetaEditorBridge?.characters()||[]).map(c=>[c.id,c])),oldTransform:dialog.style.transform,navHidden:nav.hidden,dialogHidden:dialog.hidden,oldName:name.textContent,oldLine:line.textContent,side:dialog.dataset.side,speaker:dialog.dataset.speaker,nextHidden:next.hidden,nextDisabled:next.disabled,nextPointer:next.style.pointerEvents,classes:dialog.className,onEnd:settings.onEnd,beforeLine:settings.beforeLine,controls:new Map()};
+ const s=editorDialogue={sandbox,rows:rows.map(r=>({...r,...window.algarMagic.fields(r)})),index:0,target,layout,preview:!!settings.preview,moodStore:settings.preview?new Map([...sessionMood].map(([id,m])=>[id,{...m}])):sessionMood,hasChoices:rows.some(r=>r.choices?.some(o=>o.text?.trim())),moodWho:'',moodMemory:settings.preview?new Map([...sessionMemory].map(([key,r])=>[key,{...r}])):sessionMemory,moodScope:settings.moodScope||window.algarBetaDialogueScope?.()||'',presentation:settings.presentation==='history'?'history':'classic',scale:editorBound(settings.scale,25,175,100),x:editorBound(settings.x,-100,100,0),y:editorBound(settings.y,-100,100,0),roster:editorRoster(layout&&!layout.common&&Array.isArray(settings.rosterRows)?settings.rosterRows:[...rows,...(settings.extraRoster||[])]),groups:editorGroupRows(layout&&!layout.common&&Array.isArray(settings.rosterRows)?settings.rosterRows:[...rows,...(settings.extraRoster||[])]),last:new Map(),actors:new Map(),chars:new Map((window.algarBetaEditorBridge?.characters()||[]).map(c=>[c.id,c])),oldTransform:dialog.style.transform,navHidden:nav.hidden,dialogHidden:dialog.hidden,oldName:name.textContent,oldLine:line.textContent,side:dialog.dataset.side,speaker:dialog.dataset.speaker,nextHidden:next.hidden,nextDisabled:next.disabled,nextPointer:next.style.pointerEvents,classes:dialog.className,onEnd:settings.onEnd,beforeLine:settings.beforeLine,controls:new Map()};
  initCallLayout(s);initCallGlow(s);
  root.classList.add('ae-dialogue-running');editorActor.hidden=false;editorActor.style.display='block';
  const hideControls=()=>{if(editorDialogue!==s)return;for(const el of root.children){if(el.matches('#p-world,#p-dialogue,#ae-dialogue-actor,#p-blink,[data-ae-layout]'))continue;if(!s.controls.has(el))s.controls.set(el,[el.style.getPropertyValue('display'),el.style.getPropertyPriority('display')]);if(el.style.getPropertyValue('display')!=='none'||el.style.getPropertyPriority('display')!=='important')el.style.setProperty('display','none','important');}};
@@ -1035,7 +1035,7 @@ function editorAdvanceDialogue(){
  s.finishTimer=setTimeout(()=>{if(editorDialogue===s)editorDialogueEnd(true);},exitDuration+30);
 }
 function editorDialogueEnd(completed=false){
- const s=editorDialogue;if(!s)return;closeGuardReplyChoice();hideMood(s,true);editorDialogue=null;clearTimeout(s.finishTimer);for(const actor of s.actors.values()){endProjection(actor,completed&&!s.layout);clearTimeout(actor.exitTimer);}s.observer?.disconnect();window.removeEventListener('resize',s.resize);s.previousCallWindow?.remove();s.callGlowNode?.remove();s.cleanup?.();
+ const s=editorDialogue;if(!s)return;closeGuardReplyChoice();hideMood(s,true);window.algarMagic.stop(s,true);editorDialogue=null;clearTimeout(s.finishTimer);for(const actor of s.actors.values()){endProjection(actor,completed&&!s.layout);clearTimeout(actor.exitTimer);}s.observer?.disconnect();window.removeEventListener('resize',s.resize);s.previousCallWindow?.remove();s.callGlowNode?.remove();s.cleanup?.();
  for(const [el,[value,priority]] of s.controls)el.style.setProperty('display',value,priority);
  root.classList.remove('ae-dialogue-running');for(const img of editorActor.querySelectorAll('img')){img.onerror=null;img.onload=null;img.removeAttribute('src');}editorActor.replaceChildren();editorActor.hidden=true;editorActor.style.display='none';
  nav.hidden=s.navHidden;dialog.hidden=s.dialogHidden;name.textContent=s.oldName;line.textContent=s.oldLine;dialog.dataset.side=s.side||'';dialog.dataset.speaker=s.speaker||'';next.hidden=s.nextHidden;next.disabled=s.nextDisabled;next.style.pointerEvents=s.nextPointer;dialog.className=s.classes;dialog.style.transform=s.oldTransform;for(const k of ['--ae-window-x','--ae-window-y','--ae-window-scale'])dialog.style.removeProperty(k);
@@ -1090,6 +1090,7 @@ function editorLayout(){
    btn('Найти мерцание',()=>{const f=callGlowFrame(s,row,0),xy=callGlowCoordinates(f,50,45);row.callGlowX=xy.x;row.callGlowY=xy.y;row.callGlowEnabled=true;check.checked=true;glowSize.input.disabled=false;renderCallGlow(s,row);});
    check.onchange=()=>{row.callGlowEnabled=check.checked;glowSize.input.disabled=!check.checked;renderCallGlow(s,row);};glowSize.input.disabled=!check.checked;
   }
+  if(row.rowType==='magic')window.algarMagic.controls(s,bar,drag,btn);
   if(actor)drag(actor.node,(d,e)=>{const r=betaRoot.getBoundingClientRect();if(!r.width||!r.height)return;const k=s.scale/100;row.actorX=editorBound(d.cx+(e.clientX-d.x)*100/r.width/k,0,100,50);setOffset(d.offset+(e.clientY-d.y)*100/r.height/k);editorDialogueLine();},()=>({cx:50+(actor.frame.left+actor.frame.w/2-s.x-50)/(s.scale/100),offset:readOffset()}));
   drag(dialog,(d,e)=>{row.windowX=editorBound(d.wx+(e.clientX-d.x)*100/Math.max(1,d.w),-50,50,0);row.windowY=editorBound(d.wy+(e.clientY-d.y)*100/Math.max(1,d.h),-50,50,0);editorDialogueLine();},()=>({wx:row.windowX||0,wy:row.windowY||0,w:betaRoot.clientWidth*.77,h:betaRoot.clientHeight*.22}));
  }
@@ -1112,7 +1113,7 @@ function guardStoryRows(phase,legacy=false){
  const col=lang==='en'?4:lang==='es'?5:3,manager=window.algarCharacterManager;
  const rows=phase==='first'?script.slice(0,guardRefusalIndex+1):[script[guardRefusalIndex]];
  const result=rows.map((r,i)=>({speaker:r[1],text:phase==='repeat'?guardRepeatLines[lang]:r[col],pose:castPose(r[1],prologueGuardBeats[phase==='repeat'?guardRefusalIndex:i][r[1]==='alan'?0:1]),side:r[1]==='alan'?'left':'right',thought:false,hideAfter:false,...(phase==='first'&&i===rows.length-1?{choices:defaultGuardChoices()}:{})}));
- return phase==='first'&&!legacy?upgradeGuardMoodRows(result):result;
+ return (phase==='first'&&!legacy?upgradeGuardMoodRows(result):result).map(r=>({...r,...window.algarMagic.fields(r)}));
 }
 function guardSettings(record){return {presentation:record?.dialoguePresentation==='history'?'history':'classic',scale:record?.dialogueScale??100,x:record?.dialogueX??0,y:record?.dialogueY??0};}
 function guardPreview(rows,layout,settings){
