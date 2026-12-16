@@ -205,6 +205,9 @@
  go=function(...args){
   const before=!editorDialogue&&prologueActive&&!busy&&!dialog.hidden&&journalModal.hidden?nativeId():'';
   const result=chainPriorGo.apply(this,args);
+  // These responses can lead straight into a new scene or another line.
+  if(before&&prologueActive&&!busy&&(/^(committee-locked:|committee-unrendered:|beta-knock$|beta-after-office$|light$)/.test(before))&&(dialog.hidden||nativeId()!==before))window.algarBetaPassageCompleted?.(before);
+  if(before==='interrogation-story'&&idx===script.length-1&&mode==='story'&&prologueActive&&!busy)window.algarBetaPassageCompleted?.(before);
   if(before&&before!=='katrin'&&prologueActive&&!busy&&dialog.hidden&&/^(guard-first|guard-repeat|inspection:|note-reaction|hall:|admin:)/.test(before))window.algarBetaDialogueCompleted?.('native:'+before);
   return result;
  };

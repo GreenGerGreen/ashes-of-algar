@@ -53,7 +53,7 @@ function sanitize(raw){
    if(['original','arrow','eye','hand','chat','diamond'].includes(p.icon))q.icon=p.icon;
    if(types.some(([k])=>k===p.kind))q.kind=p.kind;if(['once','invert'].includes(p.swipeMode))q.swipeMode=p.swipeMode;if(['up','down'].includes(p.swipeDirection))q.swipeDirection=p.swipeDirection;if(['light','cut','metal','crystal','none','relay','soft','mechanical','pulse','chime'].includes(p.sound))q.sound=p.sound;if(Array.isArray(p.lines))q.lines=p.lines.slice(0,400).filter(x=>x&&typeof x.text==='string').map(x=>({speaker:String(x.speaker||'irel').slice(0,80),text:x.text.slice(0,4000),...(typeof x.nativeSlot==='string'&&/^\d{1,4}$/.test(x.nativeSlot)?{nativeSlot:x.nativeSlot}:{}),...(x.rowType==='choices'?{rowType:'choices',noPrevious:x.noPrevious===true}:x.rowType==='call'?{rowType:'call'}:{}),...window.algarMagic.fields(x),
    ...(x.rowType==='call'?{callAnchor:x.callAnchor?'previous':'',...([x.callOffset?.dx,x.callOffset?.dy,x.callOffset?.ratio].every(Number.isFinite)?{callOffset:{dx:clamp(x.callOffset.dx,-50,50),dy:clamp(x.callOffset.dy,-20,20),ratio:clamp(x.callOffset.ratio,.05,20)}}:{})}:{}),
-   ...(x.rowType==='call'?{...(typeof x.callGlowEnabled==='boolean'?{callGlowEnabled:x.callGlowEnabled}:{}),...(['previous','stage'].includes(x.callGlowAnchor)?{callGlowAnchor:x.callGlowAnchor}:{}),...(Number.isFinite(x.callGlowX)?{callGlowX:clamp(x.callGlowX,-200,300)}:{}),...(Number.isFinite(x.callGlowY)?{callGlowY:clamp(x.callGlowY,-200,300)}:{}),...(Number.isFinite(x.callGlowSize)?{callGlowSize:clamp(x.callGlowSize,.5,20)}:{})}:{}),...(Number.isFinite(x.callMaskX)?{callMaskX:clamp(x.callMaskX,0,100)}:{}),...(Number.isFinite(x.callMaskY)?{callMaskY:clamp(x.callMaskY,0,100)}:{}),...(Number.isFinite(x.callMaskRadius)?{callMaskRadius:clamp(x.callMaskRadius,5,100)}:{}),...(Number.isFinite(x.callMaskSoftness)?{callMaskSoftness:clamp(x.callMaskSoftness,5,100)}:{}),pose:String(x.pose||'').slice(0,200),side:x.side==='left'?'left':'right',thought:!!x.thought,hideAfter:!!x.hideAfter,actorX:Number.isFinite(x.actorX)?clamp(x.actorX,0,100):null,actorY:Number.isFinite(x.actorY)?clamp(x.actorY,0,100):null,actorFloor:Number.isFinite(x.actorFloor)?clamp(x.actorFloor,0,100):null,actorSize:Number.isFinite(x.actorSize)?clamp(x.actorSize,10,200):null,windowX:Number.isFinite(x.windowX)?clamp(x.windowX,-50,50):0,windowY:Number.isFinite(x.windowY)?clamp(x.windowY,-50,50):0,windowScale:Number.isFinite(x.windowScale)?clamp(x.windowScale,50,140):100,actorOffsetY:Number.isFinite(x.actorOffsetY)?clamp(x.actorOffsetY,-100,100):null,...(Array.isArray(x.choices)?{choices:x.choices.slice(0,12).filter(o=>o&&typeof o.text==='string').map(o=>({text:o.text.slice(0,1000),reply:String(o.reply||'').slice(0,4000),speaker:String(o.speaker||'irel').slice(0,80),responder:String(o.responder||'').slice(0,80),target:typeof o.target==='string'?o.target.slice(0,500):'',...(Number.isFinite(o.moodDelta)?{moodDelta:clamp(o.moodDelta,-100,100)}:{}),...(typeof o.angry==='boolean'?{angry:o.angry}:{}),...(typeof o.pose==='string'?{pose:o.pose.slice(0,200)}:{}),...(typeof o.poseOverride==='boolean'?{poseOverride:o.poseOverride}:{}),...(typeof o.reactionPose==='string'?{reactionPose:o.reactionPose.slice(0,200)}:{}),...(Array.isArray(o.outcomes)?{outcomes:cleanMoodOutcomes(o.outcomes)}:{}),...(Number.isFinite(o.outcomeWeight)?{outcomeWeight:clamp(o.outcomeWeight,1,1000)}:{})}))}:{})}));if(p.permanent===true){q.permanent=true;q.deleted=true;}if(typeof p.powerOn==='boolean')q.powerOn=p.powerOn;if(typeof p.caption==='boolean')q.caption=p.caption;if(typeof p.action==='string')q.action=p.action.slice(0,200);if(typeof p.appearAfter==='string'&&p.appearAfter.length<=500)q.appearAfter=p.appearAfter;
+   ...(x.rowType==='call'?{...(typeof x.callGlowEnabled==='boolean'?{callGlowEnabled:x.callGlowEnabled}:{}),...(['previous','stage'].includes(x.callGlowAnchor)?{callGlowAnchor:x.callGlowAnchor}:{}),...(Number.isFinite(x.callGlowX)?{callGlowX:clamp(x.callGlowX,-200,300)}:{}),...(Number.isFinite(x.callGlowY)?{callGlowY:clamp(x.callGlowY,-200,300)}:{}),...(Number.isFinite(x.callGlowSize)?{callGlowSize:clamp(x.callGlowSize,.5,20)}:{})}:{}),...(Number.isFinite(x.callMaskX)?{callMaskX:clamp(x.callMaskX,0,100)}:{}),...(Number.isFinite(x.callMaskY)?{callMaskY:clamp(x.callMaskY,0,100)}:{}),...(Number.isFinite(x.callMaskRadius)?{callMaskRadius:clamp(x.callMaskRadius,5,100)}:{}),...(Number.isFinite(x.callMaskSoftness)?{callMaskSoftness:clamp(x.callMaskSoftness,5,100)}:{}),pose:String(x.pose||'').slice(0,200),side:x.side==='left'?'left':'right',thought:!!x.thought,hideAfter:!!x.hideAfter,actorX:Number.isFinite(x.actorX)?clamp(x.actorX,0,100):null,actorY:Number.isFinite(x.actorY)?clamp(x.actorY,0,100):null,actorFloor:Number.isFinite(x.actorFloor)?clamp(x.actorFloor,0,100):null,actorSize:Number.isFinite(x.actorSize)?clamp(x.actorSize,10,200):null,windowX:Number.isFinite(x.windowX)?clamp(x.windowX,-50,50):0,windowY:Number.isFinite(x.windowY)?clamp(x.windowY,-50,50):0,windowScale:Number.isFinite(x.windowScale)?clamp(x.windowScale,50,140):100,actorOffsetY:Number.isFinite(x.actorOffsetY)?clamp(x.actorOffsetY,-100,100):null,...(Array.isArray(x.choices)?{choices:x.choices.slice(0,12).filter(o=>o&&typeof o.text==='string').map(o=>({text:o.text.slice(0,1000),reply:String(o.reply||'').slice(0,4000),speaker:String(o.speaker||'irel').slice(0,80),responder:String(o.responder||'').slice(0,80),target:typeof o.target==='string'?o.target.slice(0,500):'',...(Number.isFinite(o.moodDelta)?{moodDelta:clamp(o.moodDelta,-100,100)}:{}),...(typeof o.angry==='boolean'?{angry:o.angry}:{}),...(typeof o.pose==='string'?{pose:o.pose.slice(0,200)}:{}),...(typeof o.poseOverride==='boolean'?{poseOverride:o.poseOverride}:{}),...(typeof o.reactionPose==='string'?{reactionPose:o.reactionPose.slice(0,200)}:{}),...(Array.isArray(o.outcomes)?{outcomes:cleanMoodOutcomes(o.outcomes)}:{}),...(Number.isFinite(o.outcomeWeight)?{outcomeWeight:clamp(o.outcomeWeight,1,1000)}:{})}))}:{})}));if(p.permanent===true){q.permanent=true;q.deleted=true;}if(typeof p.powerOn==='boolean')q.powerOn=p.powerOn;if(typeof p.caption==='boolean')q.caption=p.caption;if(typeof p.action==='string')q.action=p.action.slice(0,200);if(typeof p.appearAfter==='string'&&p.appearAfter.length<=500)q.appearAfter=p.appearAfter;if(p.passage)q.passage=cleanPassage(p.passage);
    if(typeof p.label==='string')q.label=p.label.slice(0,100);if(typeof p.dialogueName==='string')q.dialogueName=p.dialogueName.trim().slice(0,100);if(typeof p.dialogueAfter==='string'&&p.dialogueAfter.length<=200&&p.dialogueAfter.length)q.dialogueAfter=p.dialogueAfter;if(p.dialogueAfter==='@scene-entry'&&typeof p.dialogueEntryScene==='string'&&p.dialogueEntryScene.length<=150)q.dialogueEntryScene=p.dialogueEntryScene;if(p.dialogueAfter==='@scene-entry'&&p.dialogueEntryPinned===true)q.dialogueEntryPinned=true;if(Number.isFinite(p.dialogueOrder))q.dialogueOrder=clamp(Math.round(p.dialogueOrder),0,10000);if(p.guardFull===true)q.guardFull=true;if(typeof p.guardSourceScene==='string'&&p.guardSourceScene.length<=200)q.guardSourceScene=p.guardSourceScene;if(typeof p.guardSourceId==='string'&&p.guardSourceId.length<=200)q.guardSourceId=p.guardSourceId;if(['classic','history'].includes(p.dialoguePresentation))q.dialoguePresentation=p.dialoguePresentation;if(Number.isFinite(p.dialogueScale))q.dialogueScale=clamp(p.dialogueScale,25,175);if(Number.isFinite(p.dialogueX))q.dialogueX=clamp(p.dialogueX,-100,100);if(Number.isFinite(p.dialogueY))q.dialogueY=clamp(p.dialogueY,-100,100);if(Number.isFinite(p.dialogueFloor)&&Array.isArray(q.lines)){const legacyFloor=clamp(p.dialogueFloor,0,100);if(legacyFloor!==100)for(const row of q.lines){const offset=Number.isFinite(row.actorOffsetY)?row.actorOffsetY:Number.isFinite(row.actorFloor)?row.actorFloor-100:Number.isFinite(row.actorY)?row.actorY+(row.actorSize??110)/2-100:0;row.actorOffsetY=clamp(legacyFloor+offset-100,-100,0);row.actorY=null;row.actorFloor=null;}}if(typeof p.dialogueRef==='string'&&/^dialogue-[a-z0-9-]{1,80}$/.test(p.dialogueRef))q.dialogueRef=p.dialogueRef;
    if(Number.isFinite(p.moodStart))q.moodStart=clamp(p.moodStart,0,100);if(typeof p.quarrelText==='string')q.quarrelText=p.quarrelText.slice(0,4000);if(typeof p.quarrelTarget==='string')q.quarrelTarget=p.quarrelTarget.slice(0,500);if(Array.isArray(p.quarrelOutcomes))q.quarrelOutcomes=cleanMoodOutcomes(p.quarrelOutcomes);if(Number.isFinite(p.quarrelWeight))q.quarrelWeight=clamp(p.quarrelWeight,1,1000);
     if(transitionTypes.some(([id])=>id===p.transitionType))q.transitionType=p.transitionType;
@@ -607,7 +607,7 @@ const isDialogueId=id=>typeof id==='string'&&/^dialogue-[a-z0-9-]{1,80}$/.test(i
 function dialogueCatalog(r=rec()){return Object.entries(r?.elements||{}).filter(([id,p])=>isDialogueId(id)&&!p.deleted&&typeof p.dialogueName==='string').map(([id,p])=>({id,name:p.dialogueName||'Без названия',record:p}));}
 function namedDialogue(id,r=rec()){return isDialogueId(id)?dialogueCatalog(r).find(x=>x.id===id)?.record:null;}
 function linkedDialogue(p,r=rec()){return namedDialogue(p?.dialogueRef,r);}
-function dialogueButtons(id,r=rec()){return Object.entries(r?.elements||{}).filter(([k,p])=>!isDialogueId(k)&&!p.deleted&&p.dialogueRef===id).map(([k])=>k);}
+function dialogueButtons(id,r=rec()){return Object.entries(r?.elements||{}).filter(([k,p])=>!isDialogueId(k)&&!p.deleted&&(p.dialogueRef===id||p.passage?.id===id)).map(([k])=>k);}
 function dialogueOrigin(id){const native=nativeEditParts(id);if(native)return native[0].startsWith('inspection:')?find('look:'+native[0].slice(11))||null:elements().find(e=>nativeConversationControl(e)===native[0])||null;if(guardStoryPhase(id))return elements().find(guardStoryNative)||null;return isDialogueId(id)?dialogueButtons(id).map(find).find(Boolean)||null:find(id);}
 function makeDialogue(name='',lines=[]){
  const r=rec(true);let n=1;const list=dialogueCatalog(r);while(list.some(x=>x.name==='Диалог №'+n))n++;
@@ -736,7 +736,7 @@ function applyAppearance(e,p){
  e.toggleAttribute('data-ae-event-hidden',locked);
  e.toggleAttribute('data-ae-conditional',locked||e.hasAttribute('data-ae-story-hidden'));
 }
-function renderAppearance(parent,e,p){
+function interactionOptions(e,p){
  const k=key(e),scope=chainScope(),physical=eventScope(),options=[['','Сразу при входе на сцену']];
  const add=(value,label)=>{if(!options.some(x=>x[0]===value))options.push([value,label]);};
  for(const entry of chainEntries().filter(x=>x.record.lines?.some(r=>dialogueRowPlayable(r))&&x.id!==(p.dialogueRef||k)))add(eventKey('dialogue',scope,entry.id),'После диалога / мысли: '+entry.name);
@@ -747,26 +747,126 @@ function renderAppearance(parent,e,p){
  }
  for(const other of elements())if(other instanceof HTMLButtonElement&&other!==e&&!item(key(other))?.deleted&&!other.hasAttribute('data-ae-deleted'))add(eventKey('action',physical,key(other)),'После взаимодействия: '+title(other));
  if(p.appearAfter&&!options.some(x=>x[0]===p.appearAfter))add(p.appearAfter,'Сохранённое событие');
+ return options;
+}
+function renderAppearance(parent,e,p){
+ const options=interactionOptions(e,p);
  const wrap=document.createElement('div'),hint=document.createElement('small');wrap.className='ae-dialog-card';
  selectControl(wrap,'Появление на сцене',p.appearAfter||'',options,v=>{snapshot();change('appearAfter',v);persist();renderFields();});
  hint.textContent=e.hasAttribute('data-ae-story-hidden')?'Кнопка сейчас скрыта штатным сюжетным условием. Дополнительное событие не отменяет исходное условие.':p.appearAfter?'До события кнопка видна только в редакторе пунктиром. После события появляется до конца прохождения.':'Без дополнительного условия появления.';
  wrap.append(hint);parent.append(wrap);
 }
+// Passage rules are independent of visibility. A blocked tap never starts travel.
+function cleanPassage(rule){
+ if(!rule||typeof rule.id!=='string'||!/^(dialogue-|native:).+/.test(rule.id)||rule.id.length>250||!Array.isArray(rule.until))return;
+ const until=[...new Set(rule.until.filter(v=>typeof v==='string'&&v.length<=500))];
+ return {id:rule.id,until,all:rule.all===true};
+}
+function passageOpen(rule,scope){
+ if(!rule.until.length)return eventSatisfied(eventKey('dialogue',scope,rule.id));
+ return rule.all?rule.until.every(v=>eventSatisfied(v)):rule.until.some(v=>eventSatisfied(v));
+}
+function passageRecord(id){
+ if(!id.startsWith('native:'))return namedDialogue(id);
+ const name=id.slice(7),saved=nativeEditRecord(name,'0');
+ if(saved)return saved;
+ const lines=window.algarBetaNativeDialogueRows?.(name);
+ return lines?.length?{lines}:null;
+}
+function blockPassage(rule){
+ const scope=chainScope();
+ if(passageOpen(rule,scope))return false;
+ const record=passageRecord(rule.id);
+ if(!record||!launchChainEntry({id:rule.id,record},rec(),scope,new Set(),true))unconfigured('Заполните диалог перед переходом');
+ return true;
+}
+function passageSources(e,p,labels){
+ const c=rec()?.extra?.[key(e)],source=(c?.source&&find(c.source))||e;
+ const route=p.route||c?.route,way=source.dataset.way;
+ const ids=new Set();
+ const add=id=>{if(id&&labels.has("native:"+id))ids.add('native:'+id);};
+ if(linkedDialogue(p))ids.add(p.dialogueRef);
+ if(!inTestScene()){
+  add(({admin:'hall:adminLineBefore',commonHall:'hall:commonHallLine',common:'hall:commonLine',deputy:'admin:deputy',records:'admin:records',registration:'admin:registration',betaKeltDoor:'beta-after-office'})[way]);
+  add(({'story:hall-common':'hall:commonLine','story:hall-exit':'hall:commonHallLine','story:hall-admin-blocked':'hall:adminLineBefore','story:admin-deputy':'admin:deputy','story:admin-records':'admin:records','story:admin-registration':'admin:registration','story:beta-knock':'beta-knock'})[route]);
+  for(const id of [source.dataset.floorTarget,route])if(id){
+   add(({admin:'committee-locked:admin',interrogation:'committee-locked:interrogation',directorate:'admin:deputy',office:'beta-knock',keltdoor:'beta-after-office'})[id]);
+   add('committee-unrendered:'+id);
+  }
+ }
+ return [...ids];
+}
+function passageConditions(e){
+ const options=new Map(interactionOptions(e,{}).slice(1));
+ // The original, unedited story may complete without an editor callback.
+ for(const [id,flag] of [['beta-office','keltFinished'],['katrin','directorAccess'],['guard-first','guardDenied'],['seated','chairSeated']]){
+  const native=eventKey('native','story','native:'+id),story=eventKey('story','story',flag);
+  if(options.has(story)&&options.has(native))options.delete(native);
+ }
+ const scenes=new Map(namedRoutes().map(x=>[x.id,x.label]));
+ for(const [scope,r] of Object.entries(data)){
+  if(scope.startsWith('@')||scope===chainScope()||isTestScene(scope)!==inTestScene())continue;
+  for(const d of dialogueCatalog(r))if(d.record.lines?.some(x=>dialogueRowPlayable(x)))options.set(eventKey('dialogue',scope,d.id),'После диалога: '+(r.name||scenes.get(scope)||scope)+' · '+d.name);
+ }
+ return options;
+}
+function renderPassage(parent,e,p){
+ const box=document.createElement('div'),heading=document.createElement('strong');
+ box.className='ae-dialog-card';heading.textContent='Диалог перед переходом';box.append(heading);parent.append(box);
+ const rule=p.passage,labels=new Map((window.algarBetaNativeDialogueCatalog?.()||[]).map(d=>['native:'+d.id,d.label]));
+ const sources=passageSources(e,p,labels);
+ const note=text=>{const el=document.createElement('small');el.textContent=text;box.append(el);};
+ const button=(text,action)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.style.whiteSpace='normal';b.onclick=action;box.append(b);};
+ const edit=id=>{thoughtsOnly=false;if(id.startsWith('native:')){nativeSelection=id.slice(7);openDialogue(nativeEditKey(nativeSelection,'0'));}else openDialogue(id);};
+ const save=value=>{change('passage',value);persist();renderFields();};
+ const choices=new Map([['',sources.length?'По исходным правилам':'Без диалога']]);
+ for(const id of sources)choices.set(id,labels.get(id)||namedDialogue(id)?.dialogueName||id);
+ for(const d of dialogueCatalog())choices.set(d.id,d.name);
+ if(rule&&!choices.has(rule.id))choices.set(rule.id,labels.get(rule.id)||'Диалог недоступен');
+ selectControl(box,'Показывать',rule?.id||'',[...choices],id=>save(id?{until:[],all:false,...rule,id}:null));
+ button('+ Создать диалог',()=>{snapshot();const id=makeDialogue('Перед переходом · '+title(e));save({until:[],all:false,...rule,id});edit(id);});
+ if(!rule){
+  for(const id of sources)button('Изменить · '+choices.get(id),()=>edit(id));
+  if(e.id==='p-door-next'&&state().mode==='story')button('Открыть сюжетный разговор',()=>openNativeConversation('interrogation-story'));
+  if(!p.dialogueRef&&p.lines?.length)button('Изменить диалог кнопки',()=>{snapshot();const id=ensureNamedDialogue(key(e),title(e));save({id,until:[],all:false});edit(id);});
+  if(sources.length)note('Чтобы задать своё условие, выберите диалог выше. Правки исходного текста действуют во всех местах его использования.');
+  return;
+ }
+ if(passageRecord(rule.id))button('Редактировать диалог',()=>edit(rule.id));
+ if(!passageRecord(rule.id)?.lines?.some(x=>dialogueRowPlayable(x)))note('Пока диалог пуст или недоступен, переход закрыт.');
+ const options=passageConditions(e);
+ if(rule.until.length>1)selectControl(box,'Открыть путь',rule.all?'all':'any',[['any','При любом условии'],['all','При всех условиях']],v=>save({...rule,all:v==='all'}));
+ for(const value of rule.until)button('× Убрать · '+(options.get(value)||'Недоступное условие'),()=>{snapshot();save({...rule,until:rule.until.filter(x=>x!==value)});});
+ selectControl(box,'Открыть путь после','',[['','+ Добавить условие'],...[...options].filter(([v])=>!rule.until.includes(v))],v=>{if(v)save({...rule,until:[...rule.until,v]});});
+ note(rule.until.length?'До выполнения условия каждое нажатие запускает диалог.':'Без условий достаточно один раз закончить этот диалог.');
+ note('Следующее нажатие запустит обычный переход. Сюжетные ограничения сохраняются.');
+ const c=rec()?.extra?.[key(e)];
+ if(c&&!c.source&&!p.route&&!c.route)note('Выберите сцену в разделе «Путь перехода».');
+}
 function chainScope(){return checkpointKey()||sceneKey();}
 window.algarBetaDialogueScope=chainScope;
-function launchChainEntry(entry,r,scope,visited=new Set()){
+function launchChainEntry(entry,r,scope,visited=new Set(),passage=false){
  if(!entry||entry.record.deleted||visited.has(entry.id)||visited.size>=200)return false;
  const p=entry.record,rows=playableDialogueLines(p.lines||[]).map(x=>entry.thought?{...x,thought:true}:x);
  if(!rows.length)return false;
  const nextVisited=new Set(visited);nextVisited.add(entry.id);
  const origin=entry.thought?find(entry.id):null;
- return !!bridge()?.customDialogue?.(rows,origin,null,{scale:p.dialogueScale??100,x:p.dialogueX??0,y:p.dialogueY??0,presentation:p.dialoguePresentation==='history'?'history':'classic',moodScope:scope+'|'+entry.id,onEnd:(completed,target)=>{if(completed){markInteractionEvent('dialogue',scope,entry.id);const r=data[scope];for(const [id,p] of Object.entries(r?.elements||{}))if(p.dialogueRef===entry.id)markInteractionEvent('action',eventScope(),id);if(!isDialogueId(entry.id))markInteractionEvent('action',eventScope(),entry.id);if(target)window.algarBetaRunChoice(target,scope,nextVisited);else queueMicrotask(()=>continueChain(entry.id,scope,nextVisited));}}});
+ return !!bridge()?.customDialogue?.(rows,origin,null,{scale:p.dialogueScale??100,x:p.dialogueX??0,y:p.dialogueY??0,presentation:p.dialoguePresentation==='history'?'history':'classic',moodScope:scope+'|'+entry.id,onEnd:(completed,target)=>{if(completed){markInteractionEvent('dialogue',scope,entry.id);if(passage){
+   // A reply may branch to another conversation, but cannot bypass a locked route.
+   if(entry.id.startsWith('native:'))markInteractionEvent('native','story',entry.id);
+   if(target){let parts;try{parts=JSON.parse(target);}catch{return;}
+    if(parts?.[0]==='dialogue')queueMicrotask(()=>{if(!active&&!root.hidden&&scope===chainScope())launchChainEntry(chainEntries(r).find(x=>x.id===parts[1]),r,scope,nextVisited,true);});
+   }
+   return;
+  }
+  const r=data[scope];for(const [id,p] of Object.entries(r?.elements||{}))if(p.dialogueRef===entry.id)markInteractionEvent('action',eventScope(),id);if(!isDialogueId(entry.id))markInteractionEvent('action',eventScope(),entry.id);if(target)window.algarBetaRunChoice(target,scope,nextVisited);else queueMicrotask(()=>continueChain(entry.id,scope,nextVisited));}}});
 }
 function continueChain(id,scope=chainScope(),visited=new Set([id])){
  if(active||root.hidden||!dialogueWindow.hidden||state().busy||bridge()?.dialoguePreviewActive?.()||(chainScope()!==scope&&!entryAllowed(scope)))return false;
  const r=data[scope],entries=chainEntries(r),next=entries.find(x=>x.record.dialogueAfter===id&&!visited.has(x.id)&&x.record.lines?.some(row=>dialogueRowPlayable(row)));
  return next?launchChainEntry(next,r,scope,visited):false;
 }
+window.algarBetaPassageCompleted=id=>markInteractionEvent('native','story','native:'+id);
 window.algarBetaDialogueCompleted=(id,scope=chainScope())=>{if(id?.startsWith('native:'))markInteractionEvent('native','story',id);else markInteractionEvent('dialogue',scope,id);queueMicrotask(()=>continueChain(id,scope));};
 window.algarBetaRunChoice=(target,scope,visited=new Set())=>queueMicrotask(()=>{
  if(root.hidden||active||bridge()?.dialoguePreviewActive?.())return;
@@ -1385,7 +1485,7 @@ function renderFields(){
 
    if(kind==='power'){selectControl(fields,'Звук кнопки',p.sound||'relay',[['relay','Щелчок реле'],['soft','Мягкий щелчок'],['mechanical','Механический щелчок'],['pulse','Энергетический импульс'],['chime','Кристаллический сигнал'],['none','Без звука']],v=>{change('sound',v);bridge()?.sliderSound?.(v);});selectControl(fields,'Начальное состояние',p.powerOn?'on':'off',[['off','Выключено'],['on','Включено']],v=>change('powerOn',v==='on'));}if(guardStoryNative(e)){const b=document.createElement('button');b.textContent='Сюжетные диалоги охраны';b.onclick=openSceneDialogues;fields.append(b);}else if(nativeConversationControl(e)||kind==='chat'||kind==='eye')renderDialogue(fields,p,kind==='eye');if(kind==='switch'){selectControl(fields,'Звук слайдера',p.sound||'light',[['light','Переключатель света'],['cut','Разрез'],['metal','Металлическое скольжение'],['crystal','Кристаллический импульс'],['none','Без звука']],v=>{change('sound',v);bridge()?.sliderSound?.(v);});selectControl(fields,'Режим слайдера',p.swipeMode||'invert',[['once','Одно направление'],['invert','Инвертировать после срабатывания']],v=>change('swipeMode',v));selectControl(fields,'Начальное направление',p.swipeDirection||'up',[['up','Вверх'],['down','Вниз']],v=>change('swipeDirection',v));}
    if(kind==='hidden'){const info=document.createElement('p');info.textContent='Невидимая область до обнаружения. После нажатия — оригинальное обнаружение предмета, если привязано игровое действие.';fields.append(info);}
-   if(kind==='arrow'){selectControl(fields,'Форма стрелки',normalizeArrowShape(p.arrowShape)||'straight',[['straight','Классическая'],['depth','Прямо в глубину'],['depth-right','Вправо в глубину'],['depth-left','Влево в глубину'],['portal','Портал']],v=>{change('arrowShape',v);persist();renderFields();});}
+   if(kind==='arrow'){renderPassage(fields,e,p);selectControl(fields,'Форма стрелки',normalizeArrowShape(p.arrowShape)||'straight',[['straight','Классическая'],['depth','Прямо в глубину'],['depth-right','Вправо в глубину'],['depth-left','Влево в глубину'],['portal','Портал']],v=>{change('arrowShape',v);persist();renderFields();});}
    if(kind!=='arrow'){const actions=elements().filter(x=>x instanceof HTMLButtonElement&&x!==e&&!x.dataset.aeExtra&&!item(key(x))?.deleted&&nativeKind(x)===kind);selectControl(fields,'Игровое действие',p.action||'',[['',e.dataset.aeExtra?'Без события':'Исходное действие'],...actions.map(x=>[key(x),title(x)])],v=>{change('action',v);if(v)change('route','');});}
   }
   for(const [k,label,min,max,def,step] of specs)if(!['mirror','x','y'].includes(k)&&(!(e instanceof HTMLButtonElement)||!['width','height','brightness'].includes(k))){control(fields,label,p[k]??def,min,max,step,v=>change(k,v),['rotation','scale','opacity','brightness'].includes(k)?def:null);if(k==='glow'){const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=!!p.glowInvert;i.style.width='auto';l.append(i,document.createTextNode(' Инвертировать'));i.onchange=()=>{snapshot();change('glowInvert',i.checked);persist();};fields.append(l);}}
@@ -1617,8 +1717,11 @@ root.addEventListener('click',ev=>{
  if(bridge()?.dialoguePreviewActive?.()){if(!ev.target.closest('#p-dialogue,[data-ae-layout]')){ev.preventDefault();ev.stopImmediatePropagation();}return;}const e=ev.target.closest(selector);if(!e)return;const k=key(e),p=item(k),c=rec()?.extra[k];if(transitionRunning&&replaySource!==e){ev.preventDefault();ev.stopImmediatePropagation();return;}
  if((p?.removed||p?.deleted||e.hasAttribute('data-ae-deleted')||e.hasAttribute('data-ae-scene-blocked')||e.hasAttribute('data-ae-story-hidden')||!eventSatisfied(p?.appearAfter))&&replaySource!==e){ev.preventDefault();ev.stopImmediatePropagation();return;}
  const kind=p?.kind||nativeKind(e);const linked=linkedDialogue(p),dialogueLines=linked?linked.lines:p?.lines;const activationScope=eventScope();
+ if(replaySource!==e&&p?.passage&&isTransitionArrow(e,p)&&blockPassage(p.passage)){
+  ev.preventDefault();ev.stopImmediatePropagation();return;
+ }
  if(inTestScene()&&c&&replaySource!==e){
-  if(kind==='arrow'&&!p?.route&&!c.route&&linked?.lines?.some(x=>dialogueRowPlayable(x))){ev.preventDefault();ev.stopImmediatePropagation();launchChainEntry({id:p.dialogueRef,record:linked,thought:true},rec(),chainScope());return;}
+  if(kind==='arrow'&&!p?.passage&&!p?.route&&!c.route&&linked?.lines?.some(x=>dialogueRowPlayable(x))){ev.preventDefault();ev.stopImmediatePropagation();launchChainEntry({id:p.dialogueRef,record:linked,thought:true},rec(),chainScope());return;}
   if((kind==='hand'||kind==='switch'&&e.dataset.aeSwipeActivated)&&!p?.action&&!c.source){ev.preventDefault();ev.stopImmediatePropagation();unconfigured(kind==='hand'?'Действие выполнено':'Слайдер сработал');if(kind==='hand')bridge()?.sliderSound?.('chime');markInteractionEvent('action',activationScope,k);e.dispatchEvent(new CustomEvent('algar:test-interaction',{bubbles:true,detail:{kind,key:k}}));return;}
  }if(!guardStoryNative(e)&&['chat','eye'].includes(kind)&&(linked||p)?.dialogueAfter&&replaySource!==e){ev.preventDefault();ev.stopImmediatePropagation();return;}const source=c?.source?find(c.source):null;const configuredAction=p?.action?find(p.action):null;if(replaySource!==e&&c&&kind!=='power'&&kind!=='hidden'&&!(['chat','eye'].includes(kind)&&dialogueLines?.some(x=>dialogueRowPlayable(x)))&&!(kind==='arrow'&&(p?.route||c.route))&&!configuredAction&&!source){ev.preventDefault();ev.stopImmediatePropagation();unconfigured();return;}if(kind==='power'&&replaySource!==e){ev.preventDefault();ev.stopImmediatePropagation();p.powerOn=!p.powerOn;markInteractionEvent('action',activationScope,k);e.setAttribute('aria-pressed',String(p.powerOn));bridge()?.sliderSound?.(p.sound||'relay');e.dispatchEvent(new CustomEvent('algar:power',{bubbles:true,detail:{key:k,on:p.powerOn}}));persist();return;}if(!guardStoryNative(e)&&['chat','eye'].includes(kind)&&dialogueLines?.some(x=>dialogueRowPlayable(x))&&replaySource!==e){ev.preventDefault();ev.stopImmediatePropagation();const id=linked?p.dialogueRef:k,scope=chainScope();launchChainEntry({id,record:linked||p,thought:kind==='eye'},rec(),scope);return;}if(!active&&kind==='switch'&&e.id!=='p-switch'&&replaySource!==e&&!e.dataset.aeSwipeActivated){ev.preventDefault();ev.stopImmediatePropagation();return;}if(kind==='hidden'&&(c||nativeKind(e)!=='hidden')&&!p.action){ev.preventDefault();ev.stopImmediatePropagation();if(!e.classList.contains('ae-discovered')){e.classList.add('ae-discovered','p-look','look-discovered');e.dataset.aeStableKey=k;e.dataset.look='note';e.classList.remove('p-hidden-detail');e.innerHTML='<span class="note-outer-ring" aria-hidden="true"></span>';bridge()?.discovery?.();markInteractionEvent('action',activationScope,k);}return;}if(replaySource!==e&&kind&&kind!=='original'&&kind!==nativeKind(e)&&!(kind==='arrow'?(p.route||c?.route):p.action)){ev.preventDefault();ev.stopImmediatePropagation();unconfigured();return;}const route=(!kind||kind==='original'?nativeKind(e)==='arrow':kind==='arrow')?(p?.route||c?.route):null;if(!route&&p?.action&&replaySource!==e&&kind!=='arrow'){const source=find(p.action);ev.preventDefault();ev.stopImmediatePropagation();if(source&&source!==e&&nativeKind(source)===kind){replaySource=source;try{if(source.id==='p-switch')window.algarBetaNativeSliderActivate?.();else source.click();markInteractionEvent('action',activationScope,k);}finally{replaySource=null;}}else unconfigured();return;}
  if(replaySource!==e&&(kind==='arrow'||kind==='original'&&nativeKind(e)==='arrow')&&(route||c||!['original','instant'].includes(transitionSettings(e,p,route).type))){ev.preventDefault();ev.stopImmediatePropagation();void playArrow(e,p,c,route);return;}
