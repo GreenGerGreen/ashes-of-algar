@@ -120,8 +120,8 @@ async function checkConnection(){
  return account.login;
 }
 function open(panel){
- if(!panel||running)return;panel.querySelector('#ae-publication')?.remove();
- const box=document.createElement('section');box.id='ae-publication';box.style.cssText='position:absolute;inset:5%;z-index:20;background:#211b16;color:#f4d8a4;border:1px solid #b98b52;padding:12px;overflow:auto;display:flex;flex-direction:column;gap:8px;touch-action:pan-y';panel.append(box);
+ if(running)return;panel=document.getElementById('stage');if(!panel)return;document.getElementById('ae-publication')?.remove();
+ const box=document.createElement('section');box.id='ae-publication';box.style.cssText='position:absolute;inset:7% 15% 5%;z-index:31000;box-shadow:0 0 0 100vmax #0009;background:#211b16;color:#f4d8a4;border:1px solid #b98b52;padding:12px;overflow:auto;display:flex;flex-direction:column;gap:8px;touch-action:pan-y';panel.append(box);
  const el=(tag,t,parent=box)=>{const a=document.createElement(tag);if(t)a.textContent=t;parent.append(a);return a;};
  el('strong','Студия Алгара · GitHub');el('p',REPO+' · только game/beta/published/');
  const connection=el('p');connection.setAttribute('role','status');
@@ -151,7 +151,7 @@ function open(panel){
 const SYNC='algar.beta.publication.savedDigest.v1';let checking=false;
 async function syncDigest(project,records){const images=[];for(const x of records)images.push([x.key,x.name,x.width,x.height,await digest(new Uint8Array(await x.blob.arrayBuffer()))]);images.sort((a,b)=>String(a[0]).localeCompare(String(b[0])));return digest(textBytes(JSON.stringify([project,images])));}
 async function markSynced(project,records){try{localStorage.setItem(SYNC,await syncDigest(project,records));}catch(e){console.warn('Sync status:',e);}}
-async function updateSyncStatus(){const node=document.getElementById('ae-sync-status');if(!node||!node.getClientRects().length||checking)return;checking=true;try{const saved=localStorage.getItem(SYNC);const ok=!!saved&&saved===await syncDigest(nav().project(),await backgrounds().listRecords());node.textContent=ok?'✓ Данные синхронизированы':'● Синхронизировать с GitHub';node.disabled=ok;node.style.opacity=ok?'.45':'1';node.style.pointerEvents=ok?'none':'auto';node.style.background=ok?'transparent':'#81521d';node.style.borderColor=ok?'transparent':'#e5bd79';node.style.cursor=ok?'default':'pointer';}catch{node.textContent='● Проверить синхронизацию';node.disabled=false;node.style.opacity='1';node.style.pointerEvents='auto';node.style.background='#81521d';node.style.borderColor='#e5bd79';}finally{checking=false;}}
+async function updateSyncStatus(){const node=document.getElementById('ae-sync-status');if(!node||!node.getClientRects().length||checking)return;checking=true;try{const saved=localStorage.getItem(SYNC);const ok=!!saved&&saved===await syncDigest(nav().project(),await backgrounds().listRecords());node.textContent=ok?'✓ Данные синхронизированы':'● Синхронизировать с GitHub';node.disabled=false;node.style.opacity=ok?'.45':'1';node.style.pointerEvents='auto';node.style.background=ok?'transparent':'#81521d';node.style.borderColor=ok?'transparent':'#e5bd79';node.style.cursor='pointer';}catch{node.textContent='● Проверить синхронизацию';node.disabled=false;node.style.opacity='1';node.style.pointerEvents='auto';node.style.background='#81521d';node.style.borderColor='#e5bd79';}finally{checking=false;}}
 setInterval(updateSyncStatus,2500);
 window.algarBetaPublication={open};
 async function freshStart(){try{const initial=localValues();if(initial.some(([k,v])=>hasLocalProjectValue(k,v))||(await backgrounds().listRecords()).length>0)return;const m=await publicManifest();if(!m)return;const loaded=await loadFiles(m,()=>{});if(localValues().some(([k,v])=>v!==initial.find(x=>x[0]===k)[1])||(await backgrounds().listRecords()).length||!document.getElementById('prologue').hidden)return;await apply(m,loaded);}catch(e){console.warn('Published BETA project not loaded:',e.message);}}
