@@ -1113,7 +1113,7 @@ function guardStoryRows(phase,legacy=false){
  const col=lang==='en'?4:lang==='es'?5:3,manager=window.algarCharacterManager;
  const rows=phase==='first'?script.slice(0,guardRefusalIndex+1):[script[guardRefusalIndex]];
  const result=rows.map((r,i)=>({speaker:r[1],text:phase==='repeat'?guardRepeatLines[lang]:r[col],pose:castPose(r[1],prologueGuardBeats[phase==='repeat'?guardRefusalIndex:i][r[1]==='alan'?0:1]),side:r[1]==='alan'?'left':'right',thought:false,hideAfter:false,...(phase==='first'&&i===rows.length-1?{choices:defaultGuardChoices()}:{})}));
- return (phase==='first'&&!legacy?upgradeGuardMoodRows(result):result).map(r=>({...r,...window.algarMagic.fields(r)}));
+ return (phase==='first'&&!legacy?upgradeGuardMoodRows(result):result).map(r=>{const fx=window.algarMagic.fields(r);if(fx.rowType==='magic')fx.magicLines=1;return {...r,...fx};});
 }
 function guardSettings(record){return {presentation:record?.dialoguePresentation==='history'?'history':'classic',scale:record?.dialogueScale??100,x:record?.dialogueX??0,y:record?.dialogueY??0};}
 function guardPreview(rows,layout,settings){
