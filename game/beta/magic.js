@@ -16,8 +16,50 @@ window.algarMagic=(()=>{
   const legacy=!r.rowType&&!r.thought&&!r.magicOff&&r.speaker==='alan'&&r.pose===alan;
   if(!legacy&&r.rowType!=='magic')return r.magicOff?{magicOff:true}:{};
   const out={rowType:'magic',magicId:effect(r).id,magicGlow:r.magicGlow!==false,magicSound:r.magicSound!==false};
+  if(r.magicOnly)Object.assign(out,{magicOnly:true,magicAnchor:r.magicAnchor==='previous'?'previous':'',speaker:'',text:''});
   for(const key of Object.keys(ranges))if(Number.isFinite(r[key]))out[key]=bound(key,r[key]);
   out.magicLines=Math.round(out.magicLines??(r.pose===alan?2:1));
+  return out;
+ }
+ // Editors store separate cards. Only the player resolves links, after ordering.
+ function card(r,pin){
+  return {...fields({...r,rowType:'magic',magicOnly:true,magicAnchor:pin?'previous':''}),
+    ...(r.nativeSlot!=null?{nativeSlot:r.nativeSlot}:{})};
+ }
+ function split(rows){
+  return rows.flatMap(r=>{
+   if(r.magicOnly||fields(r).rowType!=='magic')return [r];
+   const speech={...r,magicOff:true};delete speech.rowType;
+   for(const k of Object.keys(fields(r)))delete speech[k];
+   return [speech,card(r,true)];
+  });
+ }
+ function host(rows,i){
+  const r=rows[i-1];
+  return r?.speaker&&r.rowType!=='choices'&&!r.magicOnly?r:null;
+ }
+ function linked(rows,i){
+  return rows[i]?.magicOnly&&rows[i].magicAnchor==='previous'?host(rows,i):null;
+ }
+ function bind(r,owner){
+  return {...fields(r),pose:owner?.pose||'',speaker:owner?.speaker||'',stage:!owner};
+ }
+ function compile(input){
+  const rows=split(input),out=[];
+  for(const [i,r] of rows.entries()){
+   if(!r.magicOnly){out.push({...r});continue;}
+   const owner=linked(rows,i),prev=out.at(-1),next=rows[i+1];
+   const fx=bind(r,owner);
+   const chain=next?.rowType==='call'&&next.callAnchor;
+   if(chain)fx.magicLines=Math.max(2,fx.magicLines);
+   if(owner&&prev){
+    prev.magicFx=fx;
+    if(chain)prev.magicChain=true;
+   }else if(!r.magicAnchor){
+    // A free effect has its own clock and never asks for a click.
+    out.push({text:'',speaker:'',stageEffect:true,magicChain:!!chain,magicFx:fx,nativeSlot:r.nativeSlot});
+   }
+  }
   return out;
  }
  function defaults(r){
@@ -72,7 +114,7 @@ window.algarMagic=(()=>{
   const {actor,layer,mark,glow,row,root}=state,v=defaults(row);
   const w=actor.art.clientWidth,h=actor.art.clientHeight;
   if(!w||!h)return;
-  const ratio=actor.image.naturalWidth/actor.image.naturalHeight||767/2160;
+  const ratio=row.stage?w/h:actor.image.naturalWidth/actor.image.naturalHeight||767/2160;
   const iw=Math.min(w,h*ratio),ih=iw/ratio;
   if(root){
    // Put handles above the dialogue in placement mode only.
@@ -89,7 +131,12 @@ window.algarMagic=(()=>{
   mark.style.transform='translate(-50%,-50%) rotate('+v.magicAngle+'deg)';
   mark.firstChild.style.opacity=v.magicAlpha/100;
   point(glow,v.magicGlowX,v.magicGlowY,v.magicGlowSize*.05);
-  glow.hidden=!v.magicGlow;
+  const pulse=v.magicId==='pulse';
+  mark.style.display=pulse?'none':'';
+  glow.hidden=!pulse&&!v.magicGlow;
+  if(pulse){if(root)glow.firstChild.style.filter='opacity('+v.magicAlpha+'%)';else glow.style.opacity=v.magicAlpha/100;}
+  const diameter=v.magicGlowSize*.0005*ih*(root?parseFloat(layer.style.height)/h:1);
+  glow.style.setProperty('--glow-diameter',diameter+'px');
  }
  function stop(s,instant=false){
   const state=s.magic;if(!state)return;
@@ -98,9 +145,10 @@ window.algarMagic=(()=>{
   if(instant||!state.motion||!layer.animate)layer.remove();
   else layer.animate([{opacity:1},{opacity:0}],{duration:320,fill:'forwards'}).finished.then(()=>layer.remove(),()=>layer.remove());
  }
- function render(s,row,root,motion){
+ function render(s,line,root,motion,stage){
+  const row=line?.magicFx;
   if(s.layout?.common)return;
-  const isMagic=row.rowType==='magic',old=s.magic;
+  const isMagic=!!row,old=s.magic;
   if(old){
    if(s.index>=old.start&&s.index<old.end&&(!isMagic||old.row===row)&&!old.actor.exiting&&!old.actor.node.hidden){
     place(old);return;
@@ -108,7 +156,8 @@ window.algarMagic=(()=>{
    stop(s,!!s.layout);
   }
   if(!isMagic||s.magicPlayed===row)return;
-  const actor=s.actors.get(row.speaker);if(!actor)return;
+  const actor=row.stage?{art:stage,node:stage,image:stage,frame:{flip:false,left:55,w:20}}:s.actors.get(row.speaker);
+  if(!actor)return;
   s.magicPlayed=row;
   const v=defaults(row),layer=el('div'),mark=el('div'),sprite=el('div'),glow=el('div');
   layer.className='ae-magic';layer.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:visible';
@@ -117,16 +166,21 @@ window.algarMagic=(()=>{
   glow.className='ae-crystal-glow';glow.style.cssText='aspect-ratio:1;--glow-diameter:100%';
   const light=el('i');if(!motion)light.style.animation='none';
   glow.append(light);mark.append(sprite);layer.append(mark,glow);
-  if(s.layout){
+  if(s.layout?.magic){
    layer.dataset.aeLayout='magic';layer.style.zIndex=10004;
    mark.style.outline='1px dashed #88ffe3';mark.style.cursor='grab';
    glow.dataset.edit='true';glow.dataset.enabled='true';glow.style.minWidth='38px';
    if(actor.frame.flip)glow.style.scale='-1 1';
    root.append(layer);
   }else actor.art.append(layer);
-  const state=s.magic={layer,mark,glow,row,actor,motion,root:s.layout?root:null,start:s.index,end:s.index+v.magicLines};
+  const state=s.magic={layer,mark,glow,row,actor,motion,root:s.layout?.magic?root:null,start:s.index,end:s.index+v.magicLines};
   state.refresh=()=>place(state);actor.image.addEventListener('load',state.refresh);
-  place(state);animate(sprite,effect(row),!!s.layout,motion,v.magicSpeed);
+  place(state);
+  if(v.magicId!=='pulse')animate(sprite,effect(row),!!s.layout,motion,v.magicSpeed);
+  else{
+   light.style.animationDuration=(260/v.magicSpeed)+'s';
+   if(!s.layout?.magic)glow.style.opacity=v.magicAlpha/100;
+  }
   if(motion&&layer.animate)layer.animate([{opacity:0},{opacity:1}],{duration:220});
   if(!s.layout&&v.magicSeconds)state.timer=setTimeout(()=>{if(s.magic===state)stop(s);},1000*v.magicSeconds);
  }
@@ -141,20 +195,21 @@ window.algarMagic=(()=>{
     row[y]=bound(y,d.py+(e.clientY-d.y)*100/(rect.height*state.height));place(state);
    },()=>({px:defaults(row)[x],py:defaults(row)[y]}));
   }
-  const panel=el('details'),title=el('summary');title.textContent='Магия · перетащи узор и точку';panel.append(title);bar.append(panel);
+  const panel=el('details'),title=el('summary');title.textContent=row.magicId==='pulse'?'Импульс · перетащи точку':'Магия · перетащи узор и точку';panel.append(title);bar.append(panel);
   Object.assign(bar.style,{maxWidth:'44%',maxHeight:'72%',overflowY:'auto'});
   if(actor.frame.left+actor.frame.w/2<50){bar.style.left='auto';bar.style.right='2%';}
   panel.open=true;panel.style.width='100%';
   title.style.cursor='pointer';
   const inputs={};
   for(const [key,text] of [['magicSize','Размер'],['magicAngle','Угол'],['magicAlpha','Непрозрачность'],['magicGlowSize','Мерцание']]){
+   if(row.magicId==='pulse'&&['magicSize','magicAngle'].includes(key))continue;
    const l=el('label'),input=inputs[key]=el('input'),out=el('output');
    input.type='range';[input.min,input.max]=ranges[key];input.value=defaults(row)[key];
    input.oninput=()=>{row[key]=Number(input.value);out.textContent=input.value+(key==='magicAngle'?'°':'%');place(state);};
    out.textContent=input.value+(key==='magicAngle'?'°':'%');l.style.display='flex';l.style.gap='6px';input.style.minWidth='0';input.style.flex='1';l.append(text,input,out);panel.append(l);
   }
   const l=el('label'),check=el('input');check.type='checkbox';check.checked=row.magicGlow!==false;
-  check.onchange=()=>{row.magicGlow=check.checked;place(state);};l.append(check,' Активировать кристалл');panel.append(l);
+  check.onchange=()=>{row.magicGlow=check.checked;place(state);};l.append(check,' Активировать кристалл');if(row.magicId!=='pulse')panel.append(l);
   btn('Сбросить магию',()=>{
    for(const k of ['magicX','magicY','magicGlowX','magicGlowY',...Object.keys(inputs)])delete row[k];
    check.checked=row.magicGlow=true;
@@ -162,5 +217,5 @@ window.algarMagic=(()=>{
    place(state);
   });
  }
- return {fields,picker,controls,render,stop,portrait:src=>src===alan?'assets/characters/alan/cast-20-clear.webp':''};
+ return {card,split,host,linked,bind,compile,fields,picker,controls,render,stop,portrait:src=>src===alan?'assets/characters/alan/cast-20-clear.webp':''};
 })();
