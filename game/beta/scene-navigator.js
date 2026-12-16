@@ -39,6 +39,83 @@ function normalizeVestibule(project){
 // Stable identity and reversible scene deletion, shared by navigator and publication.
 const roomStory={vestibule:'story:floor:vestibule',waiting:'story:floor:waiting',common:'story:floor:common',receptionLeft:'story:floor:receptionLeft',receptionRight:'story:floor:receptionRight',department:'story:hall',guard:'story:guard',admin:'story:admin',directorate:'story:beta-corridor',keltdoor:'story:beta-kelt-door',office:'story:beta-office'};
 function sceneId(id){const k=canonical(id);return Object.hasOwn(roomStory,k)?roomStory[k]:k;}
+// Store membership by canonical scene ID so renaming never breaks a route.
+const loose='Без группы',defaults=['ККМН-2','Сюжетные состояния','Новые сцены','Тестовые сцены'];
+let filterGroup='';
+function folders(){
+ if(!db.folders)db.folders={names:[...defaults],members:{},titles:{},base:{}};
+ return db.folders;
+}
+function groupFor(id){
+ const f=folders(),k=sceneId(id);
+ const base=k.startsWith('custom:interaction-test')?defaults[3]:k.startsWith('custom:')?defaults[2]:k.startsWith('story:')&&!Object.values(roomStory).includes(k)&&!k.startsWith('story:floor:')?defaults[1]:k.startsWith('runtime:')?loose:defaults[0];
+ return f.members[k]||f.base[base]||base;
+}
+function titleFor(id){const k=sceneId(id),titles=folders().titles;return Object.hasOwn(titles,k)?titles[k]:'';}
+function groupSelect(value,label,all=false){
+ const sel=el('select');sel.setAttribute('aria-label',label);
+ if(all)sel.add(new Option('Все группы',''));
+ for(const name of [...folders().names,loose])sel.add(new Option(name,name));
+ sel.value=value;return sel;
+}
+function groupName(old=''){
+ const name=prompt('Название группы сцен',old)?.trim();
+ if(!name||name===old)return;
+ if(name.length>80||[...folders().names,loose].includes(name)){alert('Выберите уникальное название до 80 символов.');return;}
+ return name;
+}
+function editGroup(action){
+ const old=filterGroup;
+ if(action!=='new'&&(!old||old===loose))return;
+ const remove=action==='delete',name=remove?loose:groupName(action==='new'?'':old);
+ if(!name||remove&&!confirm('Удалить группу «'+old+'»? Все её сцены останутся в разделе «Без группы».'))return;
+ remember();const f=folders();
+ if(action==='new')f.names.push(name);
+ else{
+  f.names=f.names.flatMap(n=>n!==old?[n]:remove?[]:[name]);
+  for(const base of defaults)if((f.base[base]||base)===old)f.base[base]=name;
+  for(const [id,g] of Object.entries(f.members))if(g===old)f.members[id]=name;
+ }
+ filterGroup=name;filterText='';sceneChanged();
+}
+function renameScene(row){
+ const name=prompt('Название сцены',row.name)?.trim();
+ if(!name||name===row.name)return;
+ if(name.length>100){alert('Название должно быть не длиннее 100 символов.');return;}
+ remember();setTitle(row.id,name);sceneChanged();
+}
+function setTitle(id,name){
+ if(!id)return;
+ const k=sceneId(id);
+ if(name)folders().titles[k]=name;else delete folders().titles[k];
+ if(k.startsWith('custom:'))api().renameCustom(k,name);
+ save();
+}
+function chooseGroup(row,done){
+ const modal=el('dialog'),form=el('form'),field=el('input'),error=el('small');
+ modal.id='algar-scene-group';modal.setAttribute('aria-label',row?'Переместить сцену':'Создать сцену');
+ form.append(el('strong',row?'Переместить «'+row.name+'»':'Создать сцену'));
+ if(!row){field.placeholder='Название сцены (необязательно)';field.maxLength=100;field.setAttribute('aria-label','Название новой сцены');form.append(field);}
+ const pick=groupSelect(row?groupFor(row.id):groupFor(currentSceneId()||'custom:new'),'Группа сцен');
+ const newName=el('input');newName.hidden=true;newName.maxLength=80;newName.placeholder='Название новой группы';
+ pick.add(new Option('+ Создать группу',''));pick.onchange=()=>{newName.hidden=!!pick.value;error.textContent='';if(!pick.value)newName.focus();};
+ const ok=el('button',row?'Переместить':'Создать');ok.type='submit';
+ form.append(el('label','Группа сцен'),pick,newName,error,ok,button('Отмена',()=>modal.close()));
+ form.onsubmit=ev=>{
+  ev.preventDefault();const group=pick.value||newName.value.trim();
+  if(!pick.value&&(!group||[...folders().names,loose].includes(group))){error.textContent='Введите новое уникальное название группы.';return;}
+  remember();if(!pick.value)folders().names.push(group);
+  const id=row?row.id:api().createScene();
+  folders().members[sceneId(id)]=group;
+  if(!row&&field.value.trim())setTitle(id,field.value.trim());
+  modal.close();if(row){filterGroup=group;filterText='';}
+  done?.(id);sceneChanged();
+ };
+ modal.append(form);document.getElementById('stage').append(modal);
+ modal.onclose=()=>modal.remove();
+ for(const event of ['pointerdown','click','keydown'])modal.addEventListener(event,e=>e.stopPropagation());
+ modal.showModal();
+}
 function trash(){if(!db.sceneTrash||typeof db.sceneTrash!=='object'||Array.isArray(db.sceneTrash))db.sceneTrash={};return db.sceneTrash;}
 function archived(id){return typeof id==='string'&&Object.hasOwn(trash(),sceneId(id));}
 function allScenes(){
@@ -48,7 +125,7 @@ function allScenes(){
  for(const row of Object.values(db.catalog||{})){if(!row||typeof row.id!=='string')continue;const id=sceneId(row.id),prior=map.get(id);map.set(id,{...row,...prior,id,key:prior?.key||row.key||id,bg:prior?.bg||row.bg,backgroundKey:row.backgroundKey||prior?.backgroundKey,name:prior?.name||row.name||id,type:prior?.type||'record'});}
  for(const row of api()?.customScenes()||[])map.set(row.id,{...row,type:'custom'});
  for(const [id,row] of Object.entries(trash()))if(row&&typeof row==='object'&&!map.has(id))map.set(id,{...row,id,key:row.key||id,type:row.type||'record'});
- return Array.from(map.values());
+ return Array.from(map.values(),row=>({...row,name:titleFor(row.id)||row.name}));
 }
 function locationOf(row,rows,seen=new Set()){
  if(!row)return '';if(seen.has(row.id))return row.id;seen.add(row.id);
@@ -87,7 +164,7 @@ function migrate(){if(db.stack159)return;for(const sheet of db.sheets){const see
 function draw(){seed();migrate();const rows=allScenes();for(const sh of db.sheets)groupTiles(sh,rows);save();for(const sh of db.sheets)for(const link of sh.links||[]){if(link.elementId||link.migrated162||!link.userCreated||archived(link.from)||archived(link.to))continue;if(link.from.startsWith('story:')){link.sourceKey=link.from;link.elementId=api().connect(link.from,link.to);}link.migrated162=true;}panel.replaceChildren();const sheet=db.sheets[db.index]||db.sheets[0];const bar=el('div');bar.style.cssText='display:flex;gap:5px;flex-wrap:wrap;align-items:center';panel.append(bar);const close=button('×',()=>{source=null;panel.hidden=true;panel.style.display='none';});close.setAttribute('aria-label','Закрыть навигатор сцен');close.style.cssText='position:absolute;right:8px;top:6px;z-index:2;font-size:24px;line-height:1;padding:3px 8px';panel.append(close);bar.style.paddingRight='40px';bar.append(el('strong','Навигатор сцен'),button('↶',()=>history(past,future)),button('↷',()=>history(future,past)),button('Экспорт проекта',exportProject),button('Импорт проекта',importProject),button('GitHub · Публикация',()=>window.algarBetaPublication.open(panel)),button('Все сцены',()=>openCatalog()),button('Корзина сцен',()=>openCatalog(true)));
 const sel=el('select');db.sheets.forEach((s,i)=>sel.add(new Option((s.group?s.group+' / ':'')+s.name,i)));sel.value=db.index;sel.onchange=()=>{db.index=+sel.value;source=null;save();draw()};bar.append(sel,button('+ Лист',()=>{const name=prompt('Название листа');if(!name)return;remember();db.sheets.push({name,group:'',zoom:1,tiles:[]});db.index=db.sheets.length-1;save();draw()}),button('Название',()=>{const n=prompt('Название листа',sheet.name);if(n){remember();sheet.name=n;save();draw()}}),button('Группа',()=>{const n=prompt('Название группы',sheet.group);if(n!==null){remember();sheet.group=n;save();draw()}}));
 const zoom=el('input');zoom.type='range';zoom.min=.35;zoom.max=2;zoom.step=.05;zoom.value=sheet.zoom;bar.append(el('span','Масштаб'),zoom);
-const catalog=Object.fromEntries(activeRows().map(x=>[x.id,x]));const pick=el('select');for(const row of Object.values(catalog))pick.add(new Option(row.name,row.id));bar.append(button('+ Новая сцена',()=>{remember();const id=api().createScene();sheet.tiles.push({id,x:40,y:40,fresh:true,members:[id]});save();draw();}),pick,button('Добавить сцену',()=>{if(!pick.value||sheet.tiles.some(t=>(t.members||[t.id]).includes(pick.value)))return;remember();sheet.tiles.push({id:pick.value,x:20+sheet.tiles.length%4*170,y:20+Math.floor(sheet.tiles.length/4)*140,page:0,fresh:true,members:[pick.value]});save();draw()}));
+const catalog=Object.fromEntries(activeRows().map(x=>[x.id,x]));const pick=el('select');for(const row of Object.values(catalog))pick.add(new Option(row.name,row.id));bar.append(button('+ Новая сцена',()=>chooseGroup(null,id=>sheet.tiles.push({id,x:40,y:40,fresh:true,members:[id]}))),pick,button('Добавить сцену',()=>{if(!pick.value||sheet.tiles.some(t=>(t.members||[t.id]).includes(pick.value)))return;remember();sheet.tiles.push({id:pick.value,x:20+sheet.tiles.length%4*170,y:20+Math.floor(sheet.tiles.length/4)*140,page:0,fresh:true,members:[pick.value]});save();draw()}));
 const visibleTiles=()=>sheet.tiles.filter(t=>(t.members||[t.id]).some(id=>!archived(id)));
 const search=el('input');search.placeholder='Поиск сцены';search.value=searchText;search.oninput=()=>{searchText=search.value;for(const opt of pick.options)opt.hidden=!opt.text.toLowerCase().includes(searchText.toLowerCase());const match=[...pick.options].find(o=>!o.hidden);if(match)pick.value=match.value;};bar.append(search,button('Найти',()=>{const t=sheet.tiles.find(t=>(t.members||[t.id]).includes(pick.value));if(!t){alert('Сцены нет на этом листе');return;}sheet.panX=viewport.clientWidth/2-(t.x+75)*sheet.zoom;sheet.panY=viewport.clientHeight/2-(t.y+65)*sheet.zoom;transform();save();}));
 bar.append(button('Проверить связи',()=>{const ids=new Set(Object.values(catalog).map(x=>x.id)),links=(sheet.links||[]).filter(l=>!archived(l.from)&&!archived(l.to)),missing=links.filter(l=>!ids.has(l.from)||!ids.has(l.to)),visual=links.filter(l=>!l.elementId),isolated=visibleTiles().filter(t=>!(t.members||[t.id]).some(id=>links.some(l=>l.from===id||l.to===id)));alert('Связей: '+links.length+'\nНеизвестных целей или источников: '+missing.length+'\nБез созданной стрелки редактора: '+visual.length+'\nИзолированных плиток: '+isolated.length);}),button('Заметка',()=>{const t=prompt('Текст заметки');if(!t)return;remember();(sheet.notes||=[]).push({text:t,x:(40-(sheet.panX||0))/sheet.zoom,y:(40-(sheet.panY||0))/sheet.zoom,color:'#51432b'});save();draw();}));
@@ -118,7 +195,7 @@ function worked(){t.fresh=false;card.classList.remove('ae-nav-new');save();}
 function tap(){worked();if(source){if(source.tile===t)return;const from=source.id,to=v.id;if(from===to)return;sheet.links||=[];if(!sheet.links.some(l=>l.from===from&&l.to===to)){remember();const link={from,to,userCreated:true};if(source.key){link.sourceKey=source.key;link.elementId=api().connect(source.key,to);}sheet.links.push(link);}source=null;save();draw();return;}if(variants.length>1){const modal=el('div');modal.style.cssText='position:absolute;inset:12%;z-index:5;background:#211b16;border:1px solid #bd975d;padding:10px;overflow:auto;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start';panel.append(modal);modal.append(button('×',()=>modal.remove()));for(const x of variants){const b=button(x.name,()=>{remember();t.selected=x.id;t.page=variants.indexOf(x);save();draw()});b.style.cssText='width:140px;display:flex;flex-direction:column;align-items:center';const im=el('img');im.loading='lazy';im.decoding='async';im.alt='';const preview=window.algarBetaBackgrounds?.preview(x)||x.bg;if(preview)im.src=preview;im.style.cssText='width:130px;height:75px;object-fit:cover';b.prepend(im);const entry=el('div');entry.style.cssText='display:flex;flex-direction:column;gap:4px';entry.append(b,button('В корзину',()=>archiveScene(x.id)));modal.append(entry);}}}
 const img=el('img');img.alt='';img.loading='lazy';img.decoding='async';img.draggable=false;img.style.cssText='display:block;width:100%;height:75px;object-fit:cover;background:#100e0b;touch-action:none;cursor:grab';const preview=window.algarBetaBackgrounds?.preview(v)||v.bg;if(preview)img.src=preview;card.append(img);
 for(const handle of [title,img]){let drag;handle.onpointerdown=e=>{worked();drag={x:e.clientX,y:e.clientY,a:t.x,b:t.y,moved:false};handle.setPointerCapture(e.pointerId)};handle.onpointermove=e=>{if(!drag||source)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>5)drag.moved=true;if(!drag.moved)return;if(!drag.saved){remember();drag.saved=true;}t.x=drag.a+(e.clientX-drag.x)/sheet.zoom;t.y=drag.b+(e.clientY-drag.y)/sheet.zoom;card.style.left=t.x+'px';card.style.top=t.y+'px';lines()};handle.onpointerup=()=>{const moved=drag?.moved;drag=null;save();if(!moved)tap()};handle.onpointercancel=()=>{drag=null;save()};}
-if(!source){card.append(button('Открыть',()=>{worked();if(api().visit(v.id)){panel.hidden=true;panel.style.display='none';}else alert('Сцена пока недоступна');}),button('Дублировать',()=>{remember();const id=api().createScene(v.id,true);sheet.tiles.push({id,x:t.x+170,y:t.y,fresh:true,members:[id]});save();draw();}),button('Диалоги',()=>{worked();try{if(api().openDialogues(v.id)){panel.hidden=true;panel.style.display='none';}else alert('Сцена пока недоступна');}catch{alert('Сцена пока недоступна');}}),button('Связать',()=>{worked();source={tile:t,id:v.id,key:v.key||(v.id.startsWith('story:')?v.id:null)};draw()}),button('В корзину',()=>archiveScene(v.id)),button('Убрать с листа',()=>{if(!confirm('Точно убрать плитку с листа? Сцены останутся в каталоге.'))return;remember();sheet.tiles=sheet.tiles.filter(x=>x!==t);save();draw()}));}else if(source.tile===t)card.append(button('Отмена',()=>{source=null;draw()}));else card.onclick=e=>{if(e.target!==title&&e.target!==img)tap()};}lines();}
+if(!source){card.append(button('Открыть',()=>{worked();if(api().visit(v.id)){panel.hidden=true;panel.style.display='none';}else alert('Сцена пока недоступна');}),button('Дублировать',()=>{remember();const id=api().createScene(v.id,true);folders().members[id]=groupFor(v.id);sheet.tiles.push({id,x:t.x+170,y:t.y,fresh:true,members:[id]});save();draw();}),button('Диалоги',()=>{worked();try{if(api().openDialogues(v.id)){panel.hidden=true;panel.style.display='none';}else alert('Сцена пока недоступна');}catch{alert('Сцена пока недоступна');}}),button('Связать',()=>{worked();source={tile:t,id:v.id,key:v.key||(v.id.startsWith('story:')?v.id:null)};draw()}),button('В корзину',()=>archiveScene(v.id)),button('Убрать с листа',()=>{if(!confirm('Точно убрать плитку с листа? Сцены останутся в каталоге.'))return;remember();sheet.tiles=sheet.tiles.filter(x=>x!==t);save();draw()}));}else if(source.tile===t)card.append(button('Отмена',()=>{source=null;draw()}));else card.onclick=e=>{if(e.target!==title&&e.target!==img)tap()};}lines();}
 const manager=el('section');manager.id='algar-all-scenes';manager.hidden=true;manager.style.cssText='position:absolute;inset:2%;z-index:12500;background:#211b16;color:#f4d8a4;border:1px solid #b98b52;display:none;flex-direction:column;box-sizing:border-box;padding:12px;gap:8px;overflow:hidden';document.getElementById('stage').append(manager);
 const managerStyle=el('style');managerStyle.textContent='#algar-all-scenes button,#algar-all-scenes input{background:#fff!important;color:#111!important;-webkit-text-fill-color:#111!important;border:1px solid #9a7950;border-radius:4px;padding:5px;font:inherit}#algar-all-scenes input::placeholder{color:#555!important;-webkit-text-fill-color:#555!important}#algar-all-scenes .scene-stack{border:1px solid #806443;padding:8px;background:#392d20;border-radius:6px;min-width:0}#algar-all-scenes .scene-entry{display:flex;gap:8px;align-items:center;padding:6px;border-top:1px solid #806443;flex-wrap:wrap}#algar-all-scenes img{width:110px;aspect-ratio:16/9;object-fit:cover;background:#15100c}';document.head.append(managerStyle);
 let showTrash=false,filterText='',expanded=new Set();
@@ -128,14 +205,23 @@ function openCatalog(trashView=false){showTrash=trashView;filterText='';manager.
 function drawCatalog(){
  if(manager.hidden)return;manager.replaceChildren();const head=el('div');head.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap';const rows=allScenes(),active=rows.filter(x=>!archived(x.id)),removed=rows.filter(x=>archived(x.id));
  head.append(el('strong','Редактор всех сцен'),button('Сцены ('+active.length+')',()=>{showTrash=false;drawCatalog();}),button('Корзина ('+removed.length+')',()=>{showTrash=true;drawCatalog();}),button('×',closeCatalog));manager.append(head);
+ if(![...folders().names,loose].includes(filterGroup))filterGroup='';
+ if(!showTrash){
+  const tools=el('div');tools.style.cssText='display:flex;gap:6px;flex-wrap:wrap;align-items:center';
+  const picker=groupSelect(filterGroup,'Фильтр по группе сцен',true);
+  picker.onchange=()=>{filterGroup=picker.value;filterText='';drawCatalog();};
+  tools.append(picker,button('+ Группа',()=>editGroup('new')));
+  if(filterGroup&&filterGroup!==loose)tools.append(button('Переименовать группу',()=>editGroup('rename')),button('Удалить группу',()=>editGroup('delete')));
+  manager.append(tools);
+ }
  const search=el('input');search.type='search';search.placeholder='Найти локацию или сцену';search.value=filterText;manager.append(search);
  const list=el('div');list.style.cssText='flex:1;min-height:0;overflow:auto;touch-action:pan-y;display:flex;flex-direction:column;gap:8px';manager.append(list);
- function renderList(){list.replaceChildren();const groups=new Map();for(const row of (showTrash?removed:active)){const g=locationOf(row,rows);if(!groups.has(g))groups.set(g,[]);groups.get(g).push(row);}
+ function renderList(){list.replaceChildren();const groups=new Map();for(const row of (showTrash?removed:active)){if(!showTrash&&filterGroup&&groupFor(row.id)!==filterGroup)continue;const g=locationOf(row,rows);if(!groups.has(g))groups.set(g,[]);groups.get(g).push(row);}
  for(const [group,items] of groups){const title=rows.find(x=>x.id===group)?.name||(group.includes(':')?items[0].name:group),q=filterText.trim().toLowerCase();if(q&&!title.toLowerCase().includes(q)&&!items.some(x=>x.name.toLowerCase().includes(q)))continue;
  const card=el('article');card.className='scene-stack';const top=el('div');top.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap';const cover=el('img'),url=window.algarBetaBackgrounds?.preview(items[0])||items[0].bg;cover.loading='lazy';cover.decoding='async';if(url)cover.src=url;cover.alt='';top.append(cover,el('strong',title+' · '+items.length));const multiple=items.length>1,open=expanded.has(group)||!!q||!multiple;if(multiple)top.append(button(open?'Свернуть':'Раскрыть стопку',()=>{if(expanded.has(group))expanded.delete(group);else expanded.add(group);renderList();}));card.append(top);
  if(open){for(const row of items){const entry=el('div');entry.className='scene-entry';const im=el('img'),src=window.algarBetaBackgrounds?.preview(row)||row.bg;im.loading='lazy';im.decoding='async';if(src)im.src=src;im.alt='';const label=el('div');label.style.cssText='flex:1;min-width:120px';label.append(el('strong',row.name),el('div',row.type==='custom'?'Пользовательская сцена':row.type==='story'?'Сюжетная сцена':row.status==='planned'?'Помещение без готовой сцены':'Игровая сцена'));entry.append(im,label);
  if(showTrash)entry.append(button('Вернуть',()=>restoreSceneFromTrash(row.id)));
- else {const visit=button('Открыть / редактировать',()=>{if(row.status==='planned'){alert('Для помещения ещё нет готовой сцены.');return;}if(row.id.startsWith('runtime:')&&currentSceneId()!==row.id){alert('Это записанное состояние. Откройте его по сюжету.');return;}try{if(api().editScene(row.id)){window.dispatchEvent(new Event('algar:catalog-open-scene'));closeCatalog();panel.hidden=true;panel.style.display='none';}else alert('Сцена пока недоступна');}catch(e){alert('Не удалось открыть сцену: '+e.message);}});entry.append(visit,button('Удалить сцену',()=>archiveScene(row.id)));}
+ else {label.append(el('small',groupFor(row.id)));entry.append(button('Переместить',()=>chooseGroup(row)),button('Переименовать',()=>renameScene(row)));const visit=button('Открыть / редактировать',()=>{if(row.status==='planned'){alert('Для помещения ещё нет готовой сцены.');return;}if(row.id.startsWith('runtime:')&&currentSceneId()!==row.id){alert('Это записанное состояние. Откройте его по сюжету.');return;}try{if(api().editScene(row.id)){window.dispatchEvent(new Event('algar:catalog-open-scene'));closeCatalog();panel.hidden=true;panel.style.display='none';}else alert('Сцена пока недоступна');}catch(e){alert('Не удалось открыть сцену: '+e.message);}});entry.append(visit,button('Удалить сцену',()=>archiveScene(row.id)));}
  card.append(entry);}}
  list.append(card);}
  if(!list.children.length)list.append(el('p',showTrash?'Корзина пуста':'Сцены не найдены'));
@@ -143,7 +229,16 @@ function drawCatalog(){
  search.oninput=()=>{filterText=search.value;renderList();};renderList();
 }
 window.addEventListener('algar:scene-catalog-change',drawCatalog);
-window.algarSceneCatalog={open:openCatalog,archived,archive:archiveScene,current:currentSceneId,rows:allScenes,canonical:sceneId,capture};
+managerStyle.textContent+=`
+#algar-scene-group{position:fixed;inset:0;margin:auto;width:min(345px,85vw);height:fit-content;box-sizing:border-box;background:#241e19;color:#f4d8a4;border:1px solid #b98b52;border-radius:10px;padding:18px;font:15px system-ui}
+#algar-scene-group::backdrop{background:#08060499}
+#algar-scene-group form{display:grid;gap:9px;overflow-wrap:anywhere}
+#algar-scene-group [hidden]{display:none!important}
+#algar-scene-group select,#algar-scene-group button,#algar-scene-group input,#algar-all-scenes select{min-width:0;max-width:100%;box-sizing:border-box;background:#fff;color:#111;-webkit-text-fill-color:#111;border:1px solid #ab895b;border-radius:5px;font:inherit;padding:7px}
+#algar-scene-group button[type=submit]{background:#edce98;font-weight:600}
+#algar-all-scenes .scene-entry{flex-wrap:wrap}
+`;
+window.algarSceneCatalog={groupFor,titleFor,setTitle,create:done=>chooseGroup(null,done),open:openCatalog,archived,archive:archiveScene,current:currentSceneId,rows:allScenes,canonical:sceneId,capture};
 normalizeVestibule(db);save();
 new MutationObserver(()=>{if(panel.hidden&&panel.childNodes.length)panel.replaceChildren();}).observe(panel,{attributes:true,attributeFilter:['hidden']});
 window.algarSceneNavigator={open(){capture();panel.hidden=false;panel.style.display='flex';draw()},project,validProject,applyPublished:p=>{if(!validProject(p))throw Error('Неверный проект');restore({...p,characterLibrary:p.characterLibrary??null});},redraw:()=>{if(!panel.hidden)draw();drawCatalog();}};setInterval(()=>{if(!document.hidden&&!root.hidden&&api()&&!api().current().busy)capture()},8000);
