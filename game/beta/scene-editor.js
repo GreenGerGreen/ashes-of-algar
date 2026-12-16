@@ -728,6 +728,7 @@ function syncEntryGate(){
  const pending=visit.queue===null?entryCandidates(identity,chainScope()).some(x=>x.record.dialogueEntryPinned||!entrySeen.has(x.onceKey)):visit.queue.length>0;
  root.toggleAttribute('data-ae-entry-pending',!active&&(pending||visit.runningScope!==null));
 }
+window.algarBetaSyncEntryGate=syncEntryGate;
 function tickEntryDialogues(){
  syncEntryGate();
  if(root.hidden||!bridge()||bridge()?.dialoguePreviewActive?.())return;

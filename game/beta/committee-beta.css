@@ -50,3 +50,5 @@
 
 /* Alternative portrait crops are anchored to the bottom, not stretched into standing silhouettes. */
 #beta-office-actors #beta-irel-actor.alternate-dialogue-portrait,#committee-katrin-actors img.alternate-dialogue-portrait{height:100%;top:4%;object-position:center bottom!important}
+
+#prologue[data-ae-entry-pending]:not(.algar-editor-active) #committee-location,#prologue.ae-dialogue-running:not(.algar-editor-active) #committee-location,#prologue[data-algar-opening-pending] #committee-location{display:none!important;visibility:hidden!important;animation:none!important;transition:none!important}
