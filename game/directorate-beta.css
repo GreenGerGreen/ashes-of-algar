@@ -1,0 +1,28 @@
+/* BETA-02: the original controller and UI are reused. Only this branch has these layers. */
+#beta-office-actors {position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+#beta-office-actors[hidden],#beta-office-actors img[hidden],#beta-access-prop[hidden],#beta-access-door[hidden]{display:none!important}
+#beta-office-actors img {position:absolute;object-fit:contain;object-position:center bottom;pointer-events:none;filter:brightness(.93) saturate(.91);transition:filter .18s ease;user-select:none}
+#beta-irel-actor {left:4%;bottom:-1%;height:88%;width:40%;object-position:center bottom!important}
+#beta-kelt-actor {left:50%;top:7%;height:65%;width:43%;object-fit:contain;object-position:center top!important}
+#beta-office-actors .quiet {filter:brightness(.65) saturate(.66)}
+#beta-office-desk{position:absolute;inset:0;z-index:2;pointer-events:none;background-image:url('assets/locations/beta-kelt-office.webp');background-size:100% 100%;clip-path:inset(67% 0 0 46%)}
+#beta-office-actors[data-kelt="thoughtful"] #beta-kelt-actor,#beta-office-actors[data-kelt="serious"] #beta-kelt-actor{height:61%;top:8%;width:38%;left:53%}
+#p-dialogue[data-speaker="kelt"]{--voice:#d5c69c;--voice-rgb:213,198,156;--voice-dark:#3a3124;--voice-light:#f5e8c9}
+#beta-access-prop{position:absolute;left:57%;top:36%;width:9%;height:24%;z-index:3;pointer-events:none;display:grid;place-items:center;filter:drop-shadow(0 0 .6cqw #4ed6c488);opacity:.95}
+#beta-access-prop svg{width:100%;height:100%;overflow:visible}
+#beta-access-prop[data-action="reply"]{opacity:.7}
+#stage:not(.still) #beta-access-prop:not([hidden]){animation:beta-crystal-breathe 1.8s ease-in-out infinite}
+#beta-access-door{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+#beta-door-crystal{position:absolute;left:78.6%;top:32.7%;width:1.55cqw;height:2.1cqw;transform:translate(-50%,-50%);border:1px solid #99f5e1;clip-path:polygon(50% 0,100% 33%,82% 78%,50% 100%,15% 78%,0 33%);background:linear-gradient(155deg,#123b30,#72ebaa 44%,#57d7df 74%,#0d4b68);opacity:0;transition:opacity .2s ease}
+#beta-access-door[data-lit="true"] #beta-door-crystal{opacity:1;filter:brightness(1.6);box-shadow:0 0 1.4cqw #6fffdb}
+#beta-door-halo{position:absolute;left:78.6%;top:32.7%;width:5.5cqw;height:5.5cqw;transform:translate(-50%,-50%);background:radial-gradient(ellipse,#68ffd59c,transparent 65%);opacity:0;transition:opacity .3s ease}
+#beta-access-door[data-lit="true"] #beta-door-halo{opacity:1}
+#beta-door-portal{position:absolute;left:73.3%;top:36%;width:10.15%;height:26.3%;overflow:hidden;opacity:0;perspective:400px;transition:opacity .2s ease;background:#17100d url('assets/locations/beta-directorate.webp') center/cover no-repeat}
+#beta-access-door[data-open="true"] #beta-door-portal{opacity:1}
+#beta-door-leaf{position:absolute;inset:0;background-size:985.22% 380.23%;background-position:81.58% 48.85%;transform-origin:left center;transform:rotateY(0deg);transition:transform .65s ease;box-shadow:inset -2px 0 2px #c79c63}
+#beta-access-door[data-open="true"] #beta-door-leaf{transform:rotateY(-87deg)}
+@keyframes beta-crystal-breathe{0%,100%{filter:drop-shadow(0 0 .4cqw #58d4bd66)}50%{filter:drop-shadow(0 0 1.2cqw #8affdfb0)}}
+@media(prefers-reduced-motion:reduce){#beta-office-actors img,#beta-door-crystal,#beta-door-halo,#beta-door-portal,#beta-door-leaf{transition:none}#beta-access-prop{animation:none!important}}
+
+#beta-access-prop[data-action=door]{left:74%;top:34%;width:4%;height:13%;transform:rotate(-16deg);}
+#stage.still #beta-door-leaf,#stage.still #beta-door-portal{transition:none!important}

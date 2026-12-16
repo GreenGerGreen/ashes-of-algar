@@ -9,7 +9,9 @@
 /* v0.38 — prologue, isolated from the approved menu */
 #prologue[hidden],#prologue [hidden]{display:none!important}
 #prologue{position:absolute;inset:0;z-index:20;background:#090707;overflow:hidden;color:#f2dfc6;isolation:isolate;touch-action:manipulation;user-select:none}
-#stage.prologue-active> :not(#prologue){visibility:hidden;pointer-events:none}
+#stage.prologue-active> :not(#prologue):not(#algar-all-scenes){visibility:hidden;pointer-events:none}
+#stage>#algar-all-scenes:not([hidden]){visibility:visible;pointer-events:auto}
+#stage>#algar-all-scenes[hidden]{display:none!important}
 #p-world{position:absolute;inset:0;overflow:hidden;transform-origin:50% 50%;will-change:transform}
 #p-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transform-origin:50% 50%;will-change:transform}
 #p-alan{position:absolute;left:8.5%;bottom:13%;height:79%;width:auto;max-width:38%;object-fit:contain;object-position:bottom center;filter:drop-shadow(0 1.1cqw 1.3cqw #0009);transition:filter .22s;pointer-events:none;transform-origin:50% 100%}
@@ -285,3 +287,24 @@
 
 /* v0.60 painted reference ornaments */
 #modal .panel::after,#p-journal-panel::after,#p-journal-toast::after,#p-dialogue:not(.thought-mode) .dialogue-trim{border-image:url('assets/registry/design/panel-painted.png') 44 stretch}#p-journal-button,#p-journal-close,#p-note-close,#p-back,#registryLaunch{background:transparent url('assets/registry/design/button-painted.png') center/100% 100% no-repeat}
+
+/* Alternate presentation. No gameplay or original artwork is modified. */
+#alt-menu-controls[hidden]{display:none!important}
+#stage.algar-alternative .panel{background:linear-gradient(135deg,#202a31,#11171f 80%);border-color:#9babb0;box-shadow:inset 0 0 0 4px #121921,inset 0 0 0 5px #52666e,0 12px 50px #000}
+#stage.algar-alternative .panel :is(label,p,h2){color:#dbe4e6}
+#stage.algar-alternative .panel :is(button,select){background:linear-gradient(#293a44,#151f28);border-color:#80969d;color:#e3edf0}
+#stage.algar-alternative #p-dialogue{background:linear-gradient(125deg,#26343df5,#131a23fa)!important;border-color:var(--voice,#9cbbc5);box-shadow:0 0 0 2px #121b22,0 0 0 3px #607b86,inset 0 0 0 3px #17232c,0 .7cqw 2cqw #0009}
+#stage.algar-alt-menu-art :is(#atmosphere,#foliageLayer,#skyCloudOverlay){visibility:hidden!important}
+#stage.algar-alt-menu-art .title,#stage.algar-alt-menu-art .subtitle,#stage.algar-alt-menu-art .menuBtn{color:#e4e9e9!important;text-shadow:0 2px 6px #000,0 0 15px #000!important}
+#stage.algar-alt-menu-art .menuBtn{background:#121c24a6;border:1px solid #a9bdc080;border-radius:4px}
+#stage.algar-alt-menu-art .menuBtn:hover{background:#273c48bf}
+#stage.algar-alternative input[data-algar-graphics-toggle]{accent-color:#72a5b0}
+
+
+/* Alternate menu artwork can include the Russian lettering already. */
+#stage.algar-alt-baked-labels .title,#stage.algar-alt-baked-labels .subtitle,#stage.algar-alt-baked-labels .menuBtn{color:transparent!important;text-shadow:none!important;background:transparent;border:0}
+#stage.algar-alt-baked-labels .menuBtn:hover{background:#ffffff10}
+#stage.algar-alternative #alt-menu-controls summary{cursor:pointer;color:#dbe4e6}
+
+/* BETA 3.57 — one reveal for the complete opening scene, including localized signage. */
+#prologue[data-algar-opening-pending] #p-world{opacity:0!important}
