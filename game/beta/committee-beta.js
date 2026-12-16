@@ -714,7 +714,7 @@ const guardChoiceStyle=document.createElement('style');guardChoiceStyle.textCont
 `;document.head.append(guardChoiceStyle);
 function closeGuardReplyChoice(){choiceEntranceAnimation?.cancel();choiceEntranceAnimation=null;priorReplyFrame.hidden=true;replyThread.hidden=true;priorReplyFrame.getAnimations?.().forEach(a=>a.cancel());replyThread.getAnimations?.().forEach(a=>a.cancel());guardChoicePanel.getAnimations?.().forEach(a=>a.cancel());dialog.classList.remove('ae-linked-choice');guardChoicePanel.hidden=true;guardChoicePanel.replaceChildren();if(guardChoicePanel.parentElement!==dialog)dialog.append(guardChoicePanel);dialog.classList.remove('ae-answering');}
 // BETA 3.19 — relationship mood is independent for every interlocutor.
-const moodState=new Map();let moodKeep=0;
+const moodState=new Map();window.algarJournalMood=id=>{const m=moodState.get(id);return !m?'Отношение пока неясно':m.quarrel?'В ссоре':m.value>=70?'Дружелюбное':m.value<=30?'Напряжённое':'Сдержанное';};let moodKeep=0;
 const interactionTestMood=new Map(),interactionTestMemory=new Map();
 const isInteractionTest=id=>/^custom:interaction-test(?:-\d+)?$/.test(id||'');
 const moodDefaults={alan:50,katrin:35,kelt:70,el:50};
