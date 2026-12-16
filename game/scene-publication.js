@@ -4,7 +4,7 @@
 const menu=document.querySelector('#stage nav');
 if(menu)menu.inert=true;
 try{
- const p=window.algarMainSnapshot;
+ const p=window.algarMainLocalizedProject?.()||window.algarMainSnapshot;
  const nav=window.algarSceneNavigator;
  if(!p||!nav?.validProject(p))throw Error('Missing or invalid MAIN snapshot');
  nav.applyPublished(p);
