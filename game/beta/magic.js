@@ -260,9 +260,11 @@ window.algarMagic=(()=>{
   }
  }
  function syncLight(s){
+  if(!s.effects)return;
   for(const state of s.effects.values()){
-   if(state.row.magicId!=='admission')continue;
-   state.glow.hidden=state.row.magicGlow===false||[...s.effects.values()].some(other=>other.row.magicId==='pulse'&&other.actor.node===state.actor.node);
+   const override=!!s.callLightOverride?.includes(state.row);
+   if(state.row.magicId==='pulse'){state.glow.hidden=override;continue;}
+   state.glow.hidden=override||state.row.magicGlow===false||[...s.effects.values()].some(other=>other.row.magicId==='pulse'&&other.actor.node===state.actor.node);
   }
  }
  function render(s,line,root,motion,stage){
@@ -345,5 +347,5 @@ window.algarMagic=(()=>{
    place(state);
   });
  }
- return {release,items,settings,card,split,host,linked,bind,compile,fields,picker,controls,render,stop,portrait:src=>src===alan?'assets/characters/alan/cast-20-clear.webp':''};
+ return {syncLight,release,items,settings,card,split,host,linked,bind,compile,fields,picker,controls,render,stop,portrait:src=>src===alan?'assets/characters/alan/cast-20-clear.webp':''};
 })();

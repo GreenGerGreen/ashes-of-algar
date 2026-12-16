@@ -1288,6 +1288,21 @@ function callPoseControls(box,p,i,edit,layout){
  };
  label.append(check,p.lines[i-1]?.magicOnly?' Прикрепить к предыдущему эффекту':' Привязать к позе предыдущей реплики');
  box.append(label);
+ const lightLabel=document.createElement('label'),light=document.createElement('input');
+ const placed=Number.isFinite(row.callGlowX)&&Number.isFinite(row.callGlowY);
+ light.type='checkbox';light.checked=row.callGlowEnabled??placed;
+ light.onchange=()=>{
+  if(light.checked&&!placed){
+   // First placement is a draft. Cancelling leaves the card unchanged.
+   layout.enableGlow=true;layout.click();return;
+  }
+  edit('callGlowEnabled',light.checked);
+ };
+ lightLabel.append(light,' Добавить мерцание кристалла');box.append(lightLabel);
+ if(light.checked){
+  const locate=document.createElement('button');locate.type='button';
+  locate.textContent='Расположить мерцание';locate.onclick=()=>layout.click();box.append(locate);
+ }
  if(!host&&!stage){
   const hint=document.createElement('small');
   hint.textContent='Перед Зовом нужна реплика другого персонажа.';
@@ -1344,6 +1359,7 @@ layout.onclick=()=>{
  const current=p.lines[i],origin=dialogueOrigin(editKey),previous=previousSpeakerLine(p.lines,i);
  const host=current.rowType==='call'&&dialogueRowPlayable(p.lines[i-1])&&(layout.pinPrevious||current.callAnchor)?previousCallPose(p.lines,i):null;
  const draft={...current};
+ if(layout.enableGlow)draft.callGlowEnabled=true;
  const chain=current.rowType==='call'&&(layout.pinPrevious||current.callAnchor)&&p.lines[i-1]?.magicOnly&&(host||!p.lines[i-1].magicAnchor)?magic.items(p.lines[i-1]).map(item=>magic.bind(item,host)):null;
  const callPrevious=host|| (!chain&&current.rowType==='call'&&dialogueRowPlayable(p.lines[i-1])?{...p.lines[i-1]}:null);
  if(host||chain)draft.callAnchor='previous';

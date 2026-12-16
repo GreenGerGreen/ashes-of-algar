@@ -551,18 +551,23 @@ function callGlowCoordinates(frame,x,y){
 }
 function initCallGlow(s){
  const row=s.rows[0];if(!s.layout||s.layout.common||row.rowType!=='call')return;
+ row.callGlowEnabled??=Number.isFinite(row.callGlowX)&&Number.isFinite(row.callGlowY);
  if(!row.callGlowAnchor)row.callGlowAnchor=callGlowAnchor(s,row,0)?'previous':'stage';
  const f=callGlowFrame(s,row,0),v=callGlowValues(row,f);
  if(!Number.isFinite(row.callGlowX)||!Number.isFinite(row.callGlowY)){
   const p=callGlowPoint(f,v),xy=callGlowCoordinates(f,Math.max(8,Math.min(92,p.x)),Math.max(10,Math.min(83,p.y)));
   row.callGlowX=xy.x;row.callGlowY=xy.y;
  }
- row.callGlowSize=v.size;row.callGlowEnabled=row.callGlowEnabled!==false;
+ row.callGlowSize=v.size;
 }
 function renderCallGlow(s,row){
  const editing=!!s.layout&&!s.layout.common&&row.rowType==='call';
  const source=row.rowType==='call'?row:(!s.layout?s.pair?.projection:null);
- if(!source||s.layout?.magic||s.layout?.chain||(!s.layout&&source.callAnchor&&s.rows[s.index-1]?.magicChain)||s.pair?.host.magicChain||s.layout?.common||(!editing&&(source.callGlowEnabled===false||!Number.isFinite(source.callGlowX)||!Number.isFinite(source.callGlowY)))){
+ const previous=s.rows[s.index-1];
+ const linked=s.layout?.chain||(source?.callAnchor&&previous?.magicChain?previous.magicEffects:s.pair?.host.magicEffects);
+ s.callLightOverride=source?.callGlowEnabled&&linked?linked:null;
+ window.algarMagic.syncLight(s);
+ if(!source||s.layout?.magic||s.layout?.common||(!editing&&(source.callGlowEnabled===false||!Number.isFinite(source.callGlowX)||!Number.isFinite(source.callGlowY)))){
   if(s.callGlowNode)s.callGlowNode.hidden=true;return;
  }
  const index=s.rows.indexOf(source),f=callGlowFrame(s,source,index),v=callGlowValues(source,f),point=callGlowPoint(f,v);
@@ -580,7 +585,7 @@ function renderCallGlow(s,row){
   node.style.left=Math.max(hit/2,Math.min(root.clientWidth-hit/2,x))+'px';node.style.top=Math.max(hit/2,Math.min(root.clientHeight-hit/2-24,y))+'px';
   node.style.width=node.style.height=hit+'px';
  }else{node.style.left=point.x+'%';node.style.top=point.y+'%';node.style.width=node.style.height=diameter+'px';}
- node.style.setProperty('--glow-diameter',diameter+'px');node.hidden=false;
+ node.style.setProperty('--glow-diameter',diameter+'px');node.hidden=source.callGlowEnabled===false;
 }
 
 function editorPreviousCallWindow(s){
@@ -1101,13 +1106,18 @@ function editorLayout(){
   btn('На общую линию',()=>{setOffset(0);editorDialogueLine();});
   btn('По ростомеру',()=>{row.actorX=null;row.actorY=null;row.actorFloor=null;row.actorOffsetY=0;row.actorSize=null;size.input.value=standard;size.out.textContent=standard+'%';editorDialogueLine();});
   btn('Сбросить окно',()=>{row.windowX=0;row.windowY=0;row.windowScale=100;win.input.value=100;win.out.textContent='100%';editorDialogueLine();});
-  if(row.rowType==='call'&&!s.layout.chain){
-   const checkLabel=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=row.callGlowEnabled!==false;checkLabel.append(check,' Мерцание кристалла');bar.append(checkLabel);
+  if(row.rowType==='call'){
+   const checkLabel=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=row.callGlowEnabled!==false;checkLabel.append(check,' Добавить мерцание кристалла');bar.append(checkLabel);
    const glowSize=slider('Размер мерцания',.5,20,row.callGlowSize??5,v=>row.callGlowSize=v);glowSize.input.step='.5';
    renderCallGlow(s,row);
    const glow=s.callGlowNode;if(glow)drag(glow,(d,e)=>{const r=betaRoot.getBoundingClientRect();if(!r.width||!r.height)return;const f=callGlowFrame(s,row,0),xy=callGlowCoordinates(f,d.px+(e.clientX-d.x)*100/r.width,d.py+(e.clientY-d.y)*100/r.height);row.callGlowX=xy.x;row.callGlowY=xy.y;renderCallGlow(s,row);},()=>{const r=betaRoot.getBoundingClientRect(),b=glow.getBoundingClientRect();return {px:(b.left+b.width/2-r.left)*100/Math.max(1,r.width),py:(b.top+b.height/2-r.top)*100/Math.max(1,r.height)};});
-   btn('Найти мерцание',()=>{const f=callGlowFrame(s,row,0),xy=callGlowCoordinates(f,50,45);row.callGlowX=xy.x;row.callGlowY=xy.y;row.callGlowEnabled=true;check.checked=true;glowSize.input.disabled=false;renderCallGlow(s,row);});
-   check.onchange=()=>{row.callGlowEnabled=check.checked;glowSize.input.disabled=!check.checked;renderCallGlow(s,row);};glowSize.input.disabled=!check.checked;
+   const findGlow=btn('Найти мерцание',()=>{const f=callGlowFrame(s,row,0),xy=callGlowCoordinates(f,50,45);row.callGlowX=xy.x;row.callGlowY=xy.y;row.callGlowEnabled=true;check.checked=true;glowSize.input.disabled=false;renderCallGlow(s,row);});
+   const toggleGlow=()=>{
+    row.callGlowEnabled=check.checked;
+    glowSize.input.parentElement.hidden=findGlow.hidden=!check.checked;
+    renderCallGlow(s,row);
+   };
+   check.onchange=toggleGlow;toggleGlow();
   }
   if(actor)drag(actor.node,(d,e)=>{const r=betaRoot.getBoundingClientRect();if(!r.width||!r.height)return;const k=s.scale/100;row.actorX=editorBound(d.cx+(e.clientX-d.x)*100/r.width/k,0,100,50);setOffset(d.offset+(e.clientY-d.y)*100/r.height/k);editorDialogueLine();},()=>({cx:50+(actor.frame.left+actor.frame.w/2-s.x-50)/(s.scale/100),offset:readOffset()}));
   drag(dialog,(d,e)=>{row.windowX=editorBound(d.wx+(e.clientX-d.x)*100/Math.max(1,d.w),-50,50,0);row.windowY=editorBound(d.wy+(e.clientY-d.y)*100/Math.max(1,d.h),-50,50,0);editorDialogueLine();},()=>({wx:row.windowX||0,wy:row.windowY||0,w:betaRoot.clientWidth*.77,h:betaRoot.clientHeight*.22}));
