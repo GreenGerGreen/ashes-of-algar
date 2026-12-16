@@ -227,7 +227,11 @@ style.textContent+=`
 #ae-dialogue-window .ae-scene-dialogues p{margin:2px 0}
 #ae-dialogue-window .ae-scene-dialogues .ae-entry-order-name{align-self:stretch}
 `;
-const handle=panel.querySelector('#ae-handle');let panelDrag=null;
+const collapseSections=[panel.querySelector('#ae-scenes-column'),panel.querySelector('#ae-buttons-column'),inspector];
+ function collapseBlock(section,closed){section.classList.toggle('ae-collapsed',closed);const b=section.querySelector('.ae-collapse');b.textContent=closed?'▸':'▾';b.setAttribute('aria-expanded',String(!closed));}
+ for(const section of collapseSections){const heading=section.firstElementChild,b=document.createElement('button');b.type='button';b.className='ae-collapse';b.setAttribute('aria-label','Свернуть или раскрыть блок');heading.append(b);b.onclick=()=>{collapseBlock(section,!section.classList.contains('ae-collapsed'));try{localStorage.setItem('algar.collapse.'+section.id,String(section.classList.contains('ae-collapsed')));}catch{}};let closed=false;try{closed=localStorage.getItem('algar.collapse.'+section.id)==='true';}catch{}collapseBlock(section,closed);}
+ style.textContent+='#algar-editor-panel .ae-collapsed>*:not(:first-child){display:none!important}#algar-editor-panel .ae-collapse{float:right;width:28px;min-height:24px;padding:0}#algar-editor-panel .ae-collapsed{align-self:start}';
+ const handle=panel.querySelector('#ae-handle');let panelDrag=null;
 function positionPanel(x,y){const r=root.getBoundingClientRect(),p=panel.getBoundingClientRect();panel.style.right='auto';panel.style.left=clamp(x,0,Math.max(0,r.width-p.width))+'px';panel.style.top=clamp(y,0,Math.max(0,r.height-p.height))+'px';}
 handle.addEventListener('pointerdown',e=>{if(e.button>0)return;const p=panel.getBoundingClientRect(),r=root.getBoundingClientRect();panelDrag={id:e.pointerId,x:e.clientX,y:e.clientY,left:p.left-r.left,top:p.top-r.top};handle.setPointerCapture(e.pointerId);e.preventDefault();});
 handle.addEventListener('pointermove',e=>{if(panelDrag?.id===e.pointerId)positionPanel(panelDrag.left+e.clientX-panelDrag.x,panelDrag.top+e.clientY-panelDrag.y);});
@@ -1610,10 +1614,10 @@ function renderSceneTransition(e,p){
   group.onchange=()=>{routeGroupSelection=group.value;renderSceneTransition(e,item(arrowKey)||{});};
   const label=document.createElement('label');label.textContent='Переход в сцену';label.htmlFor='ae-route-target';path.append(label);
   const row=document.createElement('div');row.className='ae-route-row';
-  const target=document.createElement('select');target.id='ae-route-target';target.setAttribute('aria-label','Переход в сцену');target.add(new Option(e.dataset.aeExtra?'Без нового перехода':'Исходный: '+title(e),''));for(const x of routes.filter(x=>groupOf(x)===group.value))target.add(new Option(x.label+(x.state==='planned'?' (не готова)':x.state==='locked'?' (закрыта сюжетом)':''),x.id));target.value=route;target.onchange=()=>{snapshot();change('route',target.value);if(target.value)change('action','');persist();renderFields();};
+  const target=document.createElement('select');target.id='ae-route-target';target.setAttribute('aria-label','Переход в сцену');target.add(new Option(e.dataset.aeExtra?'Без нового перехода':'Исходный: '+title(e),''));for(const x of routes.filter(x=>groupOf(x)===group.value))target.add(new Option(x.label+(x.state==='planned'?' (не готова)':x.state==='locked'?' (закрыта сюжетом)':''),x.id));target.value=route;target.onchange=()=>{snapshot();change('route',target.value);if(target.value)change('action','');const extra=rec()?.extra?.[arrowKey];if(extra){if(target.value)extra.route=target.value;else delete extra.route;}persist();renderFields();};
   const clip=document.createElement('button');clip.type='button';clip.className='ae-clip';clip.title='Закрепить анимацию за этой кнопкой перехода';clip.setAttribute('aria-label',clip.title);clip.setAttribute('aria-pressed',String(!!pinnedEffect(p)));clip.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8v3l-1.6 1.6v4.1l3.6 3.5V17H6v-1.8l3.6-3.5V7.6L8 6V3Z" fill="currentColor" fill-opacity=".2"/><path d="M12 17v5"/></svg>';
   clip.onclick=()=>{snapshot();const record=item(arrowKey,true);record.transitionEffect=pinnedEffect(record)?null:cleanEffect(globalEffect());persist();renderFields();};
-  row.append(target,clip);path.append(row);
+  row.append(target,clip);path.append(row);const test=document.createElement('button');test.type='button';test.textContent='Проверить переход';test.disabled=!route;test.onclick=()=>{if(!routeTravel(route))say('Сцена назначения недоступна');else {lastSignature='';refresh();renderFields();}};path.append(test);
   const hint=document.createElement('p');hint.className='ae-transition-note';hint.setAttribute('role','status');hint.textContent=pinnedEffect(p)?'Эта анимация перехода закреплена только за этой кнопкой перехода':'Используется общий эффект. Булавка закрепляет анимацию за выбранной кнопкой.';section.append(hint);
  }else{routeGroupKey='';routeGroupSelection=null;}
  const current=effectFor(arrow?p:null),settings=()=>transitionSettings(arrow?e:null,arrow?(item(arrowKey)||{}):null,route||null);
@@ -1821,7 +1825,9 @@ function add(duplicate,kind='arrow',dialogueRef=''){
  r.elements[k]=duplicate?{kind:nativeKind(e),...item(selected),removed:false,deleted:false,x:(item(selected)?.x||0)+4,y:(item(selected)?.y||0)+4}:{x:0,y:0,kind,caption:false,...(kind==='chat'&&namedDialogue(dialogueRef,r)?{dialogueRef}:{})};
  // Measure the actual rendered button before committing it to the scene.
  selected=k;lastSignature='';refresh(false);
- const created=find(k),offset=created&&freeButtonOffset(created);
+ renderFields();const bounds=root.getBoundingClientRect();positionPanel(panel.getBoundingClientRect().left-bounds.left,panel.getBoundingClientRect().top-bounds.top);
+ const created=find(k);let offset=created&&freeButtonOffset(created);
+ if(!offset){for(const section of collapseSections){collapseBlock(section,true);positionPanel(panel.getBoundingClientRect().left-bounds.left,panel.getBoundingClientRect().top-bounds.top);offset=created&&freeButtonOffset(created);if(offset)break;}}
  if(!offset){
   delete r.extra[k];delete r.elements[k];extras.get(k)?.remove();extras.delete(k);
   selected=priorSelected;lastSignature='';refresh();renderFields();
