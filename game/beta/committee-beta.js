@@ -177,13 +177,13 @@ const committeeBaseJump=window.algarStoryJump;window.algarStoryJump=function(tar
 
 /* BETA scene editor: use real scene IDs and guarded existing navigation. */
 const editorCharacters=new Map();
-const normalizeKeltText=()=>{if(dialog.hidden||dialog.dataset.speaker!=='katrin')return;const old=line.textContent,corrected=old.replace(/(^|[^А-Яа-яЁё])кельт(а|у|ом|е)?(?=$|[^А-Яа-яЁё])/gu,(_,prefix,ending)=>prefix+'Кельт'+(ending||''));if(old!==corrected)line.textContent=corrected;};new MutationObserver(normalizeKeltText).observe(dialog,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','data-speaker']});
+
 const editorPoses={alan:poses.filter(Boolean),katrin:window.algarCast.characters.find(c=>c.id==='katrin')?.poses||[],irel:['beta-standing','skeptic','glasses','smirk','annoyed','tired','pleased','plea'].map(x=>'assets/characters/irel/'+x+'.webp'),kelt:['beta-standing','welcome','serious','thoughtful'].map(x=>'assets/characters/kelt/'+x+'.webp')};
 function editorRegister(id,n){if(id)editorCharacters.set(id,{id,name:n||labels.ru[id]||id,poses:editorPoses[id]||[]});}
 for(const row of script)if(row[1])editorRegister(row[1]);
 for(const row of katrinDialogue)editorRegister(row[0],row[0]==='katrin'?katrinNames.ru:labels.ru[row[0]]);
 for(const row of ALGAR_KELT_DIALOGUES)editorRegister(row[0],row[0]==='kelt'?'Вэран Кельт':labels.ru[row[0]]);
-new MutationObserver(()=>{if(!dialog.hidden){const id=dialog.dataset.speaker;editorRegister(id,name.textContent);const full=window.algarCharacterManager?.merge(Array.from(editorCharacters.values())).find(c=>c.id===id)?.name;if(full&&name.textContent!==full)name.textContent=full;}}).observe(dialog,{subtree:true,childList:true,attributes:true,attributeFilter:['data-speaker','hidden']});
+new MutationObserver(()=>{if(!dialog.hidden){const id=dialog.dataset.speaker;editorRegister(id,name.textContent);const full=window.algarCharacterManager?.merge(Array.from(editorCharacters.values())).find(c=>c.id===id)?.name;if(full&&name.textContent!==full){requestAnimationFrame(()=>{if(!dialog.hidden&&dialog.dataset.speaker===id&&name.textContent!==full)name.textContent=full;});}}}).observe(dialog,{subtree:true,childList:true,attributes:true,attributeFilter:['data-speaker','hidden']});
 let editorDialogue=null;
 const editorActor=document.createElement('div');editorActor.id='ae-dialogue-actor';editorActor.hidden=true;editorActor.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden';betaRoot.append(editorActor);
 const editorBound=(v,min,max,def)=>Number.isFinite(v)?Math.max(min,Math.min(max,v)):def;
