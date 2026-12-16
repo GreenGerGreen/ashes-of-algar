@@ -1,7 +1,7 @@
 /* Shared character library: stable pose IDs, local image storage, and common height reference. */
 (()=>{
 'use strict';
-const KEY='algar.beta.characterLibrary.v1',PREFIX='custom:character:';
+const KEY='algar.main.characterLibrary.v1',PREFIX='custom:character:';
 const cast=window.algarCast;
 const IREL_SET=2,ALAN_SET=1;
 const alanNames=Object.freeze(['говорит №1','говорит №2','говорит №3','говорит №4','серьёзно говорит №1','серьёзно говорит №2','хмурится, скрестив руки']);
@@ -227,7 +227,8 @@ function comparisonControls(stage,chars,id){
  }
  paint();return controls;
 }
-function open(container,characters){host=container;provider=characters;host.hidden=false;draw();store()?.ready.then(()=>{if(host===container&&!host.hidden&&host.querySelector('#algar-character-manager'))draw();}).catch(()=>{});}
+function open(container,characters){return false; // MAIN: no character editor.
+host=container;provider=characters;host.hidden=false;draw();store()?.ready.then(()=>{if(host===container&&!host.hidden&&host.querySelector('#algar-character-manager'))draw();}).catch(()=>{});}
 const canonPath=id=>'assets/canon/'+id+'.jpeg?v=347';
 function showCanon(current){
  const id=current.id,profile=window.algarCanon?.profiles?.[id],r=record(id);

@@ -1,8 +1,8 @@
 /* BETA publishing: browser-local drafts; explicit owner-authorized atomic Git commit. */
 (()=>{
 'use strict';
-const REPO='GreenGerGreen/ashes-of-algar',BRANCH='main',PREFIX='game/published/',MANIFEST=PREFIX+'manifest.json',BASE='algar.beta.publication.base.v1',FMT='algar-beta-publication-v1';
-const EDIT='algar.beta.sceneEditor.v2',NAV='algar.beta.navigator.v1',COLORS='algar.beta.dialogueColors';
+const REPO='GreenGerGreen/ashes-of-algar',BRANCH='main',PREFIX='game/published/',MANIFEST=PREFIX+'manifest.json',BASE='algar.main.publication.base.v1',FMT='algar-beta-publication-v1';
+const EDIT='algar.main.sceneEditor.v2',NAV='algar.main.navigator.v1',COLORS='algar.main.dialogueColors';
 const nav=()=>window.algarSceneNavigator, backgrounds=()=>window.algarBetaBackgrounds;
 const rawBase='https://raw.githubusercontent.com/'+REPO+'/',apiBase='https://api.github.com/repos/'+REPO;
 const MAX=150*1024*1024;let token='',running=false,lastCommit='';
@@ -10,15 +10,15 @@ const textBytes=s=>new TextEncoder().encode(s);
 function bytes64(bytes){let s='';for(let i=0;i<bytes.length;i+=16384)s+=String.fromCharCode(...bytes.subarray(i,i+16384));return btoa(s);}
 async function digest(bytes){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(x=>x.toString(16).padStart(2,'0')).join('');}
 function base(){return localStorage.getItem(BASE)||'';}
-function cleanPath(path,kind){return typeof path==='string'&&(kind==='project'?/^game\/beta\/published\/project-[a-f0-9]{64}\.json$/:/^game\/beta\/published\/art\/[a-f0-9]{64}\.(jpg|png|webp)$/).test(path);}
+function cleanPath(path,kind){return typeof path==='string'&&(kind==='project'?/^game\/published\/project-[a-f0-9]{64}\.json$/:/^game\/published\/art\/[a-f0-9]{64}\.(jpg|png|webp)$/).test(path);}
 function checkManifest(m){if(!m||m.format!==FMT||typeof m.revision!=='string'||!/^[-a-f0-9]{36}$/.test(m.revision)||!cleanPath(m.project,'project')||!Array.isArray(m.backgrounds)||m.backgrounds.length>1000)throw Error('Неверный манифест публикации');const keys=new Set();for(const x of m.backgrounds){if(!x||typeof x.key!=='string'||x.key.length>1000||! /^(native:|custom:)/.test(x.key)||keys.has(x.key)||!cleanPath(x.path,'art')||!Number.isFinite(x.width)||!Number.isFinite(x.height))throw Error('Некорректная запись фона');keys.add(x.key);}return m;}
 async function request(path,method='GET',body,allow404=false){if(!token)throw Error('Введите токен GitHub');const res=await fetch(apiBase+path,{method,headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),cache:'no-store',redirect:'error'});if(allow404&&res.status===404)return null;if(!res.ok)throw Error('GitHub: HTTP '+res.status+' — '+({401:'токен недействителен',403:'проверьте права Contents или лимит API',404:'репозиторий недоступен',409:'конфликт коммитов',422:'конфликт или ограничения ветки'}[res.status]||'запрос отклонён'));return res.json();}
 async function remoteManifest(head){const obj=await request('/contents/'+MANIFEST+'?ref='+encodeURIComponent(head),'GET',undefined,true);if(!obj)return null;if(obj.encoding!=='base64'||typeof obj.content!=='string')throw Error('Не удалось прочитать манифест GitHub');return checkManifest(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(obj.content.replace(/\s/g,'')),c=>c.charCodeAt(0)))));}
-async function publicManifest(){const response=await fetch(rawBase+BRANCH+'/'+MANIFEST+'?t='+Date.now(),{cache:'no-store'});if(response.status===404)return null;if(!response.ok)throw Error('Не удалось получить проект из GitHub: '+response.status);return checkManifest(await response.json());}
-async function getBytes(path,ref=BRANCH){const res=await fetch(rawBase+encodeURIComponent(ref)+'/'+path,{cache:'no-store'});if(!res.ok)throw Error('Не удалось загрузить '+path.split('/').pop());const bytes=new Uint8Array(await res.arrayBuffer());const expected=path.match(/([a-f0-9]{64})\./)?.[1];if(!expected||await digest(bytes)!==expected)throw Error('Контрольная сумма файла не совпадает');return bytes;}
+async function publicManifest(){const response=await fetch('published/manifest.json',{cache:'no-store'});if(response.status===404)return null;if(!response.ok)throw Error('Не удалось получить проект из GitHub: '+response.status);return checkManifest(await response.json());}
+async function getBytes(path,ref=BRANCH){const res=await fetch(path.replace(/^game\//,''),{cache:'no-cache'});if(!res.ok)throw Error('Не удалось загрузить '+path.split('/').pop());const bytes=new Uint8Array(await res.arrayBuffer());const expected=path.match(/([a-f0-9]{64})\./)?.[1];if(!expected||await digest(bytes)!==expected)throw Error('Контрольная сумма файла не совпадает');return bytes;}
 async function loadFiles(m,progress){const p=JSON.parse(new TextDecoder().decode(await getBytes(m.project)));if(!nav().validProject(p))throw Error('Неверные данные конструктора');const records=[];let total=0;for(let i=0;i<m.backgrounds.length;i++){const x=m.backgrounds[i];progress('Получение фонов '+(i+1)+' / '+m.backgrounds.length);const bytes=await getBytes(x.path);total+=bytes.length;if(total>MAX)throw Error('Слишком большой проект для этого браузера');const ext=x.path.split('.').pop(),blob=new Blob([bytes],{type:ext==='jpg'?'image/jpeg':'image/'+ext});const dimensions=await backgrounds().inspect(blob);records.push({key:x.key,name:String(x.name||'Фон').slice(0,200),blob,...dimensions});}return {p,records};}
-function localValues(){return [EDIT,NAV,COLORS,BASE,'algar.beta.characterLibrary.v1'].map(k=>[k,localStorage.getItem(k)]);}
-function hasLocalProjectValue(k,v){if(v===null)return false;if(k!=='algar.beta.characterLibrary.v1')return true;try{const p=JSON.parse(v),entries=Object.entries(p.characters||{});return entries.some(([id,r])=>id!=='irel'||r.name||(r.poses||[]).length||Object.keys(r.labels||{}).length||Object.keys(r.calibration||{}).length||Object.keys(r.reference||{}).length);}catch{return true;}}
+function localValues(){return [EDIT,NAV,COLORS,BASE,'algar.main.characterLibrary.v1'].map(k=>[k,localStorage.getItem(k)]);}
+function hasLocalProjectValue(k,v){if(v===null)return false;if(k!=='algar.main.characterLibrary.v1')return true;try{const p=JSON.parse(v),entries=Object.entries(p.characters||{});return entries.some(([id,r])=>id!=='irel'||r.name||(r.poses||[]).length||Object.keys(r.labels||{}).length||Object.keys(r.calibration||{}).length||Object.keys(r.reference||{}).length);}catch{return true;}}
 function restoreValues(values){for(const [k,v] of values){if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}}
 async function apply(m,loaded){const old=localValues(),oldProject=nav().project(),oldRecords=await backgrounds().listRecords();try{localStorage.setItem(EDIT,JSON.stringify(loaded.p.editor));localStorage.setItem(NAV,JSON.stringify(loaded.p.navigator));if(loaded.p.colors==null)localStorage.removeItem(COLORS);else localStorage.setItem(COLORS,loaded.p.colors);await backgrounds().replaceRecords(loaded.records);nav().applyPublished(loaded.p);localStorage.setItem(BASE,m.revision);await markSynced(nav().project(),await backgrounds().listRecords());}catch(err){try{restoreValues(old);await backgrounds().replaceRecords(oldRecords);nav().applyPublished(oldProject);restoreValues(old);}catch{}throw err;}}
 // Compare snapshots by content, not by property insertion order.
@@ -148,12 +148,22 @@ function open(panel){
  btn('Отключиться',()=>{forgetConnection();input.value='';input.type='password';show.textContent='Показать токен';renderConnection();progress('Токен удалён из памяти игры. Запись в «Паролях» остаётся.');});
  btn('Закрыть',()=>{input.value='';box.remove();});
 }
-const SYNC='algar.beta.publication.savedDigest.v1';let checking=false;
+const SYNC='algar.main.publication.savedDigest.v1';let checking=false;
 async function syncDigest(project,records){const images=[];for(const x of records)images.push([x.key,x.name,x.width,x.height,await digest(new Uint8Array(await x.blob.arrayBuffer()))]);images.sort((a,b)=>String(a[0]).localeCompare(String(b[0])));return digest(textBytes(JSON.stringify([project,images])));}
 async function markSynced(project,records){try{localStorage.setItem(SYNC,await syncDigest(project,records));}catch(e){console.warn('Sync status:',e);}}
 async function updateSyncStatus(){const node=document.getElementById('ae-sync-status');if(!node||!node.getClientRects().length||checking)return;checking=true;try{const saved=localStorage.getItem(SYNC);const ok=!!saved&&saved===await syncDigest(nav().project(),await backgrounds().listRecords());node.textContent=ok?'✓ Данные синхронизированы':'● Синхронизировать с GitHub';node.disabled=false;node.style.opacity=ok?'.45':'1';node.style.pointerEvents='auto';node.style.background=ok?'transparent':'#81521d';node.style.borderColor=ok?'transparent':'#e5bd79';node.style.cursor='pointer';}catch{node.textContent='● Проверить синхронизацию';node.disabled=false;node.style.opacity='1';node.style.pointerEvents='auto';node.style.background='#81521d';node.style.borderColor='#e5bd79';}finally{checking=false;}}
-setInterval(updateSyncStatus,2500);
-window.algarBetaPublication={open};
-async function freshStart(){try{const initial=localValues();if(initial.some(([k,v])=>hasLocalProjectValue(k,v))||(await backgrounds().listRecords()).length>0)return;const m=await publicManifest();if(!m)return;const loaded=await loadFiles(m,()=>{});if(localValues().some(([k,v])=>v!==initial.find(x=>x[0]===k)[1])||(await backgrounds().listRecords()).length||!document.getElementById('prologue').hidden)return;await apply(m,loaded);}catch(e){console.warn('Published BETA project not loaded:',e.message);}}
-freshStart();
+// MAIN does not expose publication or synchronization controls.
+async function loadMainRelease(){
+ const menu=document.querySelector('#stage nav');
+ if(menu)menu.inert=true;
+ try{
+  await backgrounds().ready;
+  const m=await publicManifest();
+  if(!m)throw Error('Missing MAIN manifest');
+  const loaded=await loadFiles(m,()=>{});
+  await apply(m,loaded);
+ }catch(e){console.error('MAIN publication failed:',e);const warning=document.createElement('p');warning.id='main-release-warning';warning.setAttribute('role','alert');warning.style.cssText='position:absolute;bottom:5%;left:5%;right:5%;z-index:30001;color:#fff;background:#411;padding:.5em;text-align:center';warning.textContent='Не удалось загрузить данные основной версии. Обновите страницу.';document.getElementById('stage')?.append(warning);}
+ finally{document.body.removeAttribute('data-release-loading');if(menu)menu.inert=false;}
+}
+window.algarMainReleaseReady=loadMainRelease();
 })();
