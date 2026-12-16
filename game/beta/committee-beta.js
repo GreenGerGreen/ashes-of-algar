@@ -177,6 +177,7 @@ const committeeBaseJump=window.algarStoryJump;window.algarStoryJump=function(tar
 
 /* BETA scene editor: use real scene IDs and guarded existing navigation. */
 const editorCharacters=new Map();
+const normalizeKeltText=()=>{if(dialog.hidden||dialog.dataset.speaker!=='katrin')return;const old=line.textContent,corrected=old.replace(/(^|[^А-Яа-яЁё])кельт(а|у|ом|е)?(?=$|[^А-Яа-яЁё])/gu,(_,prefix,ending)=>prefix+'Кельт'+(ending||''));if(old!==corrected)line.textContent=corrected;};new MutationObserver(normalizeKeltText).observe(dialog,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','data-speaker']});
 const editorPoses={alan:poses.filter(Boolean),katrin:window.algarCast.characters.find(c=>c.id==='katrin')?.poses||[],irel:['beta-standing','skeptic','glasses','smirk','annoyed','tired','pleased','plea'].map(x=>'assets/characters/irel/'+x+'.webp'),kelt:['beta-standing','welcome','serious','thoughtful'].map(x=>'assets/characters/kelt/'+x+'.webp')};
 function editorRegister(id,n){if(id)editorCharacters.set(id,{id,name:n||labels.ru[id]||id,poses:editorPoses[id]||[]});}
 for(const row of script)if(row[1])editorRegister(row[1]);
