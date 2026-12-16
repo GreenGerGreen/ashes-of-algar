@@ -518,8 +518,11 @@ const callGlowStyle=document.createElement('style');callGlowStyle.textContent=`
 .ae-crystal-glow[hidden]{display:none!important}
 .ae-crystal-glow>i{position:absolute;width:var(--glow-diameter);height:var(--glow-diameter);border-radius:50%;pointer-events:none;background:radial-gradient(circle,#f0ffff 0%,#bafff7 7%,#66f8df 15%,#37c9ef9c 29%,#29e9b847 43%,#22bce61f 59%,transparent 73%);animation:ae-crystal-breathe 2.6s ease-in-out infinite;mix-blend-mode:screen}
 .ae-crystal-glow>i::after{content:'';position:absolute;inset:23%;background:radial-gradient(ellipse at center,#eaffffcf,transparent 65%);transform:scaleX(.18) rotate(35deg);border-radius:50%;animation:ae-crystal-twinkle 3.4s ease-in-out infinite}
-.ae-crystal-glow[data-edit=true]{cursor:move;pointer-events:auto;border:1px dashed #b6f9ed80;border-radius:50%}
-.ae-crystal-glow[data-edit=true]::after{content:'';position:absolute;width:5px;height:5px;border:1px solid #fff;border-radius:50%;pointer-events:none}
+.ae-crystal-glow[data-edit=true]{z-index:10005;cursor:grab;pointer-events:auto;border:2px solid #83ffe2;border-radius:50%;background:#102f3940;box-shadow:0 0 0 2px #102e36,0 0 14px #59e4fa;box-sizing:border-box}
+.ae-crystal-glow[data-edit=true]:active{cursor:grabbing}
+.ae-crystal-glow[data-edit=true]::after{content:'';position:absolute;inset:0;background:linear-gradient(#fff,#fff) center/2px 22px no-repeat,linear-gradient(90deg,#fff,#fff) center/22px 2px no-repeat;pointer-events:none}
+.ae-crystal-glow[data-edit=true]::before{content:'Мерцание · перетащи';position:absolute;left:50%;top:calc(100% + 6px);transform:translateX(-50%);white-space:nowrap;background:#102e36;color:#fff;padding:4px 7px;border-radius:4px;font:600 12px system-ui;pointer-events:none;box-shadow:0 1px 5px #000}
+.ae-crystal-glow[data-edit=true][data-enabled=false]>i{visibility:hidden}
 @keyframes ae-crystal-breathe{0%,100%{opacity:.68;transform:scale(.88)}38%{opacity:1;transform:scale(1.09)}64%{opacity:.78;transform:scale(.95)}81%{opacity:.91;transform:scale(1.02)}}
 @keyframes ae-crystal-twinkle{0%,100%{opacity:.28}48%{opacity:.8}72%{opacity:.42}}
 #stage.still .ae-crystal-glow>i,#stage.still .ae-crystal-glow>i::after{animation:none}
@@ -558,15 +561,25 @@ function initCallGlow(s){
 function renderCallGlow(s,row){
  const editing=!!s.layout&&!s.layout.common&&row.rowType==='call';
  const source=row.rowType==='call'?row:(!s.layout?s.pair?.projection:null);
- if(!source||s.layout?.common||source.callGlowEnabled===false||(!editing&&(!Number.isFinite(source.callGlowX)||!Number.isFinite(source.callGlowY)))){
+ if(!source||s.layout?.common||(!editing&&(source.callGlowEnabled===false||!Number.isFinite(source.callGlowX)||!Number.isFinite(source.callGlowY)))){
   if(s.callGlowNode)s.callGlowNode.hidden=true;return;
  }
  const index=s.rows.indexOf(source),f=callGlowFrame(s,source,index),v=callGlowValues(source,f),point=callGlowPoint(f,v);
  if(!s.callGlowNode){
-  const node=document.createElement('div'),light=document.createElement('i');node.className='ae-crystal-glow';node.setAttribute('aria-hidden','true');node.append(light);editorActor.append(node);s.callGlowNode=node;
+  const node=document.createElement('div'),light=document.createElement('i');node.className='ae-crystal-glow';node.setAttribute('aria-hidden','true');node.append(light);
+  if(editing){node.dataset.aeLayout='crystal-glow';root.append(node);}else editorActor.append(node);s.callGlowNode=node;
  }
  const node=s.callGlowNode,diameter=Math.max(2,betaRoot.clientHeight*v.size/100*(source.callGlowAnchor==='previous'?f.size/110:1));
- node.dataset.edit=String(editing);node.style.left=point.x+'%';node.style.top=point.y+'%';node.style.width=node.style.height=(editing?Math.max(30,diameter):diameter)+'px';node.style.setProperty('--glow-diameter',diameter+'px');node.hidden=false;
+ node.dataset.edit=String(editing);node.dataset.enabled=String(source.callGlowEnabled!==false);
+ if(editing){
+  const sceneRect=betaRoot.getBoundingClientRect(),rootRect=root.getBoundingClientRect(),sx=root.clientWidth/Math.max(1,rootRect.width),sy=root.clientHeight/Math.max(1,rootRect.height);
+  const x=(sceneRect.left-rootRect.left+sceneRect.width*point.x/100)*sx,y=(sceneRect.top-rootRect.top+sceneRect.height*point.y/100)*sy;
+  const hit=Math.max(42,Math.min(72,diameter));
+  // Keep the handle reachable even if a previously saved position is off-screen.
+  node.style.left=Math.max(hit/2,Math.min(root.clientWidth-hit/2,x))+'px';node.style.top=Math.max(hit/2,Math.min(root.clientHeight-hit/2-24,y))+'px';
+  node.style.width=node.style.height=hit+'px';
+ }else{node.style.left=point.x+'%';node.style.top=point.y+'%';node.style.width=node.style.height=diameter+'px';}
+ node.style.setProperty('--glow-diameter',diameter+'px');node.hidden=false;
 }
 
 function editorPreviousCallWindow(s){
@@ -1022,7 +1035,7 @@ function editorAdvanceDialogue(){
  s.finishTimer=setTimeout(()=>{if(editorDialogue===s)editorDialogueEnd(true);},exitDuration+30);
 }
 function editorDialogueEnd(completed=false){
- const s=editorDialogue;if(!s)return;closeGuardReplyChoice();hideMood(s,true);editorDialogue=null;clearTimeout(s.finishTimer);for(const actor of s.actors.values()){endProjection(actor,completed&&!s.layout);clearTimeout(actor.exitTimer);}s.observer?.disconnect();window.removeEventListener('resize',s.resize);s.previousCallWindow?.remove();s.cleanup?.();
+ const s=editorDialogue;if(!s)return;closeGuardReplyChoice();hideMood(s,true);editorDialogue=null;clearTimeout(s.finishTimer);for(const actor of s.actors.values()){endProjection(actor,completed&&!s.layout);clearTimeout(actor.exitTimer);}s.observer?.disconnect();window.removeEventListener('resize',s.resize);s.previousCallWindow?.remove();s.callGlowNode?.remove();s.cleanup?.();
  for(const [el,[value,priority]] of s.controls)el.style.setProperty('display',value,priority);
  root.classList.remove('ae-dialogue-running');for(const img of editorActor.querySelectorAll('img')){img.onerror=null;img.onload=null;img.removeAttribute('src');}editorActor.replaceChildren();editorActor.hidden=true;editorActor.style.display='none';
  nav.hidden=s.navHidden;dialog.hidden=s.dialogHidden;name.textContent=s.oldName;line.textContent=s.oldLine;dialog.dataset.side=s.side||'';dialog.dataset.speaker=s.speaker||'';next.hidden=s.nextHidden;next.disabled=s.nextDisabled;next.style.pointerEvents=s.nextPointer;dialog.className=s.classes;dialog.style.transform=s.oldTransform;for(const k of ['--ae-window-x','--ae-window-y','--ae-window-scale'])dialog.style.removeProperty(k);
@@ -1072,9 +1085,9 @@ function editorLayout(){
   if(row.rowType==='call'){
    const checkLabel=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=row.callGlowEnabled!==false;checkLabel.append(check,' Мерцание кристалла');bar.append(checkLabel);
    const glowSize=slider('Размер мерцания',.5,20,row.callGlowSize??5,v=>row.callGlowSize=v);glowSize.input.step='.5';
-   // Create a handle even if the saved effect is disabled, then keep it hidden until enabled.
-   if(!s.callGlowNode){const enabled=row.callGlowEnabled;row.callGlowEnabled=true;renderCallGlow(s,row);row.callGlowEnabled=enabled;renderCallGlow(s,row);}
-   const glow=s.callGlowNode;if(glow)drag(glow,(d,e)=>{const r=betaRoot.getBoundingClientRect();if(!r.width||!r.height)return;const f=callGlowFrame(s,row,0),xy=callGlowCoordinates(f,d.px+(e.clientX-d.x)*100/r.width,d.py+(e.clientY-d.y)*100/r.height);row.callGlowX=xy.x;row.callGlowY=xy.y;renderCallGlow(s,row);},()=>{const p=callGlowPoint(callGlowFrame(s,row,0),callGlowValues(row));return {px:p.x,py:p.y};});
+   renderCallGlow(s,row);
+   const glow=s.callGlowNode;if(glow)drag(glow,(d,e)=>{const r=betaRoot.getBoundingClientRect();if(!r.width||!r.height)return;const f=callGlowFrame(s,row,0),xy=callGlowCoordinates(f,d.px+(e.clientX-d.x)*100/r.width,d.py+(e.clientY-d.y)*100/r.height);row.callGlowX=xy.x;row.callGlowY=xy.y;renderCallGlow(s,row);},()=>{const r=betaRoot.getBoundingClientRect(),b=glow.getBoundingClientRect();return {px:(b.left+b.width/2-r.left)*100/Math.max(1,r.width),py:(b.top+b.height/2-r.top)*100/Math.max(1,r.height)};});
+   btn('Найти мерцание',()=>{const f=callGlowFrame(s,row,0),xy=callGlowCoordinates(f,50,45);row.callGlowX=xy.x;row.callGlowY=xy.y;row.callGlowEnabled=true;check.checked=true;glowSize.input.disabled=false;renderCallGlow(s,row);});
    check.onchange=()=>{row.callGlowEnabled=check.checked;glowSize.input.disabled=!check.checked;renderCallGlow(s,row);};glowSize.input.disabled=!check.checked;
   }
   if(actor)drag(actor.node,(d,e)=>{const r=betaRoot.getBoundingClientRect();if(!r.width||!r.height)return;const k=s.scale/100;row.actorX=editorBound(d.cx+(e.clientX-d.x)*100/r.width/k,0,100,50);setOffset(d.offset+(e.clientY-d.y)*100/r.height/k);editorDialogueLine();},()=>({cx:50+(actor.frame.left+actor.frame.w/2-s.x-50)/(s.scale/100),offset:readOffset()}));
