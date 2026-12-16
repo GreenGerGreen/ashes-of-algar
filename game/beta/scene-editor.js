@@ -11,7 +11,7 @@ const TEST_SCENE='custom:interaction-test',TEST_ART_PATH='assets/locations/inter
 const isTestScene=id=>/^custom:interaction-test(?:-\d+)?$/.test(id||'');
 const inTestScene=()=>isTestScene(bridge()?.checkpoint?.());
 const checkpointKey=()=>{const s=state(),k=bridge()?.checkpoint?.();return k?.startsWith('custom:')?k:s.room==='vestibule'&&s.mode==='committee'?'story:floor:vestibule':k;};
-const routeTravel=id=>{if(inTestScene()&&!isTestScene(id))return false;if(window.algarSceneCatalog?.archived(id))return false;if(id.startsWith('runtime:'))return window.algarSceneCatalog?.current()===id;if(id.startsWith('custom:'))return bridge()?.customScene?.(id,data[id]);if(bridge()?.customActive?.())bridge()?.exitCustom?.();if(id.startsWith('story:')){try{window.algarStoryJump(id.slice(6));return true;}catch(err){console.error(err);return false;}}return bridge()?.travel(id);};
+const routeTravel=id=>{if(inTestScene()&&!isTestScene(id))return false;if(window.algarSceneCatalog?.archived(id))return false;if(id.startsWith('runtime:'))return window.algarSceneCatalog?.current()===id;if(id.startsWith('custom:'))return bridge()?.customScene?.(id,data[id]);if(bridge()?.customActive?.())bridge()?.exitCustom?.();if(id.startsWith('story:floor:'))return bridge()?.travel(id.slice(12));if(id.startsWith('story:')){try{window.algarStoryJump(id.slice(6));return true;}catch(err){console.error(err);return false;}}return bridge()?.travel(id);};
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k), clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 const dictionary=()=>Object.create(null);
 const types=[["arrow","Переход сцен"],["hidden","Обнаружение скрытого"],["switch","Слайдер"],["chat","Диалог"],["hand","Действие"],["power","Кнопка"],["eye","Осмотр"]];
@@ -1605,8 +1605,8 @@ function renderSceneTransition(e,p){
   const path=document.createElement('fieldset');path.className='ae-route-path';
   const legend=document.createElement('legend');legend.textContent='Путь перехода';path.append(legend);
   section.append(path);
-  const routes=namedRoutes().filter(x=>!inTestScene()||isTestScene(x.id)),groups=[...new Set(routes.map(x=>x.group||'Другие сцены'))];
-  route=p.route||rec()?.extra[arrowKey]?.route||'';
+  const rawRoutes=namedRoutes().filter(x=>!inTestScene()||isTestScene(x.id)),routes=[...new Map(rawRoutes.map(x=>{const id=window.algarSceneCatalog?.canonical(x.id)||x.id;return [id,{...x,id}]})).values()],groups=[...new Set(routes.map(x=>x.group||'Другие сцены'))];
+  route=p.route||rec()?.extra[arrowKey]?.route||'';route=window.algarSceneCatalog?.canonical(route)||route;
   const groupOf=x=>x.group||'Другие сцены',groupIdentity=(checkpointKey()||sceneKey())+'|'+arrowKey;
   if(routeGroupKey!==groupIdentity){routeGroupKey=groupIdentity;routeGroupSelection=routes.find(x=>x.id===route)?groupOf(routes.find(x=>x.id===route)):groups[0];}
   const group=document.createElement('select');group.setAttribute('aria-label','Группа сцен');for(const v of groups)group.add(new Option(v,v));group.value=routeGroupSelection||groups[0]||'';
