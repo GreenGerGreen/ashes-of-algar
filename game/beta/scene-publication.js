@@ -20,7 +20,7 @@ async function loadFiles(m,progress){const p=JSON.parse(new TextDecoder().decode
 function localValues(){return [EDIT,NAV,COLORS,BASE,'algar.beta.characterLibrary.v1'].map(k=>[k,localStorage.getItem(k)]);}
 function hasLocalProjectValue(k,v){if(v===null)return false;if(k!=='algar.beta.characterLibrary.v1')return true;try{const p=JSON.parse(v),entries=Object.entries(p.characters||{});return entries.some(([id,r])=>id!=='irel'||r.name||(r.poses||[]).length||Object.keys(r.labels||{}).length||Object.keys(r.calibration||{}).length||Object.keys(r.reference||{}).length);}catch{return true;}}
 function restoreValues(values){for(const [k,v] of values){if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}}
-async function apply(m,loaded){const old=localValues(),oldProject=nav().project(),oldRecords=await backgrounds().listRecords();try{localStorage.setItem(EDIT,JSON.stringify(loaded.p.editor));localStorage.setItem(NAV,JSON.stringify(loaded.p.navigator));if(loaded.p.colors==null)localStorage.removeItem(COLORS);else localStorage.setItem(COLORS,loaded.p.colors);await backgrounds().replaceRecords(loaded.records);nav().applyPublished(loaded.p);localStorage.setItem(BASE,m.revision);}catch(err){try{restoreValues(old);await backgrounds().replaceRecords(oldRecords);nav().applyPublished(oldProject);restoreValues(old);}catch{}throw err;}}
+async function apply(m,loaded){const old=localValues(),oldProject=nav().project(),oldRecords=await backgrounds().listRecords();try{localStorage.setItem(EDIT,JSON.stringify(loaded.p.editor));localStorage.setItem(NAV,JSON.stringify(loaded.p.navigator));if(loaded.p.colors==null)localStorage.removeItem(COLORS);else localStorage.setItem(COLORS,loaded.p.colors);await backgrounds().replaceRecords(loaded.records);nav().applyPublished(loaded.p);localStorage.setItem(BASE,m.revision);await markSynced(nav().project(),await backgrounds().listRecords());}catch(err){try{restoreValues(old);await backgrounds().replaceRecords(oldRecords);nav().applyPublished(oldProject);restoreValues(old);}catch{}throw err;}}
 // Compare snapshots by content, not by property insertion order.
 function canonical(value){if(Array.isArray(value))return value.map(canonical);if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])]));return value;}
 const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
@@ -92,7 +92,7 @@ async function publish(progress){
   if(!oldPaths.has(path)&&!pending.has(path))pending.set(path,bytes);
  }
  const report=changeReport(previous,snapshot,oldImages,manifest.backgrounds);
- if(remote&&!projectChanged&&!Object.values(report.images).some(Boolean))return {unchanged:true,report,uploaded:0};
+ if(remote&&!projectChanged&&!Object.values(report.images).some(Boolean)){await markSynced(snapshot,records);return {unchanged:true,report,uploaded:0};}
  // Reuse previously published files, including files no longer referenced by the last manifest.
  for(const path of [...pending.keys()])if(await request('/contents/'+path+'?ref='+encodeURIComponent(head),'GET',undefined,true))pending.delete(path);
  if(!confirm('Опубликовать изменения в BETA?\n\n'+reportText(report,pending.size)+'\n\nMAIN останется без изменений.'))return null;
@@ -102,7 +102,7 @@ async function publish(progress){
  for(const [path,bytes] of pending)await blob(path,bytes);
  await blob(MANIFEST,textBytes(JSON.stringify(manifest,null,2)));
  const t=await request('/git/trees','POST',{base_tree:commit.tree.sha,tree}),c=await request('/git/commits','POST',{message:'BETA studio publication '+manifest.revision,tree:t.sha,parents:[head]});
- await request('/git/refs/heads/'+BRANCH,'PATCH',{sha:c.sha,force:false});localStorage.setItem(BASE,manifest.revision);lastCommit=c.sha;
+ await request('/git/refs/heads/'+BRANCH,'PATCH',{sha:c.sha,force:false});localStorage.setItem(BASE,manifest.revision);lastCommit=c.sha;await markSynced(snapshot,records);
  return {sha:c.sha,report,uploaded:pending.size};
 }
 // The browser/OS password manager may autofill the credential. Never persist it in project storage.
@@ -148,6 +148,11 @@ function open(panel){
  btn('Отключиться',()=>{forgetConnection();input.value='';input.type='password';show.textContent='Показать токен';renderConnection();progress('Токен удалён из памяти игры. Запись в «Паролях» остаётся.');});
  btn('Закрыть',()=>{input.value='';box.remove();});
 }
+const SYNC='algar.beta.publication.savedDigest.v1';let checking=false;
+async function syncDigest(project,records){const images=[];for(const x of records)images.push([x.key,x.name,x.width,x.height,await digest(new Uint8Array(await x.blob.arrayBuffer()))]);images.sort((a,b)=>String(a[0]).localeCompare(String(b[0])));return digest(textBytes(JSON.stringify([project,images])));}
+async function markSynced(project,records){try{localStorage.setItem(SYNC,await syncDigest(project,records));}catch(e){console.warn('Sync status:',e);}}
+async function updateSyncStatus(){const node=document.getElementById('ae-sync-status');if(!node||!node.getClientRects().length||checking)return;checking=true;try{const saved=localStorage.getItem(SYNC);const ok=!!saved&&saved===await syncDigest(nav().project(),await backgrounds().listRecords());node.textContent=ok?'✓ Данные синхронизированы':'● Нужно сохранить данные';node.style.color=ok?'#17652d':'#a34c00';}catch{node.textContent='● Проверьте синхронизацию';node.style.color='#a34c00';}finally{checking=false;}}
+setInterval(updateSyncStatus,2500);
 window.algarBetaPublication={open};
 async function freshStart(){try{const initial=localValues();if(initial.some(([k,v])=>hasLocalProjectValue(k,v))||(await backgrounds().listRecords()).length>0)return;const m=await publicManifest();if(!m)return;const loaded=await loadFiles(m,()=>{});if(localValues().some(([k,v])=>v!==initial.find(x=>x[0]===k)[1])||(await backgrounds().listRecords()).length||!document.getElementById('prologue').hidden)return;await apply(m,loaded);}catch(e){console.warn('Published BETA project not loaded:',e.message);}}
 freshStart();
