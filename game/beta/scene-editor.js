@@ -1150,7 +1150,7 @@ function renderDialogue(parent,p,thoughts=false){
  if(thoughts){const native=nativeInspectionId(el,p);if(native){const open=document.createElement('button');open.textContent='Редактор сюжетных мыслей ('+(window.algarBetaNativeDialogueRows?.(native)?.length||0)+')';open.onclick=()=>openInspectionGroup(native);parent.append(open);return;}const open=document.createElement('button');open.textContent='Редактор мыслей ('+(p.lines?.length||0)+')';open.onclick=()=>{thoughtsOnly=true;openDialogue(k);};parent.append(open);return;}
  const linked=linkedDialogue(p);renderDialogueName(parent,linked||{dialogueName:p.dialogueName||''},name=>{snapshot();ensureNamedDialogue(k,name);renderFields();});
  selectControl(parent,'Выбрать диалог',linked?p.dialogueRef:'',[['','Выберите диалог'],...dialogueCatalog().map(x=>[x.id,x.name])],id=>{if(id){attachNamedDialogue(k,id);renderFields();}});
- const open=document.createElement('button');open.textContent='Редактор диалогов ('+((linked||p).lines?.length||0)+')';
+ const open=document.createElement('button');open.textContent=linked?'Редактор диалога ('+(linked.lines?.length||0)+')':'Создать новый диалог';
  open.onclick=()=>{thoughtsOnly=false;const id=linkedDialogue(p)?p.dialogueRef:ensureNamedDialogue(k,p.dialogueName||p.label||'');openDialogue(id);};parent.append(open);
 }
 function openDialogue(id=selected){dialogueWindow.hidden=false;drawDialogue(id);}
