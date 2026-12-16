@@ -1,8 +1,8 @@
 {
   "format": "algar-beta-publication-v1",
-  "revision": "fa698510-60e8-41de-99b7-84a3ab80398c",
-  "date": "2026-12-16T19:36:44.226Z",
-  "project": "game/beta/published/project-8220b85ec847554b835f969fa4ea636b9badb0631808ae09adbe7c15f40b13ab.json",
+  "revision": "6952e14a-006d-4a38-8c49-613aaa83a272",
+  "date": "2026-12-16T19:43:30.449Z",
+  "project": "game/beta/published/project-d80a6e0525586a7deaec1b685ae4d8c681cd6fa2b38d1a63233b225dc3549ac4.json",
   "backgrounds": [
     {
       "key": "native:room:common:assets/locations/committee-common.webp",
