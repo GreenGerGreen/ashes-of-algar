@@ -67,7 +67,7 @@ function rewardRegistryFX431(circle,overlay){
 
  const c=document.createElement('canvas');c.className='reward-registry-fx431';circle.append(c);
  const ctx=c.getContext('2d');if(!ctx)return;
- const color=[239,198,130],particles=Array.from({length:8},(_,j)=>({phase:j*tau/8,glowPhase:j/8,period:4.8/(.55+j*.19),size:1.35+(j%3)*.35,speed:(j%2?-1:1)*(.55+j*.19),tail:.55/(.55+j*.19),radius:[.40,.34,.29][j%3]}));
+ const color=[239,198,130],particles=Array.from({length:4},(_,j)=>({phase:j*tau/4,glowPhase:j/4,period:8.4/(.55+j*.19),size:1.35+(j%3)*.35,speed:(j%2?-1:1)*(.55+j*.19),tail:.55/(.55+j*.19),radius:[.40,.34,.29][j%3]}));
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');let raf=0;
  function draw(now){if(!circle.isConnected||overlay.hidden||document.hidden||reduced.matches){raf=0;return}const w=c.clientWidth,h=c.clientHeight,d=Math.min(2,devicePixelRatio||1);if(!w||!h){raf=requestAnimationFrame(draw);return}if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);const sec=now/1000;
  function point(p,t){const a=p.phase+t*p.speed*2.1,r=Math.min(w,h)*p.radius;return{x:w/2+Math.cos(a)*r,y:h/2+Math.sin(a)*r}}
