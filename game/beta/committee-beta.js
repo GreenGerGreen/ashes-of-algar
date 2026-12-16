@@ -331,7 +331,7 @@ function endProjection(actor,closing=false){
 function syncProjection(actor,session){
  const img=actor.image;
  if(session.layout||session.finishing||actor.exiting||editorDialogue!==session)return;
- const kind=actor.node.hidden?'':actor.row?.rowType==='call'?'call':actor.row?.magicFx&&actor.row.magicFx.magicSound!==false?'magic-'+session.rows.indexOf(actor.row):'';
+ const kind=actor.node.hidden?'':actor.row?.rowType==='call'?'call':actor.row?.magicAudio?'magic-'+session.rows.indexOf(actor.row):'';
  if(actor.projectionKind===kind)return;
  endProjection(actor,!actor.node.hidden);
  if(!kind||!img.complete||!img.naturalWidth||img.getAttribute('src')!==actor.loadedUrl)return;
@@ -421,6 +421,7 @@ function fixedCallPortrait(s,row){
 }
 function editorDismissActor(s,actor){
  if(!actor||actor.exiting)return;
+ window.algarMagic.release(s,actor,editorActor);
  endProjection(actor,!s.layout);
  if(!editorMotionEnabled()||actor.node.hidden||actor.node.classList.contains('ae-entering')){editorRemoveActor(s,actor);return;}
  actor.exiting=true;actor.node.classList.add('ae-exiting');
@@ -493,7 +494,7 @@ function editorPaintActor(actor,row,session,common,active,opponentX){
  el.classList.toggle('ae-listening',quiet);el.classList.toggle('ae-call-projection',row.rowType==='call');
  if(first&&animate)el.classList.add('ae-entering');
  if(changed||!actor.src||!actor.poseGhost)actor.image.onload=()=>{if(editorDialogue===session){editorAlignArt(actor,actor.row,true);editorActorMask(actor);editorRevealActor(actor,session);flushActorExits(session);syncProjection(actor,session);}};
- if(!session.layout&&!actor.projectionKind&&(row.rowType==='call'||(row.magicFx&&row.magicFx.magicSound!==false)))prepareCrystalVoice();
+ if(!session.layout&&!actor.projectionKind&&(row.rowType==='call'||row.magicAudio))prepareCrystalVoice();
  editorSetImage(actor,row,session);
  syncProjection(actor,session);
  editorActorMask(actor);
@@ -992,8 +993,8 @@ function editorDialogueLine(){
   window.algarMagic.render(s,row,root,editorMotionEnabled(),editorActor);
   if(!s.layout&&s.stageIndex!==s.index){
    s.stageIndex=s.index;
-   if(row.magicFx.magicSound){prepareCrystalVoice();playCrystalVoice(s.stageVoice={node:editorActor},s);}
-   const duration=row.magicFx.magicSeconds||1.608*100/(row.magicFx.magicSpeed||100)+.85;
+   if(row.magicAudio){prepareCrystalVoice();playCrystalVoice(s.stageVoice={node:editorActor},s);}
+   const duration=Math.max(...row.magicEffects.map(f=>(!f.until&&f.magicSeconds)||1.608*100/(f.magicSpeed||100)+.85));
    s.stageTimer=setTimeout(()=>{if(editorDialogue===s&&s.rows[s.index]===row)editorAdvanceDialogue();},duration*1000);
   }
   return;
@@ -1008,7 +1009,7 @@ function editorDialogueLine(){
   const f=editorPaintActor(a,entry,s,common,entry.speaker===row.speaker,focusX);if(entry.speaker===row.speaker){s.frame=f;dialog.dataset.side=f.left+f.w/2<50?'left':'right';}}
  s.painting=false;flushActorExits(s);prepareNextPortrait(s);
  s.previousResize?.();s.updateFloorGuide?.();renderMood(s,row);renderCallGlow(s,row);
- window.algarMagic.render(s,s.layout?.chain?{magicFx:s.layout.chain}:row,root,editorMotionEnabled(),editorActor);
+ window.algarMagic.render(s,s.layout?.chain?{magicEffects:s.layout.chain}:row,root,editorMotionEnabled(),editorActor);
  next.style.pointerEvents=s.layout?'none':'auto';next.disabled=!!s.layout||!!s.guardChoiceWaiting;if(s.guardChoiceWaiting)next.hidden=true;dialog.classList.remove('p-reveal');if(motion&&!s.layout&&!s.guardChoiceWaiting&&!row.choiceResponse&&!(row.choiceSpoken&&s.directChoiceOrigin)){void dialog.offsetWidth;dialog.classList.add('p-reveal');restoreDialoguePulse();}
 }
 function editorDialogueStart(rows,origin=null,layout=null,settings={}){
@@ -1066,7 +1067,7 @@ function editorLayout(){
  const guideLabel=document.createElement('span');guideLabel.style.cssText='position:absolute;right:2%;bottom:4px;background:#8b342f;color:#fff;padding:3px 7px;border-radius:4px;font:12px system-ui';guide.append(guideLabel);root.append(guide);
  s.updateFloorGuide=()=>{const floor=100+s.y;guide.style.top=Math.max(.2,Math.min(99.8,floor))+'%';guide.style.borderTopStyle=floor<0||floor>100?'dashed':'solid';guideLabel.textContent='Общая нижняя линия · '+Math.round(floor)+'%'+(floor<0||floor>100?' (за сценой)':'');};s.updateFloorGuide();listeners.push(()=>{guide.remove();s.updateFloorGuide=null;});
  if(s.layout.magic){
-  title.textContent='Расположение магии';
+  title.textContent='Расположение эффекта';
   window.algarMagic.controls(s,bar,drag,btn);
  }else if(common){
   const label=document.createElement('label'),input=document.createElement('input'),out=document.createElement('output');

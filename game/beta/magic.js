@@ -12,14 +12,23 @@ window.algarMagic=(()=>{
   magicGlowX:[-300,400],magicGlowY:[-200,300],magicGlowSize:[10,400]};
  const bound=(key,n)=>Math.max(ranges[key][0],Math.min(ranges[key][1],n));
  const effect=r=>library.find(e=>e.id===r.magicId)||library[0];
- function fields(r){
-  const legacy=!r.rowType&&!r.thought&&!r.magicOff&&r.speaker==='alan'&&r.pose===alan;
-  if(!legacy&&r.rowType!=='magic')return r.magicOff?{magicOff:true}:{};
-  const out={rowType:'magic',magicId:effect(r).id,magicGlow:r.magicGlow!==false,magicSound:r.magicSound!==false};
-  if(r.magicOnly)Object.assign(out,{magicOnly:true,magicAnchor:r.magicAnchor==='previous'?'previous':'',speaker:'',text:''});
+ const validKey=k=>typeof k==='string'&&/^[a-z0-9-]{1,64}$/i.test(k);
+ function settings(r){
+  const out={magicId:effect(r).id,magicGlow:r.magicGlow!==false,magicSound:r.magicSound!==false};
+  if(validKey(r.until))out.until=r.until;
   for(const key of Object.keys(ranges))if(Number.isFinite(r[key]))out[key]=bound(key,r[key]);
   out.magicLines=Math.round(out.magicLines??(r.pose===alan?2:1));
   return out;
+ }
+ function items(r){
+  if(!Array.isArray(r.effects))return [settings(r)];
+  return r.effects.filter(x=>x&&library.some(f=>f.id===x.magicId)).slice(0,library.length).map(settings);
+ }
+ function fields(r){
+  const legacy=!r.rowType&&!r.thought&&!r.magicOff&&r.speaker==='alan'&&r.pose===alan;
+  if(!legacy&&r.rowType!=='magic')return {...(r.magicOff?{magicOff:true}:{}),...(validKey(r.effectKey)?{effectKey:r.effectKey}:{})};
+  if(!r.magicOnly)return {rowType:'magic',...settings(r)};
+  return {rowType:'magic',magicOnly:true,magicAnchor:r.magicAnchor==='previous'?'previous':'',speaker:'',text:'',effects:items(r)};
  }
  // Editors store separate cards. Only the player resolves links, after ordering.
  function card(r,pin){
@@ -41,24 +50,25 @@ window.algarMagic=(()=>{
  function linked(rows,i){
   return rows[i]?.magicOnly&&rows[i].magicAnchor==='previous'?host(rows,i):null;
  }
- function bind(r,owner){
-  return {...fields(r),pose:owner?.pose||'',speaker:owner?.speaker||'',stage:!owner};
+ function bind(item,owner){
+  return {...settings(item),pose:owner?.pose||'',speaker:owner?.speaker||'',stage:!owner};
  }
  function compile(input){
   const rows=split(input),out=[];
   for(const [i,r] of rows.entries()){
    if(!r.magicOnly){out.push({...r});continue;}
    const owner=linked(rows,i),prev=out.at(-1),next=rows[i+1];
-   const fx=bind(r,owner);
-   const chain=next?.rowType==='call'&&next.callAnchor;
-   if(chain)fx.magicLines=Math.max(2,fx.magicLines);
-   if(owner&&prev){
-    prev.magicFx=fx;
-    if(chain)prev.magicChain=true;
-   }else if(!r.magicAnchor){
-    // A free effect has its own clock and never asks for a click.
-    out.push({text:'',speaker:'',stageEffect:true,magicChain:!!chain,magicFx:fx,nativeSlot:r.nativeSlot});
+   const effects=items(r).map(item=>bind(item,owner));
+   if(!effects.length)continue;
+   const chain=!!(next?.rowType==='call'&&next.callAnchor);
+   for(const fx of effects){
+    const target=fx.until&&rows.findIndex(line=>line.effectKey===fx.until);
+    if(!(target>=i-(owner?1:0)))delete fx.until;
+    if(chain)fx.magicLines=Math.max(2,fx.magicLines);
    }
+   const group={magicEffects:effects,magicAudio:effects.some(e=>e.magicSound),magicChain:chain};
+   if(owner&&prev)Object.assign(prev,group);
+   else if(!r.magicAnchor)out.push({...group,text:'',speaker:'',stageEffect:true,nativeSlot:r.nativeSlot});
   }
   return out;
  }
@@ -66,7 +76,7 @@ window.algarMagic=(()=>{
   const original=r.pose===alan;
   return {magicX:original?59800/767:65,magicY:original?20000/2160:24,magicGlowX:original?67400/767:52,
    magicGlowY:original?46400/2160:43,magicGlowSize:100,magicSize:100,magicAngle:0,
-   magicAlpha:100,magicSeconds:0,magicSpeed:100,...fields(r)};
+   magicAlpha:100,magicSeconds:0,magicSpeed:100,...settings(r)};
  }
  const el=tag=>document.createElement(tag);
  function animate(node,fx,loop,motion,speed=100){
@@ -85,30 +95,117 @@ window.algarMagic=(()=>{
   if(loop)frames.push({...frames.at(-1),offset:1});
   return node.animate(frames,{duration:length*100/speed,iterations:loop?Infinity:1,fill:'forwards'});
  }
- function picker(box,r,edit,layout){
-  if(r.rowType!=='magic')return;
-  const list=el('div');list.style.cssText='display:flex;gap:4px;margin:6px 0';
-  for(const fx of library){
-   const b=el('button'),thumb=el('div');b.type='button';b.style.cssText='flex:1;background:#101721;color:#fff;padding:4px;font-size:11px';
-   b.setAttribute('aria-pressed',String(effect(r)===fx));
-   if(effect(r)===fx)b.style.border='1px solid #6fffdc';
-   thumb.style.cssText='width:44px;margin:auto';b.append(thumb,fx.name);
-   b.onclick=()=>edit('magicId',fx.id);list.append(b);
+ function picker(box,r,edit,layout,dialogue,record,index,names){
+  const list=el('div');
+  list.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0';
+  const current=()=>items(record.lines[index]);
+  const update=(data,rebuild=true)=>edit('effects',data,rebuild);
+  function button(label,action){
+   const b=el('button');b.type='button';b.textContent=label;b.onclick=action;
+   b.style.cssText='padding:8px;min-height:34px;border-radius:6px;color:#ffe6b5;background:#302922;border:1px solid #927956;white-space:normal;cursor:pointer';
+   return b;
+  }
+  function windowFor(title,wide=false){
+   const overlay=el('div'),panel=el('div'),header=el('div'),caption=el('strong');
+   overlay.style.cssText='position:absolute;inset:0;z-index:150;display:grid;place-items:center;padding:10px;background:#090c11e8;box-sizing:border-box;border-radius:8px';
+   panel.style.cssText='display:flex;flex-direction:column;gap:12px;overflow:auto;box-sizing:border-box;padding:16px;max-height:100%;border-radius:10px;border:1px solid #987647;background:#1b1c21;color:#f7dfb7;font:14px system-ui;width:'+(wide?'100%;height:100%':'min(365px,100%)');
+   overlay.setAttribute('role','dialog');overlay.setAttribute('aria-label',title);overlay.setAttribute('aria-modal','true');
+   header.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:16px';
+   caption.textContent=title;
+   const close=()=>overlay.remove();
+   const x=button('×',close);x.setAttribute('aria-label','Закрыть окно');x.style.width='36px';x.style.fontSize='19px';
+   header.append(caption,x);panel.append(header);overlay.append(panel);dialogue.append(overlay);
+   overlay.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();close();}};
+   overlay.onclick=e=>{if(e.target===overlay)close();};
+   x.focus({preventScroll:true});
+   return {panel,close};
+  }
+  function tile(fx,large,select){
+   const b=button('',select),thumb=el('div'),title=el('span');
+   b.style.cssText+=';display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:100%;height:100%;background:#101820;font-size:'+(large?16:11)+'px';
+   thumb.style.width=large?'min(22vw,32vh,210px)':'48px';
+   title.textContent=fx.name;b.append(thumb,title);
    animate(thumb,fx,true,!matchMedia('(prefers-reduced-motion: reduce)').matches);
+   return b;
   }
-  const open=el('button');open.type='button';open.textContent='Расположить магию';open.onclick=()=>layout.click();
-  const details=el('details'),head=el('summary');head.textContent='Время и звук';details.append(head);
-  for(const [key,title] of [['magicLines','Реплик с эффектом'],['magicSeconds','Лимит, сек. (0 — без лимита)'],['magicSpeed','Скорость, %'],['magicSound','Голос кристалла']]){
-   const label=el('label'),input=el('input');label.textContent=title+' ';
-   if(key==='magicSound'){input.type='checkbox';input.checked=r.magicSound!==false;input.onchange=()=>edit(key,input.checked,false);}
-   else{
-    input.type='number';[input.min,input.max]=ranges[key];input.step=key==='magicSeconds'?0.1:1;
-    input.style.width='58px';input.value=defaults(r)[key];
-    input.onchange=()=>{input.value=bound(key,key==='magicSeconds'?Number(input.value):Math.round(input.value));edit(key,Number(input.value),false);};
+  function catalog(){
+   const {panel,close}=windowFor('Добавить эффект',true),grid=el('div');
+   grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:15px;overflow:auto;flex:1;grid-auto-rows:minmax(180px,1fr)';
+   for(const fx of library){
+    const added=current().some(item=>item.magicId===fx.id);
+    const b=tile(fx,true,()=>{
+     close();update([...current(),settings({magicId:fx.id})]);
+    });
+    if(added){b.disabled=true;b.append('✓ Уже добавлен');b.style.borderColor='#53c4a2';}
+    grid.append(b);
    }
-   label.append(input);details.append(label);
+   panel.append(grid);
   }
-  box.append(list,open,details);
+  function modify(j,patch,rebuild=true){
+   const all=current();all[j]={...all[j],...patch};update(all,rebuild);
+  }
+  function endpoint(j){
+   const {panel,close}=windowFor('Завершение эффекта',true);
+   const hint=el('p');hint.textContent='выберите на шкале диалога реплику после которой завершится данный эффект';
+   hint.style.cssText='color:#b2f3dd;text-align:center;font-size:16px;margin:4px';
+   const strip=el('div');strip.style.cssText='display:flex;gap:10px;flex:1;min-height:125px;overflow-x:auto;align-items:stretch;padding:6px;touch-action:pan-x;scroll-snap-type:x proximity';
+   const selected=current()[j].until;
+   let focus;
+   record.lines.forEach((line,k)=>{
+    const eligible=k>=index-(r.magicAnchor?1:0)&&!line.magicOnly&&(line.rowType==='choices'?line.choices?.some(o=>o.text?.trim()):line.text?.trim());
+    const chosen=selected&&line.effectKey===selected;
+    const b=button('',()=>{
+     const key=line.effectKey||(line.effectKey=crypto.randomUUID());
+     close();modify(j,{until:key});
+    });
+    b.disabled=!eligible;
+    b.style.cssText+=';display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:10px;flex:0 0 min(210px,65%);overflow:hidden;scroll-snap-align:center;padding:12px;opacity:'+(eligible?1:.45);
+    const h=el('strong'),body=el('span');
+    h.textContent=(k+1)+' · '+(line.magicOnly?'Эффект':line.rowType==='choices'?'Варианты':names.find(c=>c.id===line.speaker)?.name||line.speaker);
+    body.textContent=line.magicOnly?items(line).map(v=>effect(v).name).join(', '):line.text||line.choices?.map(o=>o.text).join(' / ')||'Пустая реплика';
+    body.style.cssText='overflow:auto;color:#f1e8d8;line-height:1.5;overflow-wrap:anywhere';
+    b.append(h,body);
+    if(chosen){b.style.background='#165041';h.append(' ✓');}
+    if(eligible&&(!focus||chosen))focus=b;
+    strip.append(b);
+   });
+   const cancel=button('Отмена',()=>{close();options(j);});
+   panel.append(hint,strip,cancel);
+   requestAnimationFrame(()=>{if(focus?.isConnected)strip.scrollLeft=focus.offsetLeft-strip.offsetLeft-(strip.clientWidth-focus.offsetWidth)/2;});
+  }
+  function options(j){
+   const item=current()[j],{panel,close}=windowFor(effect(item).name);
+   const end=item.until?record.lines.findIndex((line,k)=>k>=index-(r.magicAnchor?1:0)&&line.effectKey===item.until):-1;
+   panel.append(button('Расположить эффект',()=>{close();layout.click(j);}));
+   const choose=button(end<0?'Выбрать последнюю реплику':'Завершить после реплики №'+(end+1)+' · Изменить',()=>{close();endpoint(j);});
+   panel.append(choose);
+   if(item.until)panel.append(button('Отменить привязку завершения',()=>{close();modify(j,{until:undefined});}));
+   for(const [key,title] of [['magicLines','Реплик с эффектом'],['magicSeconds','Лимит, сек. (0 — без лимита)'],['magicSpeed','Скорость, %'],['magicSound','Голос кристалла']]){
+    if(end>=0&&(key==='magicLines'||key==='magicSeconds'))continue;
+    const label=el('label'),input=el('input');label.textContent=title+' ';
+    label.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px';
+    if(key==='magicSound'){input.type='checkbox';input.checked=item.magicSound;input.onchange=()=>modify(j,{[key]:input.checked},false);}
+    else{
+     input.type='number';[input.min,input.max]=ranges[key];input.step=key==='magicSeconds'?0.1:1;
+     input.style.width='74px';input.value=defaults(item)[key];
+     input.onchange=()=>{input.value=bound(key,key==='magicSeconds'?Number(input.value):Math.round(input.value));modify(j,{[key]:Number(input.value)},false);};
+    }
+    label.append(input);panel.append(label);
+   }
+  }
+  current().forEach((item,j)=>{
+   const fx=effect(item),cell=el('div'),b=tile(fx,false,()=>options(j));
+   cell.style.cssText='position:relative;min-width:0';
+   const end=item.until?record.lines.findIndex((line,k)=>k>=index-(r.magicAnchor?1:0)&&line.effectKey===item.until):-1;
+   if(end>=0)b.append('До №'+(end+1)+' вкл.');
+   const remove=button('×',()=>{
+    if(confirm('удалить эффект?'))update(current().filter((_,k)=>k!==j));
+   });
+   remove.setAttribute('aria-label','Удалить эффект · '+fx.name);
+   remove.style.cssText+=';position:absolute;right:0;top:0;width:28px;min-height:28px;height:28px;font-size:18px;padding:0;color:#ffd4c7;background:#4a2524';
+   cell.append(b,remove);list.append(cell);
+  });
+  box.append(list,button('Добавить эффект',catalog));
  }
  function place(state){
   const {actor,layer,mark,glow,row,root}=state,v=defaults(row);
@@ -139,26 +236,56 @@ window.algarMagic=(()=>{
   glow.style.setProperty('--glow-diameter',diameter+'px');
  }
  function stop(s,instant=false){
-  const state=s.magic;if(!state)return;
-  s.magic=null;clearTimeout(state.timer);state.actor.image.removeEventListener('load',state.refresh);
+  for(const state of [...(s.effects?.values()||[])])remove(s,state,instant);
+ }
+ function remove(s,state,instant=false){
+  s.effects.delete(state.row);syncLight(s);clearTimeout(state.timer);
+  state.actor.image.removeEventListener('load',state.refresh);
   const layer=state.layer;
   if(instant||!state.motion||!layer.animate)layer.remove();
   else layer.animate([{opacity:1},{opacity:0}],{duration:320,fill:'forwards'}).finished.then(()=>layer.remove(),()=>layer.remove());
  }
- function render(s,line,root,motion,stage){
-  const row=line?.magicFx;
-  if(s.layout?.common)return;
-  const isMagic=!!row,old=s.magic;
-  if(old){
-   if(s.index>=old.start&&s.index<old.end&&(!isMagic||old.row===row)&&!old.actor.exiting&&!old.actor.node.hidden){
-    place(old);return;
-   }
-   stop(s,!!s.layout);
+ // A chosen endpoint may outlive the portrait. Keep the last projected
+ // position in scene units instead of removing it with the portrait.
+ function release(s,actor,stage){
+  if(s.finishing||s.layout||!s.effects)return;
+  for(const state of s.effects.values()){
+   if(state.actor!==actor||!state.row.until||state.frozen)continue;
+   const a=actor.art.getBoundingClientRect(),b=stage.getBoundingClientRect();
+   if(!b.width||!b.height)continue;
+   actor.image.removeEventListener('load',state.refresh);
+   Object.assign(state.layer.style,{left:(a.left-b.left)*100/b.width+'%',top:(a.top-b.top)*100/b.height+'%',
+    width:a.width*100/b.width+'%',height:a.height*100/b.height+'%',scale:actor.frame.flip?'-1 1':'1 1'});
+   stage.append(state.layer);state.frozen=true;
   }
-  if(!isMagic||s.magicPlayed===row)return;
+ }
+ function syncLight(s){
+  for(const state of s.effects.values()){
+   if(state.row.magicId!=='admission')continue;
+   state.glow.hidden=state.row.magicGlow===false||[...s.effects.values()].some(other=>other.row.magicId==='pulse'&&other.actor.node===state.actor.node);
+  }
+ }
+ function render(s,line,root,motion,stage){
+  if(s.layout?.common)return;
+  s.effects??=new Map();s.playedEffects??=new WeakSet();
+  for(const state of s.effects.values()){
+   const {row,actor}=state;
+   // The choice system inserts rows during playback. Resolve the end again
+   // against the actual timeline, including any inserted answers.
+   const end=row.until?s.rows.findIndex(r=>r.effectKey===row.until)+1:state.end;
+   if(s.index>=end||(!state.frozen&&(actor.exiting||actor.node.hidden||!actor.node.isConnected)))remove(s,state,!!s.layout);
+   else if(!state.frozen)place(state);
+  }
+  for(const row of line?.magicEffects||(line?.magicFx?[line.magicFx]:[])){
+   if(!s.playedEffects.has(row))start(s,row,root,motion,stage);
+  }
+  // When both tiles are active the pulse owns the shared crystal light.
+  syncLight(s);
+ }
+ function start(s,row,root,motion,stage){
   const actor=row.stage?{art:stage,node:stage,image:stage,frame:{flip:false,left:55,w:20}}:s.actors.get(row.speaker);
   if(!actor)return;
-  s.magicPlayed=row;
+  s.playedEffects.add(row);
   const v=defaults(row),layer=el('div'),mark=el('div'),sprite=el('div'),glow=el('div');
   layer.className='ae-magic';layer.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:visible';
   layer.setAttribute('aria-hidden','true');
@@ -173,8 +300,9 @@ window.algarMagic=(()=>{
    if(actor.frame.flip)glow.style.scale='-1 1';
    root.append(layer);
   }else actor.art.append(layer);
-  const state=s.magic={layer,mark,glow,row,actor,motion,root:s.layout?.magic?root:null,start:s.index,end:s.index+v.magicLines};
-  state.refresh=()=>place(state);actor.image.addEventListener('load',state.refresh);
+  const state={layer,mark,glow,row,actor,motion,root:s.layout?.magic?root:null,start:s.index,end:s.index+v.magicLines};
+  s.effects.set(row,state);
+  state.refresh=()=>{place(state);syncLight(s);};actor.image.addEventListener('load',state.refresh);
   place(state);
   if(v.magicId!=='pulse')animate(sprite,effect(row),!!s.layout,motion,v.magicSpeed);
   else{
@@ -182,10 +310,10 @@ window.algarMagic=(()=>{
    if(!s.layout?.magic)glow.style.opacity=v.magicAlpha/100;
   }
   if(motion&&layer.animate)layer.animate([{opacity:0},{opacity:1}],{duration:220});
-  if(!s.layout&&v.magicSeconds)state.timer=setTimeout(()=>{if(s.magic===state)stop(s);},1000*v.magicSeconds);
+  if(!s.layout&&!row.until&&v.magicSeconds)state.timer=setTimeout(()=>remove(s,state),1000*v.magicSeconds);
  }
  function controls(s,bar,drag,btn){
-  const state=s.magic;if(!state)return;
+  const state=s.effects?.values().next().value;if(!state)return;
   const {mark,glow,row,actor}=state;
   for(const [node,key] of [[mark,'magic'],[glow,'magicGlow']]){
    const x=key+'X',y=key+'Y';
@@ -195,7 +323,7 @@ window.algarMagic=(()=>{
     row[y]=bound(y,d.py+(e.clientY-d.y)*100/(rect.height*state.height));place(state);
    },()=>({px:defaults(row)[x],py:defaults(row)[y]}));
   }
-  const panel=el('details'),title=el('summary');title.textContent=row.magicId==='pulse'?'Импульс · перетащи точку':'Магия · перетащи узор и точку';panel.append(title);bar.append(panel);
+  const panel=el('details'),title=el('summary');title.textContent=row.magicId==='pulse'?'Импульс · перетащи точку':'Эффект · перетащи узор и точку';panel.append(title);bar.append(panel);
   Object.assign(bar.style,{maxWidth:'44%',maxHeight:'72%',overflowY:'auto'});
   if(actor.frame.left+actor.frame.w/2<50){bar.style.left='auto';bar.style.right='2%';}
   panel.open=true;panel.style.width='100%';
@@ -210,12 +338,12 @@ window.algarMagic=(()=>{
   }
   const l=el('label'),check=el('input');check.type='checkbox';check.checked=row.magicGlow!==false;
   check.onchange=()=>{row.magicGlow=check.checked;place(state);};l.append(check,' Активировать кристалл');if(row.magicId!=='pulse')panel.append(l);
-  btn('Сбросить магию',()=>{
+  btn('Сбросить эффект',()=>{
    for(const k of ['magicX','magicY','magicGlowX','magicGlowY',...Object.keys(inputs)])delete row[k];
    check.checked=row.magicGlow=true;
    for(const [k,input] of Object.entries(inputs)){input.value=defaults(row)[k];input.oninput();}
    place(state);
   });
  }
- return {card,split,host,linked,bind,compile,fields,picker,controls,render,stop,portrait:src=>src===alan?'assets/characters/alan/cast-20-clear.webp':''};
+ return {release,items,settings,card,split,host,linked,bind,compile,fields,picker,controls,render,stop,portrait:src=>src===alan?'assets/characters/alan/cast-20-clear.webp':''};
 })();
