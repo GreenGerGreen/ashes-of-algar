@@ -111,7 +111,7 @@ function chooseGroup(row,done){
   modal.close();if(row){filterGroup=group;filterText='';}
   done?.(id);sceneChanged();
  };
- modal.append(form);document.getElementById('stage').append(modal);
+ modal.append(form);(document.fullscreenElement||document.body).append(modal);
  modal.onclose=()=>modal.remove();
  for(const event of ['pointerdown','click','keydown'])modal.addEventListener(event,e=>e.stopPropagation());
  modal.showModal();
@@ -230,7 +230,7 @@ function drawCatalog(){
 }
 window.addEventListener('algar:scene-catalog-change',drawCatalog);
 managerStyle.textContent+=`
-#algar-scene-group{position:fixed;inset:0;margin:auto;width:min(345px,85vw);height:fit-content;box-sizing:border-box;background:#241e19;color:#f4d8a4;border:1px solid #b98b52;border-radius:10px;padding:18px;font:15px system-ui}
+#algar-scene-group[open]{visibility:visible!important;pointer-events:auto!important;position:fixed;inset:0;margin:auto;width:min(345px,85vw);height:fit-content;box-sizing:border-box;background:#241e19;color:#f4d8a4;border:1px solid #b98b52;border-radius:10px;padding:18px;font:15px system-ui}
 #algar-scene-group::backdrop{background:#08060499}
 #algar-scene-group form{display:grid;gap:9px;overflow-wrap:anywhere}
 #algar-scene-group [hidden]{display:none!important}
