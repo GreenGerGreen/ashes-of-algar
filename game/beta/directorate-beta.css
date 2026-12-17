@@ -26,3 +26,7 @@
 
 #beta-access-prop[data-action=door]{left:74%;top:34%;width:4%;height:13%;transform:rotate(-16deg);}
 #stage.still #beta-door-leaf,#stage.still #beta-door-portal{transition:none!important}
+
+/* BETA 4.39: lock rejection pulse aligned with the dedicated 4K door artwork. */
+#beta-access-door[data-close-art="true"] #beta-door-crystal{left:50%;top:9.2%;width:4.2cqw;height:6.5cqw;border:0;clip-path:ellipse(47% 49%);background:radial-gradient(ellipse at 50% 43%,#ffe4d5ba 0%,#ff4c54b0 32%,#b7002a50 72%,transparent 100%);}
+#beta-access-door[data-close-art="true"] #beta-door-halo{left:50%;top:9.2%;width:8cqw;height:8cqw;background:radial-gradient(ellipse,#f5324d82,transparent 65%);}

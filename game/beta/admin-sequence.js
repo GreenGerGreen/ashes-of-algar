@@ -1,5 +1,5 @@
 
-/* Beta 4.37: administrative access sequence. All thoughts use native dialogue editor groups. */
+/* Beta 4.39: separate 4K background for the locked directorate door; all thoughts retain their native dialogue groups. */
 (()=>{
  const blocks={
  'admin:arrival':{label:'Административный корпус — первое посещение',rows:[
@@ -17,8 +17,9 @@
  let visited=false,attempted=false,inspected=false,rings=0,ringTime=0;
  window.algarAdminBellCount=()=>{try{return Math.max(2,Math.min(10,Number(localStorage.getItem('algar.beta.adminBellCount'))||3));}catch{return 3;}};
  window.algarAdminSetBellCount=n=>{try{localStorage.setItem('algar.beta.adminBellCount',String(Math.max(2,Math.min(10,Math.round(Number(n)||3)))));}catch{}};
+ const LOCKED_DOOR_ART='assets/locations/directorate-door-close.webp';
  const camera=()=>{for(const el of [bg,betaDoorLayer]){el.style.setProperty('transform-origin','0 0','important');el.style.setProperty('transform','translate(-141%,-60%) scale(2.45)','important');}};
- const clearCamera=()=>{for(const el of [bg,betaDoorLayer]){el.style.removeProperty('transform');el.style.removeProperty('transform-origin');}};
+ const clearCamera=()=>{delete betaDoorLayer.dataset.closeArt;for(const el of [bg,betaDoorLayer]){el.style.removeProperty('transform');el.style.removeProperty('transform-origin');}};
  const setBase=setScene;setScene=function(n){clearCamera();return setBase(n);};
  const mapPoint=(x,y)=>[x*2.45-141,y*2.45-60];
  const closeControls=()=>{for(const b of nav.querySelectorAll('button')){if(b.dataset.way==='betaBack'){b.style.left='50%';b.style.top='90%';continue;}const x=parseFloat(b.style.left),y=parseFloat(b.style.top);if(!Number.isFinite(x)||!Number.isFinite(y))continue;const [px,py]=mapPoint(x,y);b.style.left=px+'%';b.style.top=py+'%';}};
@@ -28,10 +29,10 @@
  betaAccessDoor=function(){baseDoor();camera();closeControls();};
  betaDoorOpened=function(){baseOpened();camera();closeControls();};
  function action(id,label,x,y,fn,eye=false){const b=betaHand(label,x,y,fn);b.dataset.aeStableKey=id;if(eye){b.dataset.look='admin-lock-inspect';b.querySelector('.look-diamond').innerHTML=pointSvg('eye');}return b;}
- function doorView(){if(betaDirectorAccess){betaAccessDoor();return;}stopEffects();cleanNav();mode='admin-door-locked';setScene(13);betaDoorLayer.hidden=false;betaDoorLayer.dataset.lit='false';betaDoorLayer.dataset.open='false';betaSyncDoorArt();nav.hidden=false;nav.dataset.area='admin';committeeSetCurrent('admin',false);camera();
- action('admin-door-handle',betaL('Попробовать открыть дверь','Try the door','Intentar abrir la puerta'),78.4,51.5,()=>{if(busy||editorDialogue)return;sound('lock');const c=$('beta-door-crystal'),h=$('beta-door-halo');for(const el of [c,h])if(el?.animate)el.animate([{opacity:1,filter:'brightness(1.7) sepia(1) saturate(9) hue-rotate(320deg)',backgroundColor:'#e54c45',boxShadow:'0 0 22px 9px #ed403c'},{opacity:.2,filter:'none',backgroundColor:'transparent',boxShadow:'none'}],{duration:900,easing:'ease-out'});if(!attempted){attempted=true;thought('admin:locked-handle',doorView);}});
- if(attempted)action('admin-lock-inspect',betaL('Осмотреть кристалл','Inspect the crystal','Examinar el cristal'),78.6,32.7,()=>{if(editorDialogue||busy)return;thought('admin:lock-inspection',()=>{inspected=true;doorView();});},true);
- marker('betaBack',61,88,225,showAdmin);closeControls();
+ function doorView(){if(betaDirectorAccess){betaAccessDoor();return;}stopEffects();cleanNav();mode='admin-door-locked';setScene(13);bg.src=LOCKED_DOOR_ART;betaDoorLayer.dataset.closeArt='true';betaDoorLayer.hidden=false;betaDoorLayer.dataset.lit='false';betaDoorLayer.dataset.open='false';betaSyncDoorArt();nav.hidden=false;nav.dataset.area='admin';committeeSetCurrent('admin',false);
+ action('admin-door-handle',betaL('Попробовать открыть дверь','Try the door','Intentar abrir la puerta'),49.2,87.6,()=>{if(busy||editorDialogue)return;sound('lock');const c=$('beta-door-crystal'),h=$('beta-door-halo');if(c?.animate)c.animate([{opacity:0},{opacity:.8,offset:.12},{opacity:.32,offset:.42},{opacity:0}],{duration:900,easing:'ease-out'});if(h?.animate)h.animate([{opacity:0},{opacity:.85,offset:.15},{opacity:0}],{duration:900,easing:'ease-out'});if(!attempted){attempted=true;thought('admin:locked-handle',doorView);}});
+ if(attempted)action('admin-lock-inspect',betaL('Осмотреть кристалл','Inspect the crystal','Examinar el cristal'),60,12,()=>{if(editorDialogue||busy)return;thought('admin:lock-inspection',()=>{inspected=true;doorView();});},true);
+ marker('betaBack',50,90,225,showAdmin);
  }
  adminPlaceholder=function(key){if(key==='deputy'&&!betaDirectorAccess&&mode==='admin'&&!busy){doorView();return;}return basePlaceholder(key);};
  function ring(){if(mode!=='admin'||busy||editorDialogue||!inspected||betaDirectorAccess)return;const now=performance.now();if(now-ringTime<280)return;ringTime=now;sound('bell');rings++;if(rings>=window.algarAdminBellCount()){openKatrin();}else if(rings===2)thought('admin:bell-second',showAdmin);}

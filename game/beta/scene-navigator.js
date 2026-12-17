@@ -125,6 +125,8 @@ function allScenes(){
  for(const row of Object.values(db.catalog||{})){if(!row||typeof row.id!=='string')continue;const id=sceneId(row.id),prior=map.get(id);map.set(id,{...row,...prior,id,key:prior?.key||row.key||id,bg:prior?.bg||row.bg,backgroundKey:row.backgroundKey||prior?.backgroundKey,name:prior?.name||row.name||id,type:prior?.type||'record'});}
  for(const row of api()?.customScenes()||[])map.set(row.id,{...row,type:'custom'});
  for(const [id,row] of Object.entries(trash()))if(row&&typeof row==='object'&&!map.has(id))map.set(id,{...row,id,key:row.key||id,type:row.type||'record'});
+ // A dedicated close-up must not inherit the published administrative-hall background.
+ for(const id of ['story:admin-deputy','runtime:13:admin|admin-door-locked']){const row=map.get(id);if(row)map.set(id,{...row,bg:'assets/locations/directorate-door-close.webp',backgroundKey:'native:assets/locations/directorate-door-close.webp'});}
  return Array.from(map.values(),row=>({...row,name:titleFor(row.id)||row.name}));
 }
 function locationOf(row,rows,seen=new Set()){
