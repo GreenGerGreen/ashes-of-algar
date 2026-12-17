@@ -1016,7 +1016,7 @@ window.algarBetaNativeDialoguePresentation=id=>data[nativePresentationKey]?.elem
 const nativeEditKey=(id,slot)=>'native-edit|'+id+'|'+slot;
 function nativeEditParts(key){if(typeof key!=='string'||!key.startsWith('native-edit|'))return null;const p=key.split('|');return p.length===3?[p[1],p[2]]:null;}
 const nativeStorageKey=()=> '@dialogue:native:'+(window.algarBetaNativeDialogueLanguage?.()||'ru');
-const groupedInspection=id=>id==='inspection:alan'||id==='inspection:crest';
+const groupedInspection=id=>id==='inspection:alan'||id==='inspection:crest'||['admin:arrival','admin:locked-handle','admin:lock-inspection','admin:bell-second'].includes(id);
 const groupedConversation=id=>['katrin','beta-office','interrogation-story'].includes(id);
 const groupedNative=id=>groupedInspection(id)||groupedConversation(id);
 function inspectionGroupRecord(id,create=false){
