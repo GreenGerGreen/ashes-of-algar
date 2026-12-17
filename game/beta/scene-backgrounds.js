@@ -51,7 +51,7 @@ const committeeRoomByArt=Object.freeze({
  'committee-reception.webp':'receptionRight'
 });
 function roomForArt(src){const name=(src||'').split(/[?#]/)[0].split('/').pop();return Object.hasOwn(committeeRoomByArt,name)?committeeRoomByArt[name]:null;}
-function currentKey(){const s=api()?.scene();if(!s||root.hidden)return '';if(s.id?.startsWith('custom:'))return s.id;const checkpoint=api()?.checkpoint?.();if(checkpoint?.startsWith('custom:'))return checkpoint;const src=bg.getAttribute('src');return nativeKey(src,roomForArt(src)||(s.mode==='committee'?s.room:null));}
+function currentKey(){const s=api()?.scene();if(!s||root.hidden)return '';if(s.id?.startsWith('custom:'))return s.id;const checkpoint=api()?.checkpoint?.();if(checkpoint?.startsWith('custom:'))return checkpoint;const src=bg.getAttribute('src');if(['beta-access','beta-door-open'].includes(s.mode))return 'native:directorate-door-access';return nativeKey(src,roomForArt(src)||(s.mode==='committee'?s.room:null));}
 function inheritedCustomBackground(key){if(!key?.startsWith('custom:'))return '';for(const p of packs){const k=p.id==='original'?key:p.id==='alternative'?'native:alt:'+key:'native:alt:pack:'+p.id+':'+key;if(urls.has(k))return urls.get(k);}return '';}
 function backgroundUrl(key){if(urls.has(key))return urls.get(key);if(key?.startsWith('native:room:')){const legacy=key.replace(/^native:room:[^:]+:/,'native:');return urls.get(legacy)||'';}return '';}
 
